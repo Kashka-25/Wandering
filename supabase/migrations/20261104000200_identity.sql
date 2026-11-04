@@ -124,10 +124,12 @@ declare
   v_handle text := lower(coalesce(new.raw_user_meta_data ->> 'handle', ''));
   v_name   text := left(coalesce(nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''), 'Wanderer'), 80);
 begin
-  if v_handle !~ '^[a-z0-9_]{3,30}$'
-     or exists (select 1 from public.profiles p where p.handle = v_handle) then
-    v_handle := 'wanderer_' || substr(replace(new.id::text, '-', ''), 1, 12);
-  end if;
+  -- Generated handles use random hex rather than the user id, because ids
+  -- can share long prefixes (e.g. time-ordered UUIDs) and would collide.
+  while v_handle !~ '^[a-z0-9_]{3,30}$'
+        or exists (select 1 from public.profiles p where p.handle = v_handle) loop
+    v_handle := 'wanderer_' || substr(md5(random()::text || clock_timestamp()::text), 1, 12);
+  end loop;
 
   insert into public.profiles (id, handle, display_name) values (new.id, v_handle, v_name);
   insert into public.user_settings (user_id) values (new.id);

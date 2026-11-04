@@ -80,8 +80,11 @@ select is_empty($$ select * from public.profiles where id = 'aaaaaaaa-0000-4000-
 select is_empty($$ select * from public.blocks $$, 'D cannot see that they were blocked');
 select throws_ok($$ select public.send_friend_request('aaaaaaaa-0000-4000-8000-000000000001') $$,
   'P0001', 'Friend request could not be sent.', 'blocked D cannot send A a request (generic message)');
-select throws_ok($$ delete from public.blocks where blocker_id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
-  '42501', null, 'D cannot lift A''s block');
+delete from public.blocks where blocker_id = 'aaaaaaaa-0000-4000-8000-000000000001';  -- RLS: affects 0 rows
+
+reset role;
+select ok(private.is_blocked('aaaaaaaa-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000004'),
+  'D cannot lift A''s block');
 
 select tests.login_as('aaaaaaaa-0000-4000-8000-000000000001');
 select throws_ok($$ select public.send_friend_request('dddddddd-0000-4000-8000-000000000004') $$,

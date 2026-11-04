@@ -35,6 +35,13 @@ select results_eq(
   $$ values ('off', false, 'everyone') $$,
   'privacy defaults: tracking off, nearby discovery off');
 
+-- Users whose ids share a long prefix still get unique generated handles.
+insert into auth.users (id, email)
+  select ('20000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'prefix' || n || '@test.local'
+  from generate_series(1, 5) n;
+select is((select count(distinct handle)::int from public.profiles where id::text like '20000000-%'), 5,
+  'generated handles are unique even when ids share a prefix');
+
 -- Anonymous role sees nothing ---------------------------------------------------
 set local role anon;
 select throws_ok($$ select * from public.profiles $$, '42501', null, 'anon cannot read profiles');
