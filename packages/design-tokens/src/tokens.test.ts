@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { contrastRatio } from './contrast';
+import { destinationStatus, lightTheme, markerOutline, palette } from './tokens';
+
+const AA_TEXT = 4.5;
+const AA_GRAPHIC = 3;
+
+describe('contrast helper', () => {
+  it('matches known WCAG values', () => {
+    expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+    expect(contrastRatio('#777777', '#FFFFFF')).toBeCloseTo(4.48, 1);
+  });
+});
+
+describe('text contrast (WCAG 2.2 AA)', () => {
+  const pairs: [string, string, string][] = [
+    ['primary text on background', lightTheme.textPrimary, lightTheme.background],
+    ['primary text on surface', lightTheme.textPrimary, lightTheme.surface],
+    ['secondary text on background', lightTheme.textSecondary, lightTheme.background],
+    ['secondary text on surface', lightTheme.textSecondary, lightTheme.surface],
+    ['earth text on parchment', lightTheme.textOnParchment, lightTheme.surface],
+    ['brand on surface', lightTheme.brand, lightTheme.surface],
+    ['label on primary (brass) action', lightTheme.actionPrimaryText, lightTheme.actionPrimary],
+  ];
+  it.each(pairs)('%s ≥ 4.5:1', (_name, fg, bg) => {
+    expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it('gold is never body text on parchment (documented rule holds)', () => {
+    expect(contrastRatio(palette.gold[500], palette.parchment[50])).toBeLessThan(AA_TEXT);
+  });
+});
+
+describe('status markers', () => {
+  const statuses = Object.entries(destinationStatus);
+
+  it.each(statuses)('%s fill stands out from its outline (≥ 3:1)', (_k, s) => {
+    expect(contrastRatio(s.color, markerOutline)).toBeGreaterThanOrEqual(AA_GRAPHIC);
+  });
+
+  it('every status has a unique shape and label, so colour is never the only cue', () => {
+    expect(new Set(statuses.map(([, s]) => s.shape)).size).toBe(statuses.length);
+    expect(new Set(statuses.map(([, s]) => s.label)).size).toBe(statuses.length);
+    expect(new Set(statuses.map(([, s]) => s.color)).size).toBe(statuses.length);
+  });
+});

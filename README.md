@@ -13,7 +13,32 @@ The two use separate maps and separate privacy boundaries. Wandering is a standa
 
 ## Status
 
-**Phase 0: Discovery and architecture.** Documentation only, with no application code yet. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md) for what comes next and the owner decisions it is waiting on.
+**Phase 1: Application foundation, in progress.** Slice 1a (workspace + shared packages) and slice 1b (database foundation + privacy tests) are done. There is no mobile app yet. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+
+## Getting started
+
+Requirements:
+
+- Node 22+ (24 recommended)
+- npm
+- For the database: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows needs WSL 2) and the [Supabase CLI](https://supabase.com/docs/guides/cli)
+
+```bash
+npm install
+npm run check      # typecheck, lint, format check, unit tests
+npm run db:start   # local Supabase stack in Docker; applies supabase/migrations
+npm run db:test    # pgTAP privacy and access-control tests
+```
+
+CI (`.github/workflows/ci.yml`) runs all of the above on every push.
+
+| Path | Contents |
+|---|---|
+| `packages/domain` | Destination lifecycle, location-freshness rules, sharing durations, Story lifetime |
+| `packages/design-tokens` | Colours, type, spacing and motion, with WCAG contrast tests |
+| `packages/geo` | Geodesic distance, track simplification, map/geocoding/routing provider interfaces, offline straight-line routing |
+| `supabase/migrations` | Identity (profiles, settings, audit) and social-graph primitives (friendships, blocks), with RLS |
+| `supabase/tests/database` | Tests that try to read or change another user's data |
 
 ## Documentation
 

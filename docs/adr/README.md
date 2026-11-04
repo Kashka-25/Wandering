@@ -4,7 +4,7 @@
 |---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-cross-platform-client-expo-react-native.md) | Client: React Native + Expo dev builds, TypeScript | Accepted* |
-| [0003](0003-backend-supabase-modular-monolith.md) | Backend: Supabase (Postgres/PostGIS, RLS) modular monolith | **Proposed: hosting decision** |
+| [0003](0003-backend-supabase-modular-monolith.md) | Backend: Supabase (Postgres/PostGIS, RLS) modular monolith | Accepted (local Docker for Phase 1) |
 | [0004](0004-maps-maplibre-provider-abstraction.md) | Maps: MapLibre + provider abstraction | **Proposed: tile provider** |
 | [0005](0005-offline-first-local-store-and-sync.md) | Offline-first: SQLCipher SQLite + outbox sync | Accepted* |
 | [0006](0006-moments-and-stories-are-separate-records.md) | Moments and Stories are separate records | Accepted |

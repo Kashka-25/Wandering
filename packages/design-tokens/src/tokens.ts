@@ -1,0 +1,67 @@
+/** Wandering design tokens. Values are documented in docs/DESIGN_SYSTEM.md, so keep the two in step. */
+
+export const palette = {
+  forest: { 900: '#16291F', 700: '#1F3A2C', 500: '#2F5A43' },
+  parchment: { 50: '#FBF7EE', 100: '#F4ECDB', 200: '#E9DCC0' },
+  gold: { 500: '#B08A3E', 300: '#D6B872' },
+  olive: { 600: '#5F6B3A' },
+  terracotta: { 600: '#B4532F' },
+  sandstone: { 300: '#D8C3A0' },
+  earth: { 700: '#5B4332' },
+  charcoal: { 900: '#1E1F1C', 600: '#4A4B45' },
+} as const;
+
+/** Destination status: colour + marker shape + label. Never colour alone. */
+export const destinationStatus = {
+  visited: { color: '#3E7A4F', shape: 'circle-check', label: 'Visited' },
+  wishlist: { color: '#C4922A', shape: 'star', label: 'Wishlist' },
+  planned: { color: '#4A6E8E', shape: 'pennant', label: 'Planned' },
+  in_progress: { color: '#C2562C', shape: 'compass-pulse', label: 'In progress' },
+  saved: { color: '#7A6E5C', shape: 'diamond', label: 'Saved' },
+} as const;
+
+/** Marker outline drawn around every status marker so it reads on any map background. */
+export const markerOutline = palette.charcoal[900];
+
+export const social = {
+  accent: '#2F7F86',
+  freshLive: '#3E7A4F',
+  freshRecent: '#C4922A',
+  freshStale: '#8A8578',
+} as const;
+
+export const semantic = {
+  danger: '#A63D2F',
+  success: '#3E7A4F',
+} as const;
+
+export const lightTheme = {
+  background: palette.parchment[50],
+  surface: palette.parchment[100],
+  surfaceMuted: palette.sandstone[300],
+  textPrimary: palette.charcoal[900],
+  textSecondary: palette.charcoal[600],
+  textOnParchment: palette.earth[700],
+  brand: palette.forest[700],
+  interactive: palette.forest[500],
+  actionPrimary: palette.gold[500],
+  actionPrimaryText: palette.charcoal[900],
+  recording: palette.terracotta[600],
+  sharing: social.accent,
+  danger: semantic.danger,
+} as const;
+
+export const typography = {
+  families: { display: 'Fraunces', body: 'Inter' },
+  /** Sizes in points. */
+  scale: { caption: 12, bodySm: 14, body: 16, lead: 18, h3: 22, h2: 28, h1: 34, display: 44 },
+  lineHeight: { body: 1.4, display: 1.15 },
+} as const;
+
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, '2xl': 32, '3xl': 48 } as const;
+export const radius = { sm: 6, md: 12, lg: 20, pill: 999 } as const;
+
+export const motion = {
+  durationMs: { micro: 150, standard: 250, routeDrawMin: 600, routeDrawMax: 1200 },
+  easing: [0.2, 0.8, 0.2, 1] as const,
+} as const;

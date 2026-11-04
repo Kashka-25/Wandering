@@ -174,7 +174,7 @@ These are copied from brief §20 and tracked in [DEVELOPMENT_ROADMAP.md](DEVELOP
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Backend hosting for Phase 1 (ADR 0003) | Local Supabase via Docker now. Hosted project before real-world testing. |
+| Q1 | Backend hosting for Phase 1 (ADR 0003) | **Decided 2026-11-04:** local Supabase via Docker. Hosted project before real-world testing. |
 | Q2 | Map tile and geocoding provider (ADR 0004) | MapTiler free tier for development |
 | Q3 | Automatic-tracking library (ADR 0008) | Expo-based first. Re-evaluate the paid plugin after device testing. |
 | Q4 | Accept the **[Proposed]** items above (S-6/7/8, ST-2 max, A-3, A-5, A-6)? | Yes, as specified |

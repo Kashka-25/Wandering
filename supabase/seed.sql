@@ -1,0 +1,3 @@
+-- Intentionally empty. Wandering does not seed fake users or fabricated
+-- social activity (brief §18). Tests create their own clearly scoped fixtures
+-- inside rolled-back transactions (supabase/tests/database).

@@ -1,7 +1,8 @@
 # ADR 0003 — Backend: Supabase (Postgres + PostGIS) as a modular monolith
 
-- **Status:** Proposed. The technology is recommended, but **the hosting choice needs an owner decision.**
+- **Status:** Accepted
 - **Date:** 2026-11-04
+- **Hosting decision (owner, 2026-11-04):** Option A. Phase 1 runs on a **local Supabase stack in Docker**. CI runs the same stack on GitHub Actions. A hosted project is chosen before real-world testing.
 
 ## Context
 

@@ -18,7 +18,13 @@ Work proceeds in reviewable phases. Each phase ships **working vertical slices**
 - [x] Define the database schema and the privacy model
 - [x] Define navigation and the design system
 - [x] Write this plan
-- [ ] **Owner decisions:** Q1–Q5 in [PRODUCT_SPEC §6](PRODUCT_SPEC.md)
+- [ ] **Owner decisions:** Q1–Q5 in [PRODUCT_SPEC §6](PRODUCT_SPEC.md). Q1 is decided (local Docker).
+
+## Phase 1 progress
+
+- [x] **1a:** npm workspaces, strict TS, ESLint, Prettier, Vitest, CI. `@wandering/domain`, `@wandering/design-tokens` (with contrast tests) and `@wandering/geo`.
+- [x] **1b:** Supabase config, migrations (foundation, identity, social-graph primitives), pgTAP privacy suites 001–002. Run in CI. Local runs need Docker.
+- [ ] 1c–1f
 
 ## Phase 1 — Application foundation
 

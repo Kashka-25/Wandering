@@ -1,0 +1,12 @@
+{
+  "name": "@wandering/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Wandering design tokens (DESIGN_SYSTEM.md). Source for the app theme and MapLibre styles.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
