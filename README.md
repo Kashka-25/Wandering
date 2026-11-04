@@ -13,7 +13,7 @@ The two use separate maps and separate privacy boundaries. Wandering is a standa
 
 ## Status
 
-**Phase 1: Application foundation, in progress.** Slices 1a (workspace + shared packages), 1b (database foundation + privacy tests) and 1c (app shell) are done. Accounts, offline storage and the map come next. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+**Phase 1: Application foundation, in progress.** Slices 1a (workspace + shared packages), 1b (database foundation + privacy tests), 1c (app shell) and 1e (encrypted offline storage + sync engine) are done. Accounts (1d) and the map (1f) come next. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Getting started
 
@@ -42,7 +42,8 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every push.
 | `packages/domain` | Destination lifecycle, location-freshness rules, sharing durations, Story lifetime |
 | `packages/design-tokens` | Colours, type, spacing and motion, with WCAG contrast tests |
 | `packages/geo` | Geodesic distance, track simplification, map/geocoding/routing provider interfaces, offline straight-line routing |
-| `supabase/migrations` | Identity (profiles, settings, audit) and social-graph primitives (friendships, blocks), with RLS |
+| `packages/local-data` | Offline-first data layer: SQLite schema, repositories, outbox, sync engine (tested on Node's built-in SQLite) |
+| `supabase/migrations` | Identity, social-graph primitives, destinations + sync RPCs, all with RLS |
 | `supabase/tests/database` | Tests that try to read or change another user's data |
 
 ## Documentation

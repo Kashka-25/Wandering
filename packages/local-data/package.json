@@ -1,0 +1,16 @@
+{
+  "name": "@wandering/local-data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline-first local data layer (ADR 0005, ADR 0012): SQLite schema, repositories, outbox and sync engine. Platform-independent; the app supplies an encrypted expo-sqlite driver.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@wandering/domain": "*",
+    "@wandering/geo": "*"
+  }
+}

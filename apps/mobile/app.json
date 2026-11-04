@@ -35,7 +35,9 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160
         }
-      ]
+      ],
+      ["expo-sqlite", { "useSQLCipher": true }],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

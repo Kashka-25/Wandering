@@ -1,6 +1,6 @@
 # ADR 0005 — Offline-first: encrypted local SQLite with an outbox sync engine
 
-- **Status:** Accepted (pending owner review of Phase 0)
+- **Status:** Accepted (pending owner review of Phase 0). **Amended by [ADR 0012](0012-local-data-layer-and-sync-protocol.md):** no Drizzle; precise sync and conflict rules.
 - **Date:** 2026-11-04
 
 ## Context

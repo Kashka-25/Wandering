@@ -24,6 +24,11 @@ export default tseslint.config(
     },
   },
   {
+    // Tests may assert presence with `!`. A wrong assumption fails the test, which is the point.
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+  {
     files: ['apps/mobile/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: {

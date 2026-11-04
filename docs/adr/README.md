@@ -13,5 +13,6 @@
 | [0009](0009-monorepo-layout.md) | npm-workspaces monorepo layout | Accepted* |
 | [0010](0010-destinations-unify-saved-places-with-status-history.md) | Destinations unify SavedPlace, with status history | Accepted* |
 | [0011](0011-network-integration-layer.md) | Integration layer for YOU and Kronk | Accepted (structure) |
+| [0012](0012-local-data-layer-and-sync-protocol.md) | Local data layer and sync protocol (amends 0005) | Accepted |
 
 \* Accepted pending the owner's review of Phase 0.

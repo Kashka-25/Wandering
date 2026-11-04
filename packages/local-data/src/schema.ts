@@ -1,0 +1,95 @@
+import type { LocalDatabase } from './driver';
+
+/**
+ * Local schema migrations, tracked with PRAGMA user_version.
+ * Append new entries only. Never edit a shipped migration, because devices
+ * that already ran it will not run it again.
+ *
+ * Only owner-private data is stored locally. Social data is never mirrored (ADR 0005).
+ */
+export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
+  {
+    version: 1,
+    sql: `
+      CREATE TABLE destinations (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        name              TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+        lat               REAL NOT NULL CHECK (lat BETWEEN -90 AND 90),
+        lng               REAL NOT NULL CHECK (lng BETWEEN -180 AND 180),
+        place_ref         TEXT,
+        description       TEXT,
+        intention         TEXT,
+        notes             TEXT,
+        status            TEXT NOT NULL CHECK (status IN ('saved','wishlist','planned','in_progress','visited')),
+        tags              TEXT NOT NULL DEFAULT '[]',
+        est_start         TEXT,
+        est_end           TEXT,
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX destinations_owner_status ON destinations (owner_id, status) WHERE deleted_at IS NULL;
+
+      CREATE TABLE outbox (
+        seq             INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_name      TEXT NOT NULL,
+        row_id          TEXT NOT NULL,
+        op              TEXT NOT NULL CHECK (op IN ('upsert','delete')),
+        payload         TEXT NOT NULL,
+        created_at      TEXT NOT NULL,
+        attempts        INTEGER NOT NULL DEFAULT 0,
+        last_error      TEXT,
+        next_attempt_at TEXT
+      );
+      CREATE INDEX outbox_row ON outbox (table_name, row_id);
+
+      CREATE TABLE sync_cursors (
+        table_name TEXT PRIMARY KEY,
+        updated_at TEXT NOT NULL,
+        row_id     TEXT NOT NULL
+      );
+
+      CREATE TABLE conflict_log (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_name     TEXT NOT NULL,
+        row_id         TEXT NOT NULL,
+        reason         TEXT NOT NULL CHECK (reason IN ('server_changed','rejected')),
+        detail         TEXT,
+        local_payload  TEXT NOT NULL,
+        server_payload TEXT,
+        created_at     TEXT NOT NULL,
+        resolved_at    TEXT
+      );
+
+      CREATE TABLE sync_meta (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `,
+  },
+];
+
+export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;
+
+/** Brings the local database up to the latest schema. Each migration runs in its own transaction. */
+export async function migrate(db: LocalDatabase): Promise<number> {
+  const row = await db.first<{ user_version: number }>('PRAGMA user_version');
+  let current = row?.user_version ?? 0;
+  if (current > LOCAL_SCHEMA_VERSION) {
+    throw new Error(
+      `Local database is version ${current}, newer than this app (${LOCAL_SCHEMA_VERSION}). Update the app.`,
+    );
+  }
+  for (const m of LOCAL_MIGRATIONS) {
+    if (m.version <= current) continue;
+    await db.transaction(async (tx) => {
+      await tx.exec(m.sql);
+      await tx.exec(`PRAGMA user_version = ${m.version}`);
+    });
+    current = m.version;
+  }
+  return current;
+}
