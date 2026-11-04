@@ -1,0 +1,107 @@
+import type { ColorValue } from 'react-native';
+import { Circle, Path } from 'react-native-svg';
+import { DecorativeSvg } from './DecorativeSvg';
+
+/** Wandering line icons: 24 px grid, 1.75 px stroke, rounded joins (DESIGN_SYSTEM §4). */
+export interface IconProps {
+  color: ColorValue;
+  size?: number;
+}
+
+const stroke = {
+  strokeWidth: 1.75,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  fill: 'none',
+} as const;
+
+/** Folded atlas sheet with a route. */
+export function AtlasIcon({ color, size = 24 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path
+        d="M3 6.5l5.5-2.5 7 2.5 5.5-2.5v13.5l-5.5 2.5-7-2.5-5.5 2.5z"
+        stroke={color}
+        {...stroke}
+      />
+      <Path d="M8.5 4v13.5M15.5 6.5V20" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** Two map pins, side by side: friends on the map. */
+export function SocialIcon({ color, size = 24 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M8 20s-5-4.6-5-8.5a5 5 0 0 1 10 0C13 15.4 8 20 8 20z" stroke={color} {...stroke} />
+      <Circle cx={8} cy={11.5} r={1.8} stroke={color} {...stroke} />
+      <Path d="M15.5 17.5c1.9-1.9 5.5-5.5 5.5-8a4 4 0 0 0-6.6-3" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** Pennant at the end of a dotted route. */
+export function PlanIcon({ color, size = 24 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M14 21V4l6 3-6 3" stroke={color} {...stroke} />
+      <Path
+        d="M3 20c2-1 3.5-3 5.5-3s2.5 2 5.5 2"
+        stroke={color}
+        {...stroke}
+        strokeDasharray="1.5 2.5"
+      />
+    </DecorativeSvg>
+  );
+}
+
+/** Field notebook with a ribbon. */
+export function JournalIcon({ color, size = 24 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path
+        d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v16H6.5A1.5 1.5 0 0 0 5 20.5z"
+        stroke={color}
+        {...stroke}
+      />
+      <Path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H19v-3" stroke={color} {...stroke} />
+      <Path d="M14 3v6l2-1.5L18 9V3" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** Compass rose used for the central capture action. */
+export function CompassIcon({ color, size = 28 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Circle cx={12} cy={12} r={9.5} stroke={color} {...stroke} />
+      <Path
+        d="M12 4.5l2 7.5-2 7.5-2-7.5z"
+        stroke={color}
+        {...stroke}
+        fill={color}
+        fillOpacity={0.25}
+      />
+      <Path d="M4.5 12l7.5-2 7.5 2-7.5 2z" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+export function LockIcon({ color, size = 18 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M6 10.5h12v9.5H6z" stroke={color} {...stroke} />
+      <Path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+export function PeopleIcon({ color, size = 18 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Circle cx={9} cy={8} r={3.5} stroke={color} {...stroke} />
+      <Path d="M2.5 20a6.5 6.5 0 0 1 13 0" stroke={color} {...stroke} />
+      <Path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}

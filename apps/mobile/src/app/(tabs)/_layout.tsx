@@ -1,0 +1,84 @@
+import { Tabs, useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AtlasIcon, CompassIcon, JournalIcon, PlanIcon, SocialIcon } from '@/ui/icons';
+import { theme } from '@/ui/theme';
+
+/**
+ * Four destinations plus the central Compass capture action (DESIGN_SYSTEM §8).
+ * Atlas and Social sit side by side, so either map is one tap away.
+ */
+export default function TabsLayout() {
+  const router = useRouter();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.color.brand,
+        tabBarInactiveTintColor: theme.color.textSecondary,
+        tabBarLabelStyle: { fontFamily: theme.fonts.bodyMedium, fontSize: 12 },
+        tabBarStyle: {
+          backgroundColor: theme.palette.parchment[50],
+          borderTopColor: theme.hairline,
+          height: 72,
+          paddingTop: 6,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="atlas"
+        options={{ title: 'Atlas', tabBarIcon: ({ color }) => <AtlasIcon color={color} /> }}
+      />
+      <Tabs.Screen
+        name="social"
+        options={{ title: 'Social', tabBarIcon: ({ color }) => <SocialIcon color={color} /> }}
+      />
+      <Tabs.Screen
+        name="compass"
+        options={{
+          title: 'Capture',
+          tabBarButton: () => (
+            <View style={styles.compassSlot}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Capture"
+                accessibilityHint="Opens private and sharing actions"
+                onPress={() => router.push('/capture')}
+                style={({ pressed }) => [
+                  styles.compass,
+                  pressed && { transform: [{ scale: 0.96 }] },
+                ]}
+                testID="compass-button"
+              >
+                <CompassIcon color={theme.palette.parchment[50]} size={30} />
+              </Pressable>
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="plan"
+        options={{ title: 'Plan', tabBarIcon: ({ color }) => <PlanIcon color={color} /> }}
+      />
+      <Tabs.Screen
+        name="journal"
+        options={{ title: 'Journal', tabBarIcon: ({ color }) => <JournalIcon color={color} /> }}
+      />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  compassSlot: { flex: 1, alignItems: 'center' },
+  compass: {
+    marginTop: -22,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.color.brand,
+    borderWidth: 2,
+    borderColor: theme.palette.gold[500],
+    ...theme.shadow,
+  },
+});

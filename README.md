@@ -13,7 +13,7 @@ The two use separate maps and separate privacy boundaries. Wandering is a standa
 
 ## Status
 
-**Phase 1: Application foundation, in progress.** Slice 1a (workspace + shared packages) and slice 1b (database foundation + privacy tests) are done. There is no mobile app yet. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+**Phase 1: Application foundation, in progress.** Slices 1a (workspace + shared packages), 1b (database foundation + privacy tests) and 1c (app shell) are done. Accounts, offline storage and the map come next. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Getting started
 
@@ -28,12 +28,17 @@ npm install
 npm run check      # typecheck, lint, format check, unit tests
 npm run db:start   # local Supabase stack in Docker; applies supabase/migrations
 npm run db:test    # pgTAP privacy and access-control tests
+npm run web --workspace @wandering/mobile      # app preview in a browser
+npm run android --workspace @wandering/mobile  # Android (needs a development build; see below)
 ```
+
+The app uses native modules, so on a phone it runs as an Expo **development build**, not in Expo Go. The first Android build needs a connected phone with USB debugging, or an emulator: `npx expo run:android` inside `apps/mobile`.
 
 CI (`.github/workflows/ci.yml`) runs all of the above on every push.
 
 | Path | Contents |
 |---|---|
+| `apps/mobile` | Expo app: routes in `src/app`, design-system components in `src/ui`, features in `src/features` |
 | `packages/domain` | Destination lifecycle, location-freshness rules, sharing durations, Story lifetime |
 | `packages/design-tokens` | Colours, type, spacing and motion, with WCAG contrast tests |
 | `packages/geo` | Geodesic distance, track simplification, map/geocoding/routing provider interfaces, offline straight-line routing |

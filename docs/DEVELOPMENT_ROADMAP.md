@@ -24,7 +24,8 @@ Work proceeds in reviewable phases. Each phase ships **working vertical slices**
 
 - [x] **1a:** npm workspaces, strict TS, ESLint, Prettier, Vitest, CI. `@wandering/domain`, `@wandering/design-tokens` (with contrast tests) and `@wandering/geo`.
 - [x] **1b:** Supabase config, migrations (foundation, identity, social-graph primitives), pgTAP privacy suites 001–002. Run in CI. Local runs need Docker.
-- [ ] 1c–1f
+- [x] **1c:** Expo SDK 58 app (`apps/mobile`): Expo Router tabs (Atlas, Social, Plan, Journal) and the Compass capture sheet with a separate Private / Share-with-friends split. Fraunces + Inter fonts, theme from the design tokens, base components (Text, Button, Card, StatusBadge/Marker, MapLegend, ActivityPill, EmptyState, ErrorState, OfflineBanner, Skeleton), route error boundary, not-found screen. 14 Jest tests. Checked in a browser preview at phone size. **Not yet run on a phone.**
+- [ ] 1d–1f
 
 ## Phase 1 — Application foundation
 

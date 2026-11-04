@@ -1,0 +1,47 @@
+import { render, screen, within } from '@testing-library/react-native';
+import { CAPTURE_ACTIONS, actionsFor } from './captureActions';
+import { CaptureSheet } from './CaptureSheet';
+
+describe('capture actions', () => {
+  it('splits every action into exactly one side of the privacy boundary', () => {
+    const priv = actionsFor('private');
+    const soc = actionsFor('social');
+    expect(priv.length + soc.length).toBe(CAPTURE_ACTIONS.length);
+    expect(priv.map((a) => a.id)).toEqual([
+      'start-journey',
+      'check-in',
+      'new-moment',
+      'save-place',
+    ]);
+    expect(soc.map((a) => a.id)).toEqual(['new-story', 'share-location']);
+  });
+
+  it('never offers a private action that shares anything', () => {
+    for (const a of actionsFor('private')) {
+      expect(`${a.title} ${a.description}`.toLowerCase()).not.toMatch(/share|friend|story/);
+    }
+  });
+});
+
+describe('<CaptureSheet />', () => {
+  it('renders private and social actions in separate sections', async () => {
+    await render(<CaptureSheet />);
+    const priv = screen.getByTestId('capture-section-private');
+    const soc = screen.getByTestId('capture-section-social');
+
+    expect(within(priv).getByText('New Moment')).toBeTruthy();
+    expect(within(priv).queryByText('New Story')).toBeNull();
+    expect(within(soc).getByText('New Story')).toBeTruthy();
+    expect(within(soc).queryByText('New Moment')).toBeNull();
+  });
+
+  it('marks unbuilt actions as unavailable instead of rendering dead buttons', async () => {
+    await render(<CaptureSheet />);
+    for (const a of CAPTURE_ACTIONS) {
+      const row = screen.getByTestId(`capture-${a.id}`);
+      expect(row.props.accessibilityState).toEqual({ disabled: true });
+      expect(row.props.accessibilityLabel).toContain(`arrives in ${a.availableIn}`);
+    }
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+});
