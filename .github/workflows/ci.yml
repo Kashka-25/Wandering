@@ -17,8 +17,8 @@ jobs:
     name: Typecheck, lint, format, unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -32,7 +32,7 @@ jobs:
     name: Migrations + privacy tests (pgTAP)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: supabase/setup-cli@v1
         with:
           version: 2.115.0
@@ -40,5 +40,5 @@ jobs:
         run: supabase db start
       - name: Run pgTAP tests
         run: supabase test db
-      - name: Lint database (security advisories)
-        run: supabase db lint --level warning --fail-on error
+      - name: Lint Wandering schemas (plpgsql_check)
+        run: supabase db lint --schema public,private --level warning --fail-on error
