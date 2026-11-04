@@ -1,0 +1,115 @@
+# Wandering — Privacy Model
+
+> Privacy is enforced by Postgres Row Level Security, `SECURITY DEFINER` predicate functions, storage policies and server-side jobs. **Client-side hiding is never treated as a control.**
+
+## 1. Data classes and default visibility
+
+| Class | Examples | Who can ever read it |
+|---|---|---|
+| Personal (private, always) | Moments, journeys, track points, check-ins, destinations/wishlist, expeditions, routes, notes, settings, personal media | **Owner only.** There is no sharing path. To share, the user creates a separate Story (ADR 0006). |
+| Profile basics | handle, display name, avatar | Authenticated users, except where a block exists either way |
+| Social graph | friendships | The two parties |
+| Friend groups | group names and members | Owner only |
+| Live location | current position | Audience of an **active, unexpired** session who are accepted, unblocked friends |
+| Stories | content, media, location label | Author plus the resolved audience, until expiry |
+| Reactions / replies | | Author of the story plus the sender |
+
+## 2. Core predicates (`private` schema, `SECURITY DEFINER`, `search_path = ''`)
+
+```sql
+private.is_blocked(a uuid, b uuid) returns bool
+  -- true if a row exists in blocks in either direction
+
+private.are_friends(a uuid, b uuid) returns bool
+  -- accepted friendship and not is_blocked(a,b)
+
+private.in_audience(viewer uuid, owner uuid, kind audience_kind, audience_table, parent_id uuid) returns bool
+  -- all_friends : are_friends(viewer, owner)
+  -- individuals : row with member_id = viewer AND are_friends
+  -- groups      : viewer ∈ friend_group_members of a listed group (owned by owner) AND are_friends
+
+private.can_view_live_location(viewer uuid, owner uuid) returns bool
+  -- viewer <> owner
+  -- AND active session s for owner: stopped_at is null AND (expires_at is null OR expires_at > now())
+  -- AND in_audience(viewer, owner, s.audience, location_sharing_audience, s.id)
+
+private.can_view_story(viewer uuid, story_id uuid) returns bool
+  -- author = viewer
+  -- OR (deleted_at is null AND expires_at > now() AND in_audience(...))
+```
+
+Every check is evaluated **at read time**, so revocation is immediate. This covers:
+
+- unfriending
+- blocking
+- removing someone from a group
+- stopping sharing
+- expiry
+
+## 3. Threats and mitigations
+
+| # | Threat | Mitigation |
+|---|---|---|
+| T1 | A friend queries `moments`, `journeys`, `destinations` etc. directly through the API | Owner-only RLS. No cross-user functions exist for personal domains. Covered by pgTAP tests. |
+| T2 | A friend reconstructs someone's movement history from live sharing | Only one current row is stored, overwritten, with no history table. Approximate mode snaps coordinates **before storage**. *Residual risk: a viewer's own client could log what it sees. This is disclosed in the UI.* |
+| T3 | An old location is shown as current | Server `recorded_at` is always returned. The client freshness rules come from `packages/domain`. Expired rows are deleted by cron and hidden by the predicate even before cron runs. |
+| T4 | Trilateration via `nearby_friends` | Only friends who already share with the caller are included, both parties must opt in to nearby discovery, distances are bucketed, and calls are rate-limited (e.g. 30/hour). |
+| T5 | A blocked user keeps access | The block trigger removes the friendship, group memberships and the viewer's live-location visibility. `is_blocked` is part of every predicate. Profile search hides blocked users both ways. |
+| T6 | Story media is fetched by URL after expiry or revocation | Private buckets, a storage RLS policy calling `can_view_story`, signed URLs valid for 10 minutes or less, and cron deletion of objects. |
+| T7 | Location leaks via photo EXIF | An Edge Function re-encodes story media and strips EXIF/GPS **before** the media's `status = ready`. Viewers can only fetch `ready` media. Personal media keeps EXIF, because it stays owner-only. |
+| T8 | Location leaks via notifications or push payloads | Push payloads carry only ids and generic text. Coordinates and fine place names are banned from `notifications.payload` by a check constraint and tests. |
+| T9 | Automatic tracking publishes something | The social pipeline has no code path from the tracker. Detected journeys stay local in `pending_review`. Tested by a unit test plus a DB test that `journeys` never feed social tables. |
+| T10 | A stolen or lost phone | SQLCipher-encrypted DB with its key in Keystore/Keychain. An optional app lock (biometric) is proposed for Phase 1. Remote sign-out revokes refresh tokens. |
+| T11 | Token theft | Refresh tokens are stored in SecureStore only, short JWT lifetimes, and no service-role key ever reaches the client. |
+| T12 | Abuse: friend-request spam, report flooding | Per-user rate counters in `private.rate_limits`, plus the `friend_requests_from` setting. |
+| T13 | Integration over-sharing | Linking grants no scopes. Each scope is explicit and revocable, and every exchange is audit-logged (ADR 0011). |
+| T14 | Error telemetry leaks location | The Sentry `beforeSend` hook scrubs coordinate-like values. Breadcrumbs never contain location payloads. |
+
+## 4. Independence of personal tracking and social sharing
+
+| | Personal tracking | Live sharing |
+|---|---|---|
+| Toggle | Settings → Tracking (`off` / `active_journey` / `automatic`) | Social → Share location (off by default) |
+| Background task | `wandering.personal-tracking` | `wandering.live-share` |
+| Storage | Local SQLite → `journey_track_points` (owner-only) | `live_locations` (one row) |
+| Indicator | "Recording journey" pill (terracotta) | "Sharing location" pill (social accent) |
+
+Stopping or failing one has no effect on the other.
+
+## 5. User rights
+
+- **Export:** an Edge Function produces a ZIP containing:
+  - JSON of every owned row
+  - GPX per journey
+  - GeoJSON for destinations and routes
+  - all owned media
+
+  It is delivered through a signed URL that lasts 24 hours.
+- **Deletion:** there is a 7-day grace period, during which the user can cancel. After that:
+  - all rows cascade-delete
+  - storage objects are removed
+  - integrations are revoked
+  - audit rows are anonymised
+- Everything is behind confirmation screens that say plainly what will happen.
+
+## 6. Required privacy tests (pgTAP, Phase 1+, run in CI)
+
+For users **A** (owner), **B** (friend), **C** (stranger), **D** (blocked by A):
+
+1. B, C and D cannot select, update or delete A's moments, journeys, track points, destinations, expeditions, routes, check-ins, settings, friend groups or personal media objects.
+2. B cannot read A's live location when:
+   - A has no active session
+   - the session has expired
+   - the session was stopped
+   - B is not in the audience
+   - B was removed from the audience group
+   - B was unfriended
+   - B is blocked
+3. B can read A's live location only while all conditions in `can_view_live_location` hold. The coordinates are snapped when precision is approximate.
+4. Stories: B sees a story only when B is in the audience and the story is unexpired. C never sees it, and D never sees it.
+5. Story-media objects follow the story rules. Personal-media objects are never readable by others.
+6. `source_moment_id` is never returned to viewers.
+7. `nearby_friends` returns only bucketed distances for eligible friends, and is rate-limited.
+8. Notifications contain no coordinates.
+9. After A blocks D: no friendship remains, no group membership remains, and no access path exists.
+10. Account deletion removes every row owned by A. Export contains every row owned by A and nothing owned by anyone else.

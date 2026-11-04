@@ -1,0 +1,81 @@
+# Wandering — Development Roadmap
+
+Work proceeds in reviewable phases. Each phase ships **working vertical slices** with tests, never disconnected screens. Every phase ends with a report covering:
+
+- what is complete
+- what is incomplete
+- test results
+- decisions made
+- risks
+- the recommended next step
+
+## Phase 0 — Discovery and architecture ✅ (this branch)
+
+- [x] Inspect the environment and tooling ([ARCHITECTURE §1](ARCHITECTURE.md))
+- [x] Confirm the standalone repository (`Kashka-25/Wandering`). No existing project was found.
+- [x] Recommend the stack (ADRs 0002–0005, 0008, 0009)
+- [x] Document the architecture and domain boundaries
+- [x] Define the database schema and the privacy model
+- [x] Define navigation and the design system
+- [x] Write this plan
+- [ ] **Owner decisions:** Q1–Q5 in [PRODUCT_SPEC §6](PRODUCT_SPEC.md)
+
+## Phase 1 — Application foundation
+
+Delivered as six reviewable slices:
+
+| Slice | Contents | Done when |
+|---|---|---|
+| **1a Repo skeleton** | npm workspaces, TS strict, ESLint/Prettier, Vitest, CI workflow (typecheck, lint, test). `packages/domain` with status machine and freshness rules, plus tests. | CI green on PR |
+| **1b Backend foundation** | Supabase project config, migrations for Identity (`profiles`, `user_settings`, `audit_events`) and Social-graph primitives (`blocks`, `private.is_blocked`, `private.are_friends`). pgTAP harness with the first cross-user tests. | `supabase test db` green locally and in CI |
+| **1c App shell** | Expo app (dev build), Expo Router tabs (Atlas / Social / Plan / Journal + Compass sheet), design tokens, fonts, base components, empty, error and offline states | App runs on the Samsung phone via a dev build |
+| **1d Auth and profile** | Sign up, sign in, magic link, sign out, profile edit, avatar upload (private bucket), SecureStore sessions | Two real accounts can be created on device |
+| **1e Local persistence** | SQLCipher DB, Drizzle schema + migrations, outbox + sync engine skeleton (`user_settings` + `destinations` as the first synced table), sync status UI | Offline edit → reconnect → server row matches. Tests cover replay and conflict. |
+| **1f Map + privacy settings** | MapLibre with `atlas` and `social` styles from tokens, provider config via env, attribution. Privacy settings hub, wired to `user_settings`. JSON data export v1 and account-deletion request. | Maps render offline-tolerant. Settings persist and sync. Export downloads. |
+
+## Phase 2 — My Wandering
+
+- Destinations: search (geocoding), long-press add, cards, status lifecycle with history and visits, legend, clustering
+- Saved places, activities, tags, notes, photos (media queue)
+- Expeditions: create from wishlist, itinerary ordering, checklist, budget, companions (informational)
+- Routes: waypoint editor, ink-in animation, geodesic distance, travel modes. Routing provider behind the interface.
+- Manual check-ins, private Moments (text, photo, audio, video), Journal (timeline, map, search, filters, gallery)
+- pgTAP: full owner-only coverage for every personal table
+
+## Phase 3 — Journey tracking
+
+- `LocationTracker`: ACTIVE JOURNEY mode with foreground service, filtering, local storage, batched upload, simplification
+- Permission and disclosure flows (Play background-location requirements)
+- Journey review, edit and complete. Planned vs recorded comparison.
+- AUTOMATIC mode (ADR 0008 option A), with a pending-review queue
+- **Real-device test matrix** on the Samsung phone (battery saver on/off, doze, airplane mode mid-journey, app killed). iOS via EAS if an account is available.
+
+## Phase 4 — Social Wandering
+
+- Friend requests, groups, block and report
+- Live sharing sessions, audience, duration, precision, the `LiveShareBroadcaster` task, Realtime subscription, freshness UI, cron expiry
+- Social map, friend cards, nearby friends
+- Stories (EXIF-strip pipeline, audience, expiry, reactions, replies), music metadata
+- Notifications (in-app + push, with no coordinates)
+- pgTAP: the complete PRIVACY_MODEL §6 suite
+
+## Phase 5 — Network integration
+
+`IntegrationProvider` framework, permission and audit UI, then YOU and Kronk providers **once real contracts and credentials exist**.
+
+## Phase 6 — Expansion
+
+Music integrations, AI journey summaries (opt-in), collaborative expeditions (needs a new privacy ADR), discovery, advanced visualisation, group adventures.
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Background location killed by Samsung battery optimisation | Lost journey segments | Foreground service, user guidance for battery exemption, gap detection in the UI, option B library (ADR 0008) |
+| Google Play background-location review | Release delay | Design disclosure screens early in Phase 3. Prepare the policy and demo video. |
+| No Mac means slow iOS feedback | iOS bugs found late | EAS Build + TestFlight before the social beta |
+| Self-built sync engine | Data loss or duplication | Outbox design with idempotent upserts, extensive tests, PowerSync fallback |
+| Business logic in SQL | Harder to review | One migration per domain, pgTAP mandatory, CI gate |
+| Supabase project limit or cost | Blocks hosted testing | ADR 0003 options |
+| Map provider costs at scale | Running cost | Provider abstraction, Protomaps self-hosting path |
+| Docker not installed | Cannot run the local backend | Install Docker Desktop (owner) or start with a hosted staging project |
