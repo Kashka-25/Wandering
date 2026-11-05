@@ -436,3 +436,7 @@ user = "resend"
 pass = "env(RESEND_API_KEY)"
 admin_email = "env(WANDERING_SENDER_EMAIL)"
 sender_name = "Wandering"
+
+# Place search proxy (Phase 2b). Only signed-in users: the platform checks the session token.
+[functions.geocode]
+verify_jwt = true

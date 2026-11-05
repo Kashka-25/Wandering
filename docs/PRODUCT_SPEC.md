@@ -175,7 +175,7 @@ These are copied from brief §20 and tracked in [DEVELOPMENT_ROADMAP.md](DEVELOP
 | # | Question | Recommendation |
 |---|---|---|
 | Q1 | Backend hosting for Phase 1 (ADR 0003) | **Decided 2026-11-04:** local Supabase via Docker. Hosted project before real-world testing. |
-| Q2 | Map tile and geocoding provider (ADR 0004) | **Tiles decided 2026-11-05:** OpenFreeMap by default (no key), MapTiler by configuration. Geocoding is chosen in Phase 2. |
+| Q2 | Map tile and geocoding provider (ADR 0004) | **Decided 2026-11-05:** OpenFreeMap tiles by default (no key), MapTiler by configuration. Place search through Wandering's `geocode` proxy, using Photon. |
 | Q3 | Automatic-tracking library (ADR 0008) | Expo-based first. Re-evaluate the paid plugin after device testing. |
 | Q4 | Accept the **[Proposed]** items above (S-6/7/8, ST-2 max, A-3, A-5, A-6)? | Yes, as specified |
 | Q5 | iOS timing: Apple Developer account and EAS | Android-first through Phase 3. iOS before the social beta. |

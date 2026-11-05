@@ -1,7 +1,7 @@
 import { Camera, Map, ViewAnnotation, type CameraRef } from '@maplibre/maplibre-react-native';
 import type { MapExperience } from '@wandering/geo';
 import type { Destination } from '@wandering/local-data';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { theme } from '@/ui/theme';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
@@ -24,6 +24,15 @@ export interface WanderingMapProps {
   /** Long-press on the map (used to add a place there). */
   onLongPress?: (at: { lat: number; lng: number }) => void;
   onViewportChange?: (viewport: MapViewport) => void;
+  /** Move the camera here. A new `key` moves it again, even to the same spot. */
+  focus?: MapFocus;
+}
+
+export interface MapFocus {
+  key: string;
+  lat: number;
+  lng: number;
+  zoom: number;
 }
 
 /**
@@ -38,6 +47,7 @@ export function WanderingMap({
   onSelectPlace,
   onLongPress,
   onViewportChange,
+  focus,
 }: WanderingMapProps) {
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -48,6 +58,11 @@ export function WanderingMap({
   const camera = useRef<CameraRef>(null);
   const style = mapStyleFor(experience);
   const items = useMapItems(places, viewport);
+
+  useEffect(() => {
+    if (focus)
+      camera.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom, duration: 1200 });
+  }, [focus]);
 
   if (!mapConfig.ok || !style) {
     return (

@@ -7,7 +7,9 @@ import { useDestinations } from '@/features/destinations/useDestinations';
 import type { MapViewport } from '@/features/map/mapItems';
 import { WORLD_VIEW } from '@/features/map/mapConfig';
 import { MapOfflineNote } from '@/features/map/MapStatus';
-import { WanderingMap } from '@/features/map/WanderingMap';
+import { WanderingMap, type MapFocus } from '@/features/map/WanderingMap';
+import { PlaceSearch } from '@/features/search/PlaceSearch';
+import { placeRefFor, type PlaceResult, zoomFor } from '@/features/search/searchApi';
 import { ProfileButton } from '@/features/profile/ProfileButton';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
@@ -33,6 +35,9 @@ export default function AtlasScreen() {
   const params = useLocalSearchParams<{ add?: string }>();
   const places = useDestinations();
   const [adding, setAdding] = useState(false);
+  const [found, setFound] = useState<PlaceResult | null>(null);
+  const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
+  const [hidden, setHidden] = useState<ReadonlySet<DestinationStatus>>(new Set());
   const center = useRef({ lat: WORLD_VIEW.center[1], lng: WORLD_VIEW.center[0] });
 
   // "Save a place" from the Compass opens the Atlas ready to choose a spot.
@@ -43,15 +48,42 @@ export default function AtlasScreen() {
     }
   }, [params.add, router]);
 
-  const list = places.status === 'ready' ? places.destinations : undefined;
+  const all = places.status === 'ready' ? places.destinations : undefined;
+  const list = useMemo(() => all?.filter((d) => !hidden.has(d.status)), [all, hidden]);
+  const toggle = (s: DestinationStatus) =>
+    setHidden((h) => {
+      const next = new Set(h);
+      if (next.has(s)) next.delete(s);
+      else next.add(s);
+      return next;
+    });
+
+  const showResult = (r: PlaceResult) => {
+    setAdding(false);
+    setFound(r);
+    setFocus({ key: `${r.placeRef}-${Date.now()}`, ...r.location, zoom: zoomFor(r) });
+  };
+
+  const addFound = (r: PlaceResult) => {
+    setFound(null);
+    router.push({
+      pathname: '/place/new',
+      params: {
+        lat: r.location.lat.toFixed(6),
+        lng: r.location.lng.toFixed(6),
+        name: r.name,
+        ref: JSON.stringify(placeRefFor(r)),
+      },
+    });
+  };
   const counts = useMemo(() => {
     const c = Object.fromEntries(DESTINATION_STATUSES.map((s) => [s, 0])) as Record<
       DestinationStatus,
       number
     >;
-    for (const d of list ?? []) c[d.status] += 1;
+    for (const d of all ?? []) c[d.status] += 1;
     return c;
-  }, [list]);
+  }, [all]);
 
   const addAt = (at: { lat: number; lng: number }) => {
     setAdding(false);
@@ -77,6 +109,7 @@ export default function AtlasScreen() {
             places={list}
             onSelectPlace={(id) => router.push({ pathname: '/place/[id]', params: { id } })}
             onLongPress={addAt}
+            focus={focus}
             onViewportChange={(v: MapViewport) => {
               center.current = v.center;
             }}
@@ -86,9 +119,14 @@ export default function AtlasScreen() {
       }
       overlay={
         <>
+          <PlaceSearch near={() => center.current} onChoose={showResult} />
           <DeviceSyncStatus style={styles.status} />
           {offline ? <MapOfflineNote /> : null}
-          <MapLegend counts={list ? counts : undefined} />
+          <MapLegend
+            counts={all ? counts : undefined}
+            hidden={hidden}
+            onToggle={all ? toggle : undefined}
+          />
         </>
       }
       footer={
@@ -102,6 +140,25 @@ export default function AtlasScreen() {
               <View style={styles.grow}>
                 <Button label="Place it here" onPress={() => addAt(center.current)} />
               </View>
+            </View>
+          </View>
+        ) : found ? (
+          <View style={styles.footer}>
+            <Text variant="h3">{found.name}</Text>
+            {found.context ? (
+              <Text variant="bodySm" color={theme.color.textSecondary}>
+                {found.context}
+              </Text>
+            ) : null}
+            <View style={styles.buttons}>
+              <View style={styles.grow}>
+                <Button label="Close" variant="secondary" onPress={() => setFound(null)} />
+              </View>
+              {places.status === 'ready' ? (
+                <View style={styles.grow}>
+                  <Button label="Add to my atlas" onPress={() => addFound(found)} />
+                </View>
+              ) : null}
             </View>
           </View>
         ) : places.status === 'unavailable' ? (

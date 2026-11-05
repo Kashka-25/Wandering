@@ -1,6 +1,6 @@
 # ADR 0004 — Maps: MapLibre with a provider-independent abstraction
 
-- **Status:** Accepted. Tiles decided 2026-11-05 (see below). The geocoding provider is still open and is chosen in Phase 2.
+- **Status:** Accepted. Tiles and place search decided 2026-11-05 (see below).
 - **Date:** 2026-11-04
 
 ## Context
@@ -28,6 +28,17 @@ The Atlas needs a custom cartographic style: parchment land, muted water and top
 - MapTiler stays available for when an SLA, satellite imagery or its geocoding API is wanted. A missing key is shown as a clear error rather than a broken map.
 - The Atlas style uses italic sans labels, because neither free glyph server offers a serif font. A self-hosted glyph set can add one later.
 - Contour hints need a terrain source and are deferred.
+
+## Place search: decided 2026-11-05
+
+**Photon (komoot, OpenStreetMap data), called only through Wandering's own `geocode` Edge Function.** The app never talks to the provider directly.
+
+- The function accepts only signed-in users. The platform verifies the session, then `public.geocode_allowance()` allows 30 searches a minute and 1,000 a day per user.
+- Only the search text and a position rounded to about 10 km are sent for searches. Reverse lookups (naming a long-pressed point) send that point, but never who asked.
+- Nothing about searches is stored. The allowance records only the time of each request, and those records are pruned after a day and removed with the account.
+- The public Photon instance is fair-use with no uptime promise. Before launch, either self-host Photon or switch provider. That is a server change, not an app update.
+- Results show "Search by Photon · © OpenStreetMap contributors".
+- Nominatim's public service remains not allowed.
 
 ### Options considered
 

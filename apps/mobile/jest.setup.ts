@@ -14,5 +14,12 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   // A marker is pressable in the app, so the stand-in passes presses through.
   const ViewAnnotation = ({ children, onPress }: { children: unknown; onPress?: () => void }) =>
     createElement(Pressable, { onPress }, children);
-  return { Map: View, Camera: View, ViewAnnotation };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { forwardRef, useImperativeHandle } = require('react');
+  // The camera is controlled through a ref; the stand-in accepts the same calls and does nothing.
+  const Camera = forwardRef((_props: unknown, ref: unknown) => {
+    useImperativeHandle(ref, () => ({ flyTo: jest.fn(), easeTo: jest.fn(), jumpTo: jest.fn() }));
+    return null;
+  });
+  return { Map: View, Camera, ViewAnnotation };
 });

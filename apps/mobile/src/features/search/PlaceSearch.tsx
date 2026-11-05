@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useSignedIn } from '@/features/auth/AuthProvider';
+import { useIsOffline } from '@/lib/useIsOffline';
+import { Text } from '@/ui/Text';
+import { theme } from '@/ui/theme';
+import { searchPlaces, type PlaceResult } from './searchApi';
+
+const DEBOUNCE_MS = 350;
+
+/**
+ * Search box over the Atlas. Results come from Wandering's server, which forwards only the text
+ * and a coarse map position to the search provider.
+ */
+export function PlaceSearch({
+  near,
+  onChoose,
+}: {
+  /** The map centre, read when a search runs. */
+  near: () => { lat: number; lng: number };
+  onChoose: (r: PlaceResult) => void;
+}) {
+  const { client } = useSignedIn();
+  const offline = useIsOffline();
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<PlaceResult[] | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const latest = useRef(0);
+  // Read the map centre when a search runs; moving the map should not re-run a search.
+  const nearRef = useRef(near);
+  useEffect(() => {
+    nearRef.current = near;
+  });
+
+  useEffect(() => {
+    const text = q.trim();
+    if (text.length < 2 || offline) {
+      setResults(null);
+      setMessage(null);
+      return;
+    }
+    const ticket = ++latest.current;
+    const t = setTimeout(async () => {
+      setBusy(true);
+      try {
+        const r = await searchPlaces(client, text, nearRef.current());
+        if (ticket !== latest.current) return; // a newer search has started
+        setResults(r);
+        setMessage(r.length === 0 ? `Nothing found for “${text}”.` : null);
+      } catch (e) {
+        if (ticket !== latest.current) return;
+        setResults(null);
+        setMessage((e as Error).message);
+      } finally {
+        if (ticket === latest.current) setBusy(false);
+      }
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [q, offline, client]);
+
+  const choose = (r: PlaceResult) => {
+    setQ('');
+    setResults(null);
+    onChoose(r);
+  };
+
+  return (
+    <View style={styles.wrap}>
+      <TextInput
+        value={q}
+        onChangeText={setQ}
+        placeholder={offline ? 'Search needs a connection' : 'Search for a place'}
+        placeholderTextColor={theme.color.textSecondary}
+        editable={!offline}
+        accessibilityLabel="Search for a place"
+        accessibilityHint="Results appear below as you type"
+        autoCorrect={false}
+        returnKeyType="search"
+        style={styles.input}
+      />
+      {busy ? (
+        <Text variant="caption" color={theme.color.textSecondary} style={styles.status}>
+          Searching…
+        </Text>
+      ) : null}
+      {message ? (
+        <Text
+          variant="caption"
+          color={theme.color.textSecondary}
+          style={styles.status}
+          accessibilityRole="alert"
+        >
+          {message}
+        </Text>
+      ) : null}
+      {results && results.length > 0 ? (
+        <View style={styles.list} accessibilityRole="list" accessibilityLabel="Search results">
+          {results.map((r) => (
+            <Pressable
+              key={r.placeRef}
+              onPress={() => choose(r)}
+              accessibilityRole="button"
+              accessibilityLabel={r.context ? `${r.name}, ${r.context}` : r.name}
+              style={styles.row}
+            >
+              <Text variant="label">{r.name}</Text>
+              {r.context ? (
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  {r.context}
+                </Text>
+              ) : null}
+            </Pressable>
+          ))}
+          <Text variant="caption" color={theme.color.textSecondary} style={styles.credit}>
+            Search by Photon · © OpenStreetMap contributors
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    alignSelf: 'stretch',
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.hairline,
+    backgroundColor: theme.palette.parchment[50],
+    overflow: 'hidden',
+    ...theme.shadow,
+  },
+  input: {
+    minHeight: 44,
+    paddingHorizontal: theme.space.lg,
+    fontFamily: theme.fonts.body,
+    fontSize: 16,
+    color: theme.color.textPrimary,
+  },
+  status: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.sm },
+  list: { borderTopWidth: 1, borderTopColor: theme.hairline },
+  row: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.hairline,
+  },
+  credit: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.sm },
+});

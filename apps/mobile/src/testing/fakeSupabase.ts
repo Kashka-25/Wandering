@@ -21,12 +21,39 @@ export function makeSession(
   };
 }
 
+export const geocodeFixture = [
+  {
+    providerId: 'photon',
+    placeRef: 'osm:R5400890',
+    name: 'Lisbon',
+    context: 'Portugal',
+    kind: 'city',
+    countryCode: 'PT',
+    location: { lat: 38.7077507, lng: -9.1365919 },
+    bbox: [-9.23, 38.69, -9.09, 38.8],
+  },
+  {
+    providerId: 'photon',
+    placeRef: 'osm:W50000',
+    name: 'São Jorge Castle',
+    context: 'Lisbon, Portugal',
+    kind: 'attraction',
+    countryCode: 'PT',
+    location: { lat: 38.7139, lng: -9.1334 },
+  },
+];
+
 export function createFakeSupabase(initial: FakeSession | null) {
   let session = initial;
   const listeners = new Set<Listener>();
   const emit = (event: string) => listeners.forEach((l) => l(event, session));
   const calls: { method: string; args: unknown }[] = [];
   let failSettingsWrites = false;
+  /** What the `geocode` server function answers. Tests replace it to simulate errors. */
+  let geocode: (body: Record<string, unknown>) => { status: number; body: unknown } = (body) =>
+    body.mode === 'reverse'
+      ? { status: 200, body: { results: [geocodeFixture[1]] } }
+      : { status: 200, body: { results: geocodeFixture } };
   const tables = {
     profiles: { handle: 'amelia_e', display_name: 'Amelia Earhart', bio: null as string | null },
     user_settings: {
@@ -48,6 +75,22 @@ export function createFakeSupabase(initial: FakeSession | null) {
     tables,
     failSettingsWrites: (fail: boolean) => {
       failSettingsWrites = fail;
+    },
+    setGeocode: (fn: typeof geocode) => {
+      geocode = fn;
+    },
+    functions: {
+      invoke: async (name: string, opts: { body: Record<string, unknown> }) => {
+        calls.push({ method: `functions:${name}`, args: opts.body });
+        const res = geocode(opts.body);
+        if (res.status === 200) return { data: res.body, error: null };
+        return {
+          data: null,
+          error: Object.assign(new Error('Edge Function returned a non-2xx status code'), {
+            context: new Response(JSON.stringify(res.body), { status: res.status }),
+          }),
+        };
+      },
     },
     auth: {
       getSession: async () => ({ data: { session }, error: null }),

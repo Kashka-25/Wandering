@@ -64,6 +64,7 @@ describe('places on the Atlas', () => {
   });
 
   it('asks for a name before saving', async () => {
+    mockClient.setGeocode(() => ({ status: 200, body: { results: [] } })); // nothing named here
     await renderRouter('./src/app', { initialUrl: '/place/new?lat=1&lng=2' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Save place' }));
     expect(await screen.findByText('Give the place a name.')).toBeTruthy();

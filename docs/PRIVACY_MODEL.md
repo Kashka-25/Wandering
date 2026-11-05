@@ -76,6 +76,15 @@ Every check is evaluated **at read time**, so revocation is immediate. This cove
 
 Stopping or failing one has no effect on the other.
 
+## 4b. Place search
+
+Place search goes through Wandering's `geocode` Edge Function, never straight from the phone to a provider (ADR 0004):
+
+- the provider sees Wandering's server, not the person;
+- searches send only the text and a position rounded to about 10 km;
+- the search text is not stored;
+- rate-limit records hold only a user id, an action name and a time, are kept for one day, and are deleted with the account.
+
 ## 5. User rights
 
 - **Export v1 (Phase 1, built):** `export_my_data()` returns every row the user owns as one JSON document: profile, settings, places, friend ids, blocks and activity log. It runs as the user, with an explicit owner filter on top of RLS, and is handed straight to the device. Nothing is stored on the server.

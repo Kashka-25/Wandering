@@ -28,6 +28,7 @@ export function WanderingMap({
   onSelectPlace,
   onLongPress,
   onViewportChange,
+  focus,
 }: WanderingMapProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -91,6 +92,11 @@ export function WanderingMap({
       map.remove();
     };
   }, [style, failed, attempt]);
+
+  useEffect(() => {
+    if (focus)
+      mapRef.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom, duration: 1200 });
+  }, [focus, mapGeneration]);
 
   // One DOM element per marker. React renders into it through a portal below.
   const elementFor = (key: string, lngLat: [number, number]) => {

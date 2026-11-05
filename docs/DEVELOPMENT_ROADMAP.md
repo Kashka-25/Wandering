@@ -58,7 +58,7 @@ Delivered as six reviewable slices:
 | Slice | Contents |
 |---|---|
 | **2a Places on the Atlas** ✅ | Long-press or "Add a place" (crosshair, for people who can't long-press), markers with status colour + shape + name, clustering, destination card (details, tags, approximate dates), lifecycle buttons limited to allowed steps, server-recorded status history, removal, legend counts. The Compass "Save a place" action works. |
-| 2b Search | Geocoding provider decision (Q2b), search box, reverse-geocoded names for long-pressed points, filters by status and tag |
+| **2b Search** ✅ | Atlas search box through the `geocode` proxy (Photon), results fly the map there and can be added with their name and OpenStreetMap reference, name suggestions for long-pressed or crosshair points, legend entries that show or hide each status. Tag filters move to 2c with the Journal filters. |
 | 2c Check-ins, visits and Moments | Check in here, `destination_visits`, text Moments, Journal timeline and map |
 | 2d Media | Photo picker, EXIF/location stripping, private bucket, upload queue, covers, avatar |
 | 2e Expeditions | Create from wishlist, itinerary order, checklist, budget, informational companions |
@@ -68,6 +68,11 @@ Delivered as six reviewable slices:
 - History is recorded by a server trigger when a change syncs, so several offline changes made before one sync appear as a single step. Visits arrive in 2c.
 - The web preview stores no personal data, so places are added and seen only in the phone app. The browser shows why, and the flows are covered by Jest tests against a real SQLite database.
 - **Markers have not yet been seen on a phone.**
+
+**2b notes:**
+- Search needs a connection. Offline, the box says so.
+- The proxy is a Supabase Edge Function (`supabase/functions/geocode`). Its parser is tested with Vitest, and the allowance with pgTAP suite 006. It was checked locally against the real Photon service.
+- In the web preview, search and the result card work, but adding places still needs the phone (no local storage on web).
 
 
 - Destinations: search (geocoding), long-press add, cards, status lifecycle with history and visits, legend, clustering
