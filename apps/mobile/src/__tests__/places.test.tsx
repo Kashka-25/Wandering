@@ -147,7 +147,7 @@ describe('place helpers', () => {
 
   it('groups nearby places when zoomed out and separates them when zoomed in', () => {
     const at = (id: string, lat: number, lng: number) =>
-      ({ id, name: id, location: { lat, lng }, status: 'wishlist' }) as never;
+      ({ kind: 'place', id, name: id, location: { lat, lng }, status: 'wishlist' }) as const;
     const items = buildClusterIndex([
       at('a', 38.72, -9.14),
       at('b', 38.73, -9.15),
@@ -157,14 +157,14 @@ describe('place helpers', () => {
     expect(world.filter((i) => i.kind === 'cluster')).toHaveLength(1);
     expect(world.find((i) => i.kind === 'cluster')).toMatchObject({ count: 2 });
     const close = items({ bounds: [-9.3, 38.6, -9.0, 38.9], zoom: 14 });
-    expect(close.map((i) => i.key).sort()).toEqual(['a', 'b']);
+    expect(close.map((i) => i.key).sort()).toEqual(['place:a', 'place:b']);
   });
 
   it('finds places on both sides of the antimeridian', () => {
     const at = (id: string, lat: number, lng: number) =>
-      ({ id, name: id, location: { lat, lng }, status: 'wishlist' }) as never;
+      ({ kind: 'place', id, name: id, location: { lat, lng }, status: 'wishlist' }) as const;
     const items = buildClusterIndex([at('fiji', -17.7, 178), at('samoa', -13.8, -172)]);
     const view = items({ bounds: [170, -30, -165, 0], zoom: 6 });
-    expect(view.map((i) => i.key).sort()).toEqual(['fiji', 'samoa']);
+    expect(view.map((i) => i.key).sort()).toEqual(['place:fiji', 'place:samoa']);
   });
 });

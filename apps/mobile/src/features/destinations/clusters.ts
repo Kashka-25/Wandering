@@ -1,8 +1,19 @@
-import type { Destination } from '@wandering/local-data';
+import type { DestinationStatus } from '@wandering/domain';
 import Supercluster, { type ClusterProperties } from 'supercluster';
 
+/** Something marked on a map: one of the user's places, or a Moment with a location. */
+export type MapPin =
+  | {
+      kind: 'place';
+      id: string;
+      name: string;
+      location: { lat: number; lng: number };
+      status: DestinationStatus;
+    }
+  | { kind: 'moment'; id: string; name: string; location: { lat: number; lng: number } };
+
 export type MapItem =
-  | { kind: 'place'; key: string; lngLat: [number, number]; destination: Destination }
+  | { kind: 'pin'; key: string; lngLat: [number, number]; pin: MapPin }
   | {
       kind: 'cluster';
       key: string;
@@ -19,17 +30,17 @@ export interface Viewport {
 
 type Props = { id: string };
 
-/** Groups nearby places at low zoom (PRODUCT_SPEC D-7). Pure, so it is tested without a map. */
-export function buildClusterIndex(destinations: readonly Destination[]) {
+/** Groups nearby pins at low zoom (PRODUCT_SPEC D-7). Pure, so it is tested without a map. */
+export function buildClusterIndex(pins: readonly MapPin[]) {
   const index = new Supercluster<Props, Record<string, never>>({ radius: 48, maxZoom: 16 });
   index.load(
-    destinations.map((d) => ({
+    pins.map((d) => ({
       type: 'Feature' as const,
-      properties: { id: d.id },
+      properties: { id: `${d.kind}:${d.id}` },
       geometry: { type: 'Point' as const, coordinates: [d.location.lng, d.location.lat] },
     })),
   );
-  const byId = new Map(destinations.map((d) => [d.id, d]));
+  const byId = new Map(pins.map((d) => [`${d.kind}:${d.id}`, d]));
 
   return function itemsFor(viewport: Viewport): MapItem[] {
     const [west, south, east, north] = viewport.bounds;
@@ -56,8 +67,8 @@ export function buildClusterIndex(destinations: readonly Destination[]) {
             expansionZoom: index.getClusterExpansionZoom(p.cluster_id),
           });
         } else if (p.id) {
-          const destination = byId.get(p.id);
-          if (destination) out.push({ kind: 'place', key: p.id, lngLat: [lng, lat], destination });
+          const pin = byId.get(p.id);
+          if (pin) out.push({ kind: 'pin', key: p.id, lngLat: [lng, lat], pin });
         }
       }
     }

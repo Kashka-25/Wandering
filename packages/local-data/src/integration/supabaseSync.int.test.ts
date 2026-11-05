@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DestinationsRepository } from '../destinations';
+import { MomentsRepository } from '../moments';
+import { SYNC_TABLES } from '../tables';
+import { VisitsRepository } from '../visits';
 import { LocalDatabase } from '../driver';
 import { rpcSyncTransport } from '../rpcTransport';
 import { migrate } from '../schema';
@@ -52,9 +55,12 @@ async function device(client: SupabaseClient, userId: string) {
     if (error) throw new Error(error.message);
     return data as unknown;
   });
+  const deps = { db, ownerId: userId, randomBytes: testRandomBytes };
   return {
-    repo: new DestinationsRepository({ db, ownerId: userId, randomBytes: testRandomBytes }),
-    engine: new SyncEngine({ db, transport, ownerId: userId }),
+    repo: new DestinationsRepository(deps),
+    moments: new MomentsRepository(deps),
+    visits: new VisitsRepository(deps),
+    engine: new SyncEngine({ db, transport, ownerId: userId, tables: SYNC_TABLES }),
     db,
   };
 }
@@ -106,6 +112,44 @@ describe('sync against the local Supabase stack', () => {
     await phone.engine.sync();
     await laptop.engine.sync();
     expect(await laptop.repo.list()).toEqual([]);
+  });
+
+  it('syncs a place, a visit to it and a Moment about it, offline-first, in one run', async () => {
+    const phone = await device(a.client, a.userId);
+    const laptop = await device(a.client, a.userId);
+
+    // All three are created before the server has seen any of them.
+    const p = await phone.repo.create({ name: 'Porto', location: { lat: 41.1579, lng: -8.6291 } });
+    await phone.visits.create({
+      destinationId: p.id,
+      arrivedAt: '2027-05-01T09:00:00Z',
+      notes: 'Rainy',
+    });
+    const m = await phone.moments.create({
+      title: 'Pastel de nata',
+      body: 'Still warm.',
+      occurredAt: '2027-05-01T10:15:00Z',
+      location: { lat: 41.1579, lng: -8.6291 },
+      tags: ['food'],
+      destinationId: p.id,
+    });
+    expect(await phone.engine.sync()).toMatchObject({ pushed: 3, conflicts: 0, rejected: 0 });
+
+    await laptop.engine.sync();
+    expect(await laptop.moments.get(m.id)).toMatchObject({
+      title: 'Pastel de nata',
+      occurredAt: '2027-05-01T10:15:00.000Z',
+      location: { lat: 41.1579, lng: -8.6291 },
+      tags: ['food'],
+      destinationId: p.id,
+      syncState: 'synced',
+    });
+    expect((await laptop.visits.list(p.id)).map((v) => v.notes)).toEqual(['Rainy']);
+
+    await laptop.moments.remove(m.id);
+    await laptop.engine.sync();
+    await phone.engine.sync();
+    expect(await phone.moments.get(m.id)).toBeNull();
   });
 
   it('never lets another account read or overwrite those places', async () => {

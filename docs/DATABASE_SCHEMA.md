@@ -60,7 +60,7 @@ job_status           : requested | processing | ready | failed | expired | cance
 |---|---|---|---|
 | `destinations` | `id`, `owner_id`, `name`, `location geography(Point)`, `place_ref jsonb` (provider id, country, region), `description`, `cover_media_id`, `intention`, `notes`, `status destination_status`, `tags text[]`, `est_start date`, `est_end date`, timestamps | 🟠🔴 (visited) | Index: `(owner_id, status)`, GiST(`location`) |
 | `destination_status_events` | `id`, `destination_id`, `owner_id`, `from_status` (null on creation), `to_status`, `changed_at` (built 2a; `expedition_id` comes with 2e) | 🟠 | Append-only, owner reads only, written only by the `destinations_record_status` trigger. Included in the export. |
-| `destination_visits` | `id`, `destination_id`, `owner_id`, `arrived_at`, `left_at`, `journey_id`, `expedition_id`, `notes` | 🔴 | Revisits add rows. Nothing is overwritten. |
+| `destination_visits` | `id`, `destination_id`, `owner_id`, `arrived_at`, `left_at`, `notes`, sync timestamps, `deleted_at` (built 2c; `journey_id` and `expedition_id` arrive with journeys and expeditions) | 🔴 | Revisits add rows. Nothing is overwritten. A visit can only point at the owner's own place (RLS `with check`). Synced by `sync_push/pull_destination_visits`. |
 | `activities` | `id`, `owner_id`, `destination_id` (nullable), `expedition_id` (nullable), `title`, `notes`, `done bool`, `position int` | 🟠 | Check: exactly one parent |
 | `expeditions` | `id`, `owner_id`, `title`, `description`, `cover_media_id`, `region_name`, `region_bbox geography(Polygon)`, `start_date`, `end_date`, `budget_amount numeric(12,2)`, `budget_currency char(3)`, `intention`, `prep_notes`, `status expedition_status` | 🟠 | |
 | `expedition_destinations` | `expedition_id`, `destination_id`, `owner_id`, `position int`, `planned_arrival`, `planned_departure`, `notes`; PK (`expedition_id`, `destination_id`) | 🟠 | Unique (`expedition_id`, `position`) deferrable, for reordering |
@@ -92,7 +92,7 @@ job_status           : requested | processing | ready | failed | expired | cance
 
 | Table | Columns | Sens. | Notes |
 |---|---|---|---|
-| `moments` | `id`, `owner_id`, `title`, `body`, `reflection`, `location geography(Point)` (nullable), `place_name`, `occurred_at`, `tags text[]`, `expedition_id`, `journey_id`, `destination_id`, timestamps | 🟠🔴 | **No visibility column, ever.** Owner-only RLS. Full-text: generated `tsvector` + GIN. |
+| `moments` | `id`, `owner_id`, `title`, `body`, `location geography(Point)` (nullable), `place_name`, `occurred_at`, `tags text[]`, `destination_id`, timestamps, `deleted_at`, generated `search tsvector` (built 2c; `reflection`, `expedition_id` and `journey_id` arrive later) | 🟠🔴 | **No visibility column, ever** (asserted by pgTAP). Owner-only RLS. A title or text is required. Can link only to the owner's own place. Synced by `sync_push/pull_moments`. Included in the export. |
 | `moment_media` | `moment_id`, `media_id`, `owner_id`, `position`, `caption` | 🟠 | |
 
 ## 5. Media Management

@@ -5,3 +5,6 @@ export * from './outbox';
 export * from './destinations';
 export * from './sync';
 export * from './rpcTransport';
+export * from './moments';
+export * from './visits';
+export * from './tables';

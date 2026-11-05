@@ -74,6 +74,9 @@ function AppShell() {
               <Stack.Screen name="privacy" />
               <Stack.Screen name="place/new" options={{ presentation: 'modal' }} />
               <Stack.Screen name="place/[id]" />
+              <Stack.Screen name="moment/new" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="moment/[id]" />
+              <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
             </Stack.Protected>
             <Stack.Protected guard={!signedIn} redirectTo="/atlas">
               <Stack.Screen name="(auth)" />

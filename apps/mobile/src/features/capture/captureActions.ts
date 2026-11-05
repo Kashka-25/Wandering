@@ -15,7 +15,7 @@ export interface CaptureAction {
   description: string;
   availableIn?: 'Phase 2' | 'Phase 3' | 'Phase 4';
   /** Where the action leads, once built. */
-  href?: '/atlas?add=1';
+  href?: '/atlas?add=1' | '/check-in' | '/moment/new';
 }
 
 export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
@@ -31,14 +31,14 @@ export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
     audience: 'private',
     title: 'Check in here',
     description: 'Mark where you are in your atlas.',
-    availableIn: 'Phase 2',
+    href: '/check-in',
   },
   {
     id: 'new-moment',
     audience: 'private',
     title: 'New Moment',
-    description: 'Write, photograph or record a memory.',
-    availableIn: 'Phase 2',
+    description: 'Write down a memory. Photos and audio arrive later.',
+    href: '/moment/new',
   },
   {
     id: 'save-place',

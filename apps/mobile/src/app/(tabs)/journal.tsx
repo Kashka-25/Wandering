@@ -1,26 +1,333 @@
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useLocalQuery } from '@/data/useLocalQuery';
+import { buildTimeline, tagsInUse, type JournalEntry } from '@/features/journal/timeline';
+import { dayLabel, timeLabel } from '@/features/journal/momentTime';
+import type { MapPin } from '@/features/map/mapItems';
+import { WanderingMap } from '@/features/map/WanderingMap';
 import { ProfileButton } from '@/features/profile/ProfileButton';
+import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
+import { Skeleton } from '@/ui/Skeleton';
 import { EmptyState } from '@/ui/StateViews';
+import { StatusMarker } from '@/ui/StatusBadge';
 import { JournalIcon } from '@/ui/icons';
+import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 
+type View_ = 'list' | 'map';
+
+function Segmented({ value, onChange }: { value: View_; onChange: (v: View_) => void }) {
+  return (
+    <View style={styles.segmented} accessibilityRole="tablist">
+      {(['list', 'map'] as const).map((v) => (
+        <Pressable
+          key={v}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: value === v }}
+          onPress={() => onChange(v)}
+          style={[styles.segment, value === v && styles.segmentOn]}
+        >
+          <Text
+            variant="label"
+            color={value === v ? theme.palette.parchment[50] : theme.color.brand}
+          >
+            {v === 'list' ? 'List' : 'Map'}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function EntryRow({ entry, onPress }: { entry: JournalEntry; onPress: () => void }) {
+  if (entry.kind === 'moment') {
+    const m = entry.moment;
+    const heading = m.title ?? m.body?.split('\n')[0]?.slice(0, 80) ?? 'Moment';
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Moment: ${heading}, ${timeLabel(m.occurredAt)}${m.placeName ? `, at ${m.placeName}` : ''}`}
+        style={styles.entry}
+      >
+        <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
+          {timeLabel(m.occurredAt)}
+        </Text>
+        <View style={styles.entryText}>
+          <Text variant="label">{heading}</Text>
+          {m.title && m.body ? (
+            <Text variant="fieldNote" color={theme.color.textOnParchment} numberOfLines={2}>
+              {m.body}
+            </Text>
+          ) : null}
+          {m.placeName || m.tags.length ? (
+            <Text variant="caption" color={theme.color.textSecondary}>
+              {[m.placeName, ...m.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+    );
+  }
+  const name = entry.place?.name ?? 'a place you removed';
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!entry.place}
+      accessibilityRole={entry.place ? 'button' : 'text'}
+      accessibilityLabel={`Visit: arrived at ${name}, ${timeLabel(entry.at)}`}
+      style={styles.entry}
+    >
+      <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
+        {timeLabel(entry.at)}
+      </Text>
+      <View style={[styles.entryText, styles.visitRow]}>
+        {entry.place ? <StatusMarker status="visited" size={16} /> : null}
+        <Text variant="body">Arrived at {name}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export default function JournalScreen() {
+  const router = useRouter();
+  const [view, setView] = useState<View_>('list');
+  const [text, setText] = useState('');
+  const [tag, setTag] = useState<string | null>(null);
+
+  const data = useLocalQuery(
+    async (d) => {
+      const [moments, allMoments, visits, places] = await Promise.all([
+        d.moments.list({ text, tag: tag ?? undefined }),
+        d.moments.list(),
+        d.visits.list(),
+        d.destinations.list(),
+      ]);
+      return { moments, allMoments, visits, places };
+    },
+    [text, tag],
+  );
+
+  const ready = data.status === 'ready' ? data.data : null;
+  const filtering = Boolean(text.trim() || tag);
+  const days = useMemo(
+    () =>
+      ready
+        ? buildTimeline(
+            ready.moments,
+            // Visits have no text or tags, so they are shown only when nothing is being filtered.
+            filtering ? [] : ready.visits,
+            ready.places,
+          )
+        : [],
+    [ready, filtering],
+  );
+  const tags = useMemo(() => (ready ? tagsInUse(ready.allMoments) : []), [ready]);
+  const pins = useMemo<MapPin[]>(
+    () =>
+      ready
+        ? ready.moments.flatMap((m) =>
+            m.location
+              ? [
+                  {
+                    kind: 'moment' as const,
+                    id: m.id,
+                    name: m.title ?? m.placeName ?? 'Moment',
+                    location: m.location,
+                  },
+                ]
+              : [],
+          )
+        : [],
+    [ready],
+  );
+
+  const open = (e: JournalEntry) =>
+    e.kind === 'moment'
+      ? router.push({ pathname: '/moment/[id]', params: { id: e.id } })
+      : e.place && router.push({ pathname: '/place/[id]', params: { id: e.place.id } });
+
+  const empty = ready && ready.allMoments.length === 0 && ready.visits.length === 0;
+
   return (
     <Screen
       accessory={<ProfileButton />}
       eyebrow="Field notes"
       title="Journal"
-      subtitle="Moments that shaped your journey."
+      subtitle="Moments that shaped your journey. Private to you."
     >
-      <Card tone="parchment">
-        <EmptyState
-          icon={<JournalIcon color={theme.palette.olive[600]} size={40} />}
-          title="Your journal is empty"
-          message="Moments you record are private to you. Always."
-          footnote="Moments and the journal arrive in Phase 2."
-        />
-      </Card>
+      {data.status === 'unavailable' ? (
+        <Card tone="parchment">
+          <EmptyState
+            icon={<JournalIcon color={theme.palette.olive[600]} size={40} />}
+            title="Your journal lives on your phone"
+            message={data.message}
+          />
+        </Card>
+      ) : data.status === 'loading' ? (
+        <Card>
+          <View style={styles.gap} accessibilityLabel="Loading your journal">
+            <Skeleton height={48} />
+            <Skeleton height={96} />
+          </View>
+        </Card>
+      ) : empty ? (
+        <Card tone="parchment">
+          <EmptyState
+            icon={<JournalIcon color={theme.palette.olive[600]} size={40} />}
+            title="Your journal is empty"
+            message="Moments you record are private to you. Always."
+            action={{ label: 'Write a Moment', onPress: () => router.push('/moment/new') }}
+            footnote="Checking in at a place adds it here too."
+          />
+        </Card>
+      ) : (
+        <>
+          <View style={styles.actions}>
+            <View style={styles.grow}>
+              <Button label="New Moment" onPress={() => router.push('/moment/new')} />
+            </View>
+            <View style={styles.grow}>
+              <Button
+                label="Check in"
+                variant="secondary"
+                onPress={() => router.push('/check-in')}
+              />
+            </View>
+          </View>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            placeholder="Search your Moments"
+            placeholderTextColor={theme.color.textSecondary}
+            accessibilityLabel="Search your Moments"
+            style={styles.search}
+          />
+          {tags.length ? (
+            <View style={styles.tags} accessibilityLabel="Filter by tag">
+              {tags.map((t) => (
+                <Pressable
+                  key={t}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: tag === t }}
+                  accessibilityLabel={`Tag ${t}`}
+                  onPress={() => setTag(tag === t ? null : t)}
+                  style={[styles.tag, tag === t && styles.tagOn]}
+                >
+                  <Text
+                    variant="caption"
+                    color={tag === t ? theme.palette.parchment[50] : theme.color.brand}
+                  >
+                    #{t}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <Segmented value={view} onChange={setView} />
+
+          {view === 'map' ? (
+            <View style={styles.map}>
+              <WanderingMap
+                experience="atlas"
+                accessibilityLabel="Map of your Moments"
+                pins={pins}
+                onSelectPin={(p) => router.push({ pathname: '/moment/[id]', params: { id: p.id } })}
+              />
+              {pins.length === 0 ? (
+                <Text variant="caption" color={theme.color.textSecondary} style={styles.mapNote}>
+                  {filtering
+                    ? 'No matching Moments have a position.'
+                    : 'None of your Moments has a position yet.'}
+                </Text>
+              ) : null}
+            </View>
+          ) : days.length === 0 ? (
+            <Card>
+              <Text variant="body" color={theme.color.textSecondary}>
+                Nothing matches. Try other words or another tag.
+              </Text>
+            </Card>
+          ) : (
+            days.map((d) => (
+              <Card key={d.day} tone="parchment">
+                <View style={styles.gap}>
+                  <Text variant="h3" color={theme.color.brand}>
+                    {dayLabel(d.entries[0]?.at ?? d.day)}
+                  </Text>
+                  {d.entries.map((e) => (
+                    <EntryRow key={`${e.kind}-${e.id}`} entry={e} onPress={() => open(e)} />
+                  ))}
+                </View>
+              </Card>
+            ))
+          )}
+        </>
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  gap: { gap: theme.space.md },
+  grow: { flex: 1 },
+  actions: { flexDirection: 'row', gap: theme.space.sm },
+  search: {
+    minHeight: 44,
+    paddingHorizontal: theme.space.lg,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.hairline,
+    backgroundColor: theme.palette.parchment[50],
+    fontFamily: theme.fonts.body,
+    fontSize: 16,
+    color: theme.color.textPrimary,
+  },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  tag: {
+    minHeight: 32,
+    justifyContent: 'center',
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: theme.color.brand,
+  },
+  tagOn: { backgroundColor: theme.color.brand },
+  segmented: {
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: theme.color.brand,
+    overflow: 'hidden',
+  },
+  segment: { minHeight: 40, minWidth: 80, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: { backgroundColor: theme.color.brand },
+  entry: {
+    flexDirection: 'row',
+    gap: theme.space.md,
+    paddingVertical: theme.space.xs,
+    minHeight: 44,
+  },
+  time: { width: 48, paddingTop: 2 },
+  entryText: { flex: 1, gap: 2 },
+  visitRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  map: {
+    height: 420,
+    borderRadius: theme.radius.lg,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: theme.hairline,
+  },
+  mapNote: {
+    position: 'absolute',
+    left: theme.space.md,
+    bottom: theme.space.md,
+    paddingHorizontal: theme.space.sm,
+    backgroundColor: theme.palette.parchment[50],
+    borderRadius: theme.radius.sm,
+  },
+});

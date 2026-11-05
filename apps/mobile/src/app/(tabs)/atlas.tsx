@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DeviceSyncStatus } from '@/data/DeviceSyncStatus';
 import { useDestinations } from '@/features/destinations/useDestinations';
-import type { MapViewport } from '@/features/map/mapItems';
+import type { MapPin, MapViewport } from '@/features/map/mapItems';
 import { WORLD_VIEW } from '@/features/map/mapConfig';
 import { MapOfflineNote } from '@/features/map/MapStatus';
 import { WanderingMap, type MapFocus } from '@/features/map/WanderingMap';
@@ -49,7 +49,19 @@ export default function AtlasScreen() {
   }, [params.add, router]);
 
   const all = places.status === 'ready' ? places.destinations : undefined;
-  const list = useMemo(() => all?.filter((d) => !hidden.has(d.status)), [all, hidden]);
+  const pins = useMemo<MapPin[] | undefined>(
+    () =>
+      all
+        ?.filter((d) => !hidden.has(d.status))
+        .map((d) => ({
+          kind: 'place',
+          id: d.id,
+          name: d.name,
+          location: d.location,
+          status: d.status,
+        })),
+    [all, hidden],
+  );
   const toggle = (s: DestinationStatus) =>
     setHidden((h) => {
       const next = new Set(h);
@@ -106,8 +118,8 @@ export default function AtlasScreen() {
           <WanderingMap
             experience="atlas"
             accessibilityLabel="Your atlas map"
-            places={list}
-            onSelectPlace={(id) => router.push({ pathname: '/place/[id]', params: { id } })}
+            pins={pins}
+            onSelectPin={(pin) => router.push({ pathname: '/place/[id]', params: { id: pin.id } })}
             onLongPress={addAt}
             focus={focus}
             onViewportChange={(v: MapViewport) => {

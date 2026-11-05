@@ -2,7 +2,10 @@ import NetInfo from '@react-native-community/netinfo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DestinationsRepository,
+  MomentsRepository,
+  SYNC_TABLES,
   SyncEngine,
+  VisitsRepository,
   rpcSyncTransport,
   type LocalDatabase,
   type SyncStatus,
@@ -29,6 +32,8 @@ export type DataState =
       status: 'ready';
       db: LocalDatabase;
       destinations: DestinationsRepository;
+      moments: MomentsRepository;
+      visits: VisitsRepository;
       sync: SyncEngine;
     };
 
@@ -98,14 +103,18 @@ export function DataProvider({
           void db.close();
           return;
         }
+        const deps = { db, ownerId: userId, randomBytes };
         setState({
           status: 'ready',
           db,
-          destinations: new DestinationsRepository({ db, ownerId: userId, randomBytes }),
+          destinations: new DestinationsRepository(deps),
+          moments: new MomentsRepository(deps),
+          visits: new VisitsRepository(deps),
           sync: new SyncEngine({
             db,
             ownerId: userId,
             transport: rpcSyncTransport(supabaseRpc(client)),
+            tables: SYNC_TABLES,
           }),
         });
       })

@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import { SHOW_NAMES_FROM_ZOOM, useMapItems, WORLD_BOUNDS, type Viewport } from './mapItems';
 import { MapUnavailable } from './MapStatus';
-import { ClusterMarkerView, clusterLabel, PlaceMarkerView, placeLabel } from './MarkerViews';
+import { ClusterMarkerView, clusterLabel, PinMarkerView, pinLabel } from './MarkerViews';
 import type { WanderingMapProps } from './WanderingMap';
 
 // Metro does not bundle web workers, so the worker is served from public/ (scripts/copy-map-worker.mjs).
@@ -24,8 +24,8 @@ function readViewport(map: maplibregl.Map): Viewport {
 export function WanderingMap({
   experience,
   accessibilityLabel,
-  places,
-  onSelectPlace,
+  pins,
+  onSelectPin,
   onLongPress,
   onViewportChange,
   focus,
@@ -41,7 +41,7 @@ export function WanderingMap({
     zoom: WORLD_VIEW.zoom,
   });
   const style = mapStyleFor(experience);
-  const items = useMapItems(places, viewport);
+  const items = useMapItems(pins, viewport);
 
   // Callbacks change on every render; the map listeners read the latest ones through a ref.
   const handlers = useRef({ onLongPress, onViewportChange });
@@ -150,17 +150,14 @@ export function WanderingMap({
       <div ref={container} style={{ position: 'absolute', inset: 0 }} />
       {items.map((item) =>
         createPortal(
-          item.kind === 'place' ? (
+          item.kind === 'pin' ? (
             <button
               type="button"
-              aria-label={placeLabel(item.destination)}
-              onClick={() => onSelectPlace?.(item.destination.id)}
+              aria-label={pinLabel(item.pin)}
+              onClick={() => onSelectPin?.(item.pin)}
               style={buttonReset}
             >
-              <PlaceMarkerView
-                destination={item.destination}
-                showName={viewport.zoom >= SHOW_NAMES_FROM_ZOOM}
-              />
+              <PinMarkerView pin={item.pin} showName={viewport.zoom >= SHOW_NAMES_FROM_ZOOM} />
             </button>
           ) : (
             <button

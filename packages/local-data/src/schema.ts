@@ -70,6 +70,46 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       );
     `,
   },
+  {
+    // Phase 2c: visits and Moments (both owner-private, both synced).
+    version: 2,
+    sql: `
+      CREATE TABLE destination_visits (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        destination_id    TEXT NOT NULL,
+        arrived_at        TEXT NOT NULL,
+        left_at           TEXT,
+        notes             TEXT,
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX destination_visits_destination ON destination_visits (destination_id, arrived_at)
+        WHERE deleted_at IS NULL;
+
+      CREATE TABLE moments (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        title             TEXT,
+        body              TEXT,
+        lat               REAL CHECK (lat BETWEEN -90 AND 90),
+        lng               REAL CHECK (lng BETWEEN -180 AND 180),
+        place_name        TEXT,
+        occurred_at       TEXT NOT NULL,
+        tags              TEXT NOT NULL DEFAULT '[]',
+        destination_id    TEXT,
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX moments_owner_time ON moments (owner_id, occurred_at DESC) WHERE deleted_at IS NULL;
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

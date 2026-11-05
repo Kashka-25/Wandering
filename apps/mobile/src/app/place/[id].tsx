@@ -12,6 +12,8 @@ import {
 } from '@/features/destinations/destinationCopy';
 import { loadStatusHistory, type StatusEvent } from '@/features/destinations/historyApi';
 import { useDestination } from '@/features/destinations/useDestinations';
+import { useLocalQuery } from '@/data/useLocalQuery';
+import { dayLabel } from '@/features/journal/momentTime';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -113,6 +115,53 @@ function History({ id, version }: { id: string; version: string }) {
           </Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Visits to this place and Moments linked to it, newest first. */
+function Memories({ id }: { id: string }) {
+  const router = useRouter();
+  const q = useLocalQuery(
+    async (d) => ({
+      visits: await d.visits.list(id),
+      moments: await d.moments.list({ destinationId: id }),
+    }),
+    [id],
+  );
+  if (q.status !== 'ready') return <Skeleton height={40} />;
+  const { visits, moments } = q.data;
+  return (
+    <View style={styles.history}>
+      <Text variant="bodySm" color={theme.color.textSecondary}>
+        {!visits[0]
+          ? 'No visits yet.'
+          : `${visits.length} ${visits.length === 1 ? 'visit' : 'visits'}, most recently ${dayLabel(visits[0].arrivedAt)}.`}
+      </Text>
+      {moments.map((m) => (
+        <Button
+          key={m.id}
+          label={m.title ?? m.body?.slice(0, 60) ?? 'Moment'}
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/moment/[id]', params: { id: m.id } })}
+        />
+      ))}
+      <View style={styles.dates}>
+        <View style={styles.date}>
+          <Button
+            label="Check in here"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/check-in', params: { destinationId: id } })}
+          />
+        </View>
+        <View style={styles.date}>
+          <Button
+            label="New Moment here"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/moment/new', params: { destinationId: id } })}
+          />
+        </View>
+      </View>
     </View>
   );
 }
@@ -302,6 +351,13 @@ export default function PlaceScreen() {
             </View>
           </View>
           <Button label="Save details" onPress={() => void saveDetails()} loading={busy} />
+        </View>
+      </Card>
+
+      <Card tone="parchment">
+        <View style={styles.section}>
+          <Text variant="h3">Visits and Moments</Text>
+          <Memories id={place.id} />
         </View>
       </Card>
 

@@ -1,6 +1,5 @@
 import { Camera, Map, ViewAnnotation, type CameraRef } from '@maplibre/maplibre-react-native';
 import type { MapExperience } from '@wandering/geo';
-import type { Destination } from '@wandering/local-data';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { theme } from '@/ui/theme';
@@ -9,18 +8,19 @@ import {
   SHOW_NAMES_FROM_ZOOM,
   useMapItems,
   WORLD_BOUNDS,
+  type MapPin,
   type MapViewport,
   type Viewport,
 } from './mapItems';
 import { MapUnavailable } from './MapStatus';
-import { ClusterMarkerView, clusterLabel, PlaceMarkerView, placeLabel } from './MarkerViews';
+import { ClusterMarkerView, clusterLabel, PinMarkerView, pinLabel } from './MarkerViews';
 
 export interface WanderingMapProps {
   experience: MapExperience;
   accessibilityLabel: string;
-  /** Places to mark. Nearby places are grouped at low zoom. */
-  places?: readonly Destination[];
-  onSelectPlace?: (id: string) => void;
+  /** Places and Moments to mark. Nearby ones are grouped at low zoom. */
+  pins?: readonly MapPin[];
+  onSelectPin?: (pin: MapPin) => void;
   /** Long-press on the map (used to add a place there). */
   onLongPress?: (at: { lat: number; lng: number }) => void;
   onViewportChange?: (viewport: MapViewport) => void;
@@ -43,8 +43,8 @@ export interface MapFocus {
 export function WanderingMap({
   experience,
   accessibilityLabel,
-  places,
-  onSelectPlace,
+  pins,
+  onSelectPin,
   onLongPress,
   onViewportChange,
   focus,
@@ -57,7 +57,7 @@ export function WanderingMap({
   });
   const camera = useRef<CameraRef>(null);
   const style = mapStyleFor(experience);
-  const items = useMapItems(places, viewport);
+  const items = useMapItems(pins, viewport);
 
   useEffect(() => {
     if (focus)
@@ -108,23 +108,16 @@ export function WanderingMap({
       >
         <Camera ref={camera} initialViewState={WORLD_VIEW} />
         {items.map((item) =>
-          item.kind === 'place' ? (
+          item.kind === 'pin' ? (
             <ViewAnnotation
               key={item.key}
               id={item.key}
               lngLat={item.lngLat}
               anchor="top"
-              onPress={() => onSelectPlace?.(item.destination.id)}
+              onPress={() => onSelectPin?.(item.pin)}
             >
-              <View
-                accessible
-                accessibilityRole="button"
-                accessibilityLabel={placeLabel(item.destination)}
-              >
-                <PlaceMarkerView
-                  destination={item.destination}
-                  showName={viewport.zoom >= SHOW_NAMES_FROM_ZOOM}
-                />
+              <View accessible accessibilityRole="button" accessibilityLabel={pinLabel(item.pin)}>
+                <PinMarkerView pin={item.pin} showName={viewport.zoom >= SHOW_NAMES_FROM_ZOOM} />
               </View>
             </ViewAnnotation>
           ) : (

@@ -1,28 +1,35 @@
-import type { Destination } from '@wandering/local-data';
+import type { MapPin } from '@/features/destinations/clusters';
 import { StyleSheet, View } from 'react-native';
 import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 
-/** Accessible name for a place marker: name and status in words, never colour alone. */
-export function placeLabel(d: Destination): string {
-  return `${d.name}, ${theme.status[d.status].label}`;
+/** Accessible name for a marker: its name and what it is, in words, never colour alone. */
+export function pinLabel(pin: MapPin): string {
+  return pin.kind === 'place'
+    ? `${pin.name}, ${theme.status[pin.status].label}`
+    : `${pin.name}, Moment`;
 }
 
-/** One place: its status shape (colour + shape) and its name underneath. */
-export function PlaceMarkerView({
-  destination,
-  showName,
-}: {
-  destination: Destination;
-  showName: boolean;
-}) {
+/** A small journal page: the mark for a Moment, distinct from every place status shape. */
+function MomentGlyph() {
+  return (
+    <View style={styles.moment}>
+      <View style={styles.momentLine} />
+      <View style={styles.momentLine} />
+      <View style={[styles.momentLine, styles.momentLineShort]} />
+    </View>
+  );
+}
+
+/** One pin: a place's status shape, or a Moment's page mark, with its name underneath. */
+export function PinMarkerView({ pin, showName }: { pin: MapPin; showName: boolean }) {
   return (
     <View style={styles.place} pointerEvents="none">
-      <StatusMarker status={destination.status} size={28} />
+      {pin.kind === 'place' ? <StatusMarker status={pin.status} size={28} /> : <MomentGlyph />}
       {showName ? (
         <Text variant="caption" style={styles.name} numberOfLines={1}>
-          {destination.name}
+          {pin.name}
         </Text>
       ) : null}
     </View>
@@ -45,7 +52,7 @@ export function ClusterMarkerView({ count }: { count: number }) {
 }
 
 export function clusterLabel(count: number): string {
-  return `${count} places here. Zoom in to see them.`;
+  return `${count} here. Zoom in to see them.`;
 }
 
 const styles = StyleSheet.create({
@@ -58,6 +65,19 @@ const styles = StyleSheet.create({
     color: theme.palette.charcoal[900],
     overflow: 'hidden',
   },
+  moment: {
+    width: 22,
+    height: 26,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: theme.palette.charcoal[900],
+    backgroundColor: theme.palette.parchment[50],
+    paddingHorizontal: 4,
+    paddingTop: 6,
+    gap: 3,
+  },
+  momentLine: { height: 2, borderRadius: 1, backgroundColor: theme.palette.terracotta[600] },
+  momentLineShort: { width: '60%' },
   cluster: {
     alignItems: 'center',
     justifyContent: 'center',

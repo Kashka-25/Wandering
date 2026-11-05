@@ -48,7 +48,16 @@
       ],
       "expo-secure-store",
       "@maplibre/maplibre-react-native",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Wandering uses your location only when you check in or add your position to a Moment. It is never tracked in the background or shared.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

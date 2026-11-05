@@ -59,7 +59,7 @@ Delivered as six reviewable slices:
 |---|---|
 | **2a Places on the Atlas** ✅ | Long-press or "Add a place" (crosshair, for people who can't long-press), markers with status colour + shape + name, clustering, destination card (details, tags, approximate dates), lifecycle buttons limited to allowed steps, server-recorded status history, removal, legend counts. The Compass "Save a place" action works. |
 | **2b Search** ✅ | Atlas search box through the `geocode` proxy (Photon), results fly the map there and can be added with their name and OpenStreetMap reference, name suggestions for long-pressed or crosshair points, legend entries that show or hide each status. Tag filters move to 2c with the Journal filters. |
-| 2c Check-ins, visits and Moments | Check in here, `destination_visits`, text Moments, Journal timeline and map |
+| **2c Check-ins, visits and Moments** ✅ | Check in here (one-time foreground location, nearest of your places within 300 m or a new place), `destination_visits`, text Moments (title, entry, date and time, tags, linked place, optional position), Journal with a day-grouped timeline of Moments and visits, a map of Moments, word search and tag filters. Place cards show visits and linked Moments. |
 | 2d Media | Photo picker, EXIF/location stripping, private bucket, upload queue, covers, avatar |
 | 2e Expeditions | Create from wishlist, itinerary order, checklist, budget, informational companions |
 | 2f Routes | Waypoint editor, geodesic distance, travel modes, route drawing |
@@ -68,6 +68,13 @@ Delivered as six reviewable slices:
 - History is recorded by a server trigger when a change syncs, so several offline changes made before one sync appear as a single step. Visits arrive in 2c.
 - The web preview stores no personal data, so places are added and seen only in the phone app. The browser shows why, and the flows are covered by Jest tests against a real SQLite database.
 - **Markers have not yet been seen on a phone.**
+
+**2c notes:**
+- Moments and visits sync like places: offline first, version-checked, with tombstones. An end-to-end test syncs a place, a visit and a Moment, all created offline, between two devices. pgTAP suite 007 covers privacy (no visibility column; can't point at someone else's place).
+- Location is asked for only when the person taps "Use my location" or "Use where I am", in the foreground. The Android build requests no background location.
+- Checking in marks the place Visited and adds a visit. A note also becomes a private Moment linked to the place.
+- Search in the Journal matches Moments only. While a search or tag filter is on, visits are hidden because they have no text or tags.
+- **Not yet run on a phone.**
 
 **2b notes:**
 - Search needs a connection. Offline, the box says so.
