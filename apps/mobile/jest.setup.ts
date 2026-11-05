@@ -8,6 +8,11 @@ jest.mock('@react-native-community/netinfo', () =>
 // MapLibre is a native view. In Jest it renders as plain Views so screens can be tested around it.
 jest.mock('@maplibre/maplibre-react-native', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { View } = require('react-native');
-  return { Map: View, Camera: View };
+  const { Pressable, View } = require('react-native');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { createElement } = require('react');
+  // A marker is pressable in the app, so the stand-in passes presses through.
+  const ViewAnnotation = ({ children, onPress }: { children: unknown; onPress?: () => void }) =>
+    createElement(Pressable, { onPress }, children);
+  return { Map: View, Camera: View, ViewAnnotation };
 });

@@ -39,6 +39,10 @@ interface DataContextValue {
   requestSync: () => void;
   /** Re-reads the sync counters, e.g. after a local write. */
   refreshStatus: () => Promise<void>;
+  /** Increases whenever local data may have changed (a local write or a finished sync). Lists re-read on change. */
+  dataVersion: number;
+  /** Call after writing to the local database: lists refresh, the counters update and a sync is queued. */
+  notifyLocalChange: () => void;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -74,6 +78,7 @@ export function DataProvider({
 }) {
   const [state, setState] = useState<DataState>({ status: 'closed' });
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  const [dataVersion, setDataVersion] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ready = state.status === 'ready' ? state : null;
 
@@ -131,6 +136,7 @@ export function DataProvider({
       // Offline or the server is unreachable. Nothing is lost, and the status shows the pending count.
     } finally {
       await refreshStatus();
+      setDataVersion((v) => v + 1); // a pull may have brought changes from another device
     }
   }, [ready, refreshStatus]);
 
@@ -154,9 +160,15 @@ export function DataProvider({
     };
   }, [ready, runSync, requestSync]);
 
+  const notifyLocalChange = useCallback(() => {
+    setDataVersion((v) => v + 1);
+    void refreshStatus();
+    requestSync();
+  }, [refreshStatus, requestSync]);
+
   const value = useMemo(
-    () => ({ state, syncStatus, requestSync, refreshStatus }),
-    [state, syncStatus, requestSync, refreshStatus],
+    () => ({ state, syncStatus, requestSync, refreshStatus, dataVersion, notifyLocalChange }),
+    [state, syncStatus, requestSync, refreshStatus, dataVersion, notifyLocalChange],
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

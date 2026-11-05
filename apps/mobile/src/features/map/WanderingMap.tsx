@@ -1,14 +1,29 @@
-import { Camera, Map } from '@maplibre/maplibre-react-native';
+import { Camera, Map, ViewAnnotation, type CameraRef } from '@maplibre/maplibre-react-native';
 import type { MapExperience } from '@wandering/geo';
-import { useState } from 'react';
+import type { Destination } from '@wandering/local-data';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { theme } from '@/ui/theme';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
+import {
+  SHOW_NAMES_FROM_ZOOM,
+  useMapItems,
+  WORLD_BOUNDS,
+  type MapViewport,
+  type Viewport,
+} from './mapItems';
 import { MapUnavailable } from './MapStatus';
+import { ClusterMarkerView, clusterLabel, PlaceMarkerView, placeLabel } from './MarkerViews';
 
 export interface WanderingMapProps {
   experience: MapExperience;
   accessibilityLabel: string;
+  /** Places to mark. Nearby places are grouped at low zoom. */
+  places?: readonly Destination[];
+  onSelectPlace?: (id: string) => void;
+  /** Long-press on the map (used to add a place there). */
+  onLongPress?: (at: { lat: number; lng: number }) => void;
+  onViewportChange?: (viewport: MapViewport) => void;
 }
 
 /**
@@ -16,10 +31,23 @@ export interface WanderingMapProps {
  * so places already opened still draw offline. Attribution stays visible, as the tile
  * licences require.
  */
-export function WanderingMap({ experience, accessibilityLabel }: WanderingMapProps) {
+export function WanderingMap({
+  experience,
+  accessibilityLabel,
+  places,
+  onSelectPlace,
+  onLongPress,
+  onViewportChange,
+}: WanderingMapProps) {
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [viewport, setViewport] = useState<Viewport>({
+    bounds: WORLD_BOUNDS,
+    zoom: WORLD_VIEW.zoom,
+  });
+  const camera = useRef<CameraRef>(null);
   const style = mapStyleFor(experience);
+  const items = useMapItems(places, viewport);
 
   if (!mapConfig.ok || !style) {
     return (
@@ -38,7 +66,7 @@ export function WanderingMap({ experience, accessibilityLabel }: WanderingMapPro
     );
   }
   return (
-    <View style={styles.fill} accessibilityLabel={accessibilityLabel} accessibilityRole="image">
+    <View style={styles.fill} accessibilityLabel={accessibilityLabel}>
       <Map
         key={attempt}
         style={styles.fill}
@@ -49,8 +77,64 @@ export function WanderingMap({ experience, accessibilityLabel }: WanderingMapPro
         compass
         tintColor={experience === 'atlas' ? theme.color.brand : theme.social.accent}
         onDidFailLoadingMap={() => setFailed(true)}
+        onLongPress={(e) => {
+          const [lng, lat] = e.nativeEvent.lngLat;
+          onLongPress?.({ lat, lng });
+        }}
+        onRegionDidChange={(e) => {
+          const v = e.nativeEvent;
+          setViewport({ bounds: v.bounds, zoom: v.zoom });
+          onViewportChange?.({
+            bounds: v.bounds,
+            zoom: v.zoom,
+            center: { lng: v.center[0], lat: v.center[1] },
+          });
+        }}
       >
-        <Camera initialViewState={WORLD_VIEW} />
+        <Camera ref={camera} initialViewState={WORLD_VIEW} />
+        {items.map((item) =>
+          item.kind === 'place' ? (
+            <ViewAnnotation
+              key={item.key}
+              id={item.key}
+              lngLat={item.lngLat}
+              anchor="top"
+              onPress={() => onSelectPlace?.(item.destination.id)}
+            >
+              <View
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={placeLabel(item.destination)}
+              >
+                <PlaceMarkerView
+                  destination={item.destination}
+                  showName={viewport.zoom >= SHOW_NAMES_FROM_ZOOM}
+                />
+              </View>
+            </ViewAnnotation>
+          ) : (
+            <ViewAnnotation
+              key={item.key}
+              id={item.key}
+              lngLat={item.lngLat}
+              onPress={() =>
+                camera.current?.easeTo({
+                  center: item.lngLat,
+                  zoom: item.expansionZoom,
+                  duration: 400,
+                })
+              }
+            >
+              <View
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={clusterLabel(item.count)}
+              >
+                <ClusterMarkerView count={item.count} />
+              </View>
+            </ViewAnnotation>
+          ),
+        )}
       </Map>
     </View>
   );

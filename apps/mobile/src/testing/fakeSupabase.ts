@@ -40,6 +40,7 @@ export function createFakeSupabase(initial: FakeSession | null) {
       updated_at: '2026-11-05T12:00:00Z',
     } as Record<string, unknown>,
     account_deletion_requests: null as { requested_at: string; scheduled_for: string } | null,
+    destination_status_events: [] as Record<string, unknown>[],
   };
 
   const client = {
@@ -128,6 +129,14 @@ export function createFakeSupabase(initial: FakeSession | null) {
         select: () => builder,
         eq: () => builder,
         is: () => builder,
+        order: () => builder,
+        /** Awaiting the query itself (no .single()) returns the table as a list. */
+        then: (resolve: (v: { data: unknown; error: null }) => unknown) => {
+          const t = tables[table];
+          return Promise.resolve(
+            resolve({ data: Array.isArray(t) ? t : t ? [t] : [], error: null }),
+          );
+        },
         update: (p: Record<string, unknown>) => {
           patch = p;
           return builder;

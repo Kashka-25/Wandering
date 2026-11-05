@@ -1,4 +1,4 @@
-import { DESTINATION_STATUSES } from '@wandering/domain';
+import { DESTINATION_STATUSES, type DestinationStatus } from '@wandering/domain';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { StatusMarker } from './StatusBadge';
@@ -6,7 +6,14 @@ import { Text } from './Text';
 import { theme } from './theme';
 
 /** Collapsible Atlas legend (PRODUCT_SPEC D-2). Starts collapsed so it never hides the map. */
-export function MapLegend({ initiallyExpanded = false }: { initiallyExpanded?: boolean }) {
+export function MapLegend({
+  initiallyExpanded = false,
+  counts,
+}: {
+  initiallyExpanded?: boolean;
+  /** How many places have each status. Shown next to each entry when given. */
+  counts?: Record<DestinationStatus, number>;
+}) {
   const [expanded, setExpanded] = useState(initiallyExpanded);
   return (
     <View style={styles.container}>
@@ -29,7 +36,14 @@ export function MapLegend({ initiallyExpanded = false }: { initiallyExpanded?: b
           {DESTINATION_STATUSES.map((s) => (
             <View key={s} style={styles.item}>
               <StatusMarker status={s} />
-              <Text variant="bodySm">{theme.status[s].label}</Text>
+              <Text variant="bodySm" style={styles.itemLabel}>
+                {theme.status[s].label}
+              </Text>
+              {counts ? (
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  {counts[s]}
+                </Text>
+              ) : null}
             </View>
           ))}
         </View>
@@ -58,4 +72,5 @@ const styles = StyleSheet.create({
   },
   list: { paddingHorizontal: theme.space.md, paddingBottom: theme.space.md, gap: theme.space.sm },
   item: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  itemLabel: { flex: 1 },
 });

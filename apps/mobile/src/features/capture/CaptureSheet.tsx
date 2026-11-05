@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/ui/Text';
 import { LockIcon, PeopleIcon } from '@/ui/icons';
 import { theme } from '@/ui/theme';
@@ -21,6 +22,31 @@ const sections: Record<CaptureAudience, { title: string; note: string; tint: str
   };
 
 function ActionRow({ action, tint }: { action: CaptureAction; tint: string }) {
+  const router = useRouter();
+  if (action.href) {
+    const href = action.href;
+    return (
+      <Pressable
+        style={[styles.row, styles.rowReady]}
+        accessibilityRole="button"
+        accessibilityLabel={`${action.title}. ${action.description}`}
+        testID={`capture-${action.id}`}
+        onPress={() => router.replace(href)}
+      >
+        <View style={styles.rowText}>
+          <Text variant="label" color={tint}>
+            {action.title}
+          </Text>
+          <Text variant="bodySm" color={theme.color.textSecondary}>
+            {action.description}
+          </Text>
+        </View>
+        <Text variant="label" color={tint} style={styles.soon}>
+          Open
+        </Text>
+      </Pressable>
+    );
+  }
   return (
     <View
       style={styles.row}
@@ -82,7 +108,7 @@ export function CaptureSheet() {
       <Section audience="private" />
       <Section audience="social" />
       <Text variant="caption" color={theme.color.textSecondary} style={styles.footer}>
-        These actions arrive in later phases of the build. Nothing here is simulated.
+        Actions marked with a phase arrive later in the build. Nothing here is simulated.
       </Text>
     </View>
   );
@@ -106,6 +132,7 @@ const styles = StyleSheet.create({
     borderTopColor: theme.hairline,
     opacity: 0.75,
   },
+  rowReady: { opacity: 1, minHeight: 44 },
   rowText: { flex: 1, gap: 2 },
   soon: { textAlign: 'right' },
   footer: { textAlign: 'center' },

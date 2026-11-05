@@ -2,8 +2,9 @@
  * Everything the Compass button can start, split by privacy boundary
  * (DESIGN_SYSTEM §8, PRODUCT_SPEC principles 3–5).
  *
- * `availableIn` names the roadmap phase that delivers the action. Until then
- * the action is shown as unavailable, never as a button that does nothing.
+ * An action with `href` works now and opens that screen. One with `availableIn` names
+ * the roadmap phase that delivers it, and is shown as unavailable until then, never as
+ * a button that does nothing.
  */
 export type CaptureAudience = 'private' | 'social';
 
@@ -12,7 +13,9 @@ export interface CaptureAction {
   audience: CaptureAudience;
   title: string;
   description: string;
-  availableIn: 'Phase 2' | 'Phase 3' | 'Phase 4';
+  availableIn?: 'Phase 2' | 'Phase 3' | 'Phase 4';
+  /** Where the action leads, once built. */
+  href?: '/atlas?add=1';
 }
 
 export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
@@ -41,8 +44,8 @@ export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
     id: 'save-place',
     audience: 'private',
     title: 'Save a place',
-    description: 'Add a destination to your wishlist.',
-    availableIn: 'Phase 2',
+    description: 'Add a destination to your atlas.',
+    href: '/atlas?add=1',
   },
   {
     id: 'new-story',

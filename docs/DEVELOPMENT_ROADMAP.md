@@ -53,6 +53,23 @@ Delivered as six reviewable slices:
 
 ## Phase 2 — My Wandering
 
+### Phase 2 slices
+
+| Slice | Contents |
+|---|---|
+| **2a Places on the Atlas** ✅ | Long-press or "Add a place" (crosshair, for people who can't long-press), markers with status colour + shape + name, clustering, destination card (details, tags, approximate dates), lifecycle buttons limited to allowed steps, server-recorded status history, removal, legend counts. The Compass "Save a place" action works. |
+| 2b Search | Geocoding provider decision (Q2b), search box, reverse-geocoded names for long-pressed points, filters by status and tag |
+| 2c Check-ins, visits and Moments | Check in here, `destination_visits`, text Moments, Journal timeline and map |
+| 2d Media | Photo picker, EXIF/location stripping, private bucket, upload queue, covers, avatar |
+| 2e Expeditions | Create from wishlist, itinerary order, checklist, budget, informational companions |
+| 2f Routes | Waypoint editor, geodesic distance, travel modes, route drawing |
+
+**2a notes:**
+- History is recorded by a server trigger when a change syncs, so several offline changes made before one sync appear as a single step. Visits arrive in 2c.
+- The web preview stores no personal data, so places are added and seen only in the phone app. The browser shows why, and the flows are covered by Jest tests against a real SQLite database.
+- **Markers have not yet been seen on a phone.**
+
+
 - Destinations: search (geocoding), long-press add, cards, status lifecycle with history and visits, legend, clustering
 - Saved places, activities, tags, notes, photos (media queue)
 - Expeditions: create from wishlist, itinerary ordering, checklist, budget, companions (informational)

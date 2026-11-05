@@ -37,11 +37,18 @@ describe('<CaptureSheet />', () => {
 
   it('marks unbuilt actions as unavailable instead of rendering dead buttons', async () => {
     await render(<CaptureSheet />);
-    for (const a of CAPTURE_ACTIONS) {
+    for (const a of CAPTURE_ACTIONS.filter((x) => !x.href)) {
       const row = screen.getByTestId(`capture-${a.id}`);
       expect(row.props.accessibilityState).toEqual({ disabled: true });
       expect(row.props.accessibilityLabel).toContain(`arrives in ${a.availableIn}`);
     }
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    // Only built actions are buttons.
+    expect(screen.getAllByRole('button').map((b) => b.props.testID)).toEqual(
+      CAPTURE_ACTIONS.filter((x) => x.href).map((x) => `capture-${x.id}`),
+    );
+  });
+
+  it('every action is either built (with a destination) or names its phase', () => {
+    for (const a of CAPTURE_ACTIONS) expect(Boolean(a.href) !== Boolean(a.availableIn)).toBe(true);
   });
 });
