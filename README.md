@@ -77,6 +77,7 @@ Real users need the hosted project ([ADR 0003](docs/adr/0003-backend-supabase-mo
 | [Privacy model](docs/PRIVACY_MODEL.md) | Access predicates, threat model, required privacy tests |
 | [Design system](docs/DESIGN_SYSTEM.md) | Tokens, typography, components, navigation |
 | [Roadmap](docs/DEVELOPMENT_ROADMAP.md) | Phases, slices, risks |
+| [Hosting plan](docs/HOSTING_PLAN.md) | Moving from local Docker to hosted Supabase: staging, then production |
 | [ADRs](docs/adr/README.md) | Architecture decision records |
 
 ## Planned stack (pending owner sign-off)

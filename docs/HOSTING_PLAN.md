@@ -1,0 +1,73 @@
+# Wandering — Hosting plan
+
+Status: **proposed, 2026-11-05.** It needs the owner's go-ahead at each step that costs money or creates an account.
+
+## Why
+
+The backend runs in Docker on one laptop. Only phones on the same Wi-Fi can reach it. It stops when the laptop sleeps, and nothing is backed up. Before anyone else uses Wandering, it needs a hosted Supabase project. The code doesn't change: the same migrations, privacy rules and tests apply, and the app gets a new address and key.
+
+## What the account looks like today (checked 2026-11-05)
+
+| | |
+|---|---|
+| Supabase organisation | **CommYOUnity**, Free plan |
+| Projects in it | 1: **CommYOUnity** (YOU), `eu-west-1`, active |
+| Cost of another free project there | $0 (Supabase's own cost check) |
+
+Wandering must stay independent of YOU (PRODUCT_SPEC principle, ADR 0003). That's why this plan uses a **separate "Wandering" organisation** rather than a second project inside CommYOUnity. A separate organisation gets its own:
+
+- billing
+- plan
+- team members
+- path to being handed over or sold without touching YOU
+
+Upgrading CommYOUnity to Pro would also change how YOU is billed.
+
+## Supabase plans (supabase.com/pricing, read 2026-11-05)
+
+| | Free | Pro |
+|---|---|---|
+| Price | $0 | from $25/month per organisation, which includes one Micro project (1 GB RAM) |
+| Database | 500 MB | 8 GB, then $0.125/GB |
+| Monthly active users | 50,000 | 100,000, then $0.00325 each |
+| File storage | 1 GB | 100 GB |
+| Data out (egress) | 5 GB | 250 GB, then $0.09/GB |
+| Pauses when idle | **after 1 week of inactivity** | never |
+| Backups | **none** | daily, kept 7 days. Point-in-time recovery costs $100/month extra. |
+| Spend cap | — | on by default, so the bill cannot run away |
+
+Free is fine for the developer and a few testers. It is **not** fine for real users, because it pauses, has no backups and allows only 5 GB of data out. Photos and Stories (Phases 2 and 4) will use up that 5 GB quickly.
+
+## The plan
+
+### Stage 1: Staging, free (now)
+
+1. **Owner:** create a Supabase organisation named "Wandering" in the dashboard (about a minute). Organisations can't be created through Claude's tools, and account creation is the owner's step.
+2. **Claude:** create the project `wandering-staging` in that organisation. The region is `eu-west-2` (London) or `eu-west-1` (Ireland), next to the owner. A cost check runs first and must show $0.
+3. **Claude:** link the CLI and apply the migrations (`supabase db push`), including pg_cron, which hosted Supabase supports. Then apply the auth settings in `supabase/config.toml` (password length, the `wandering://` redirect, the sign-in code email) with `supabase config push`.
+4. **Owner:** set up an email sender. Supabase's built-in email is for trying things out only. It is heavily rate-limited, and on current projects it may only deliver to the project team's own addresses. Sign-up codes for anyone else need a proper sender (Resend, Postmark or Amazon SES). They have free tiers at low volume, and most want a domain they can verify. Claude then wires it into `[auth.email.smtp]`. The key goes in the dashboard or a git-ignored env file, never in git.
+5. **Claude:** run the privacy tests against staging. They use throwaway users inside a rolled-back transaction, so nothing is left behind. Then sign up through the app pointed at staging.
+6. **Claude:** add a `staging` environment to the app (`npm run env:staging`), so a phone works from anywhere and not only on home Wi-Fi.
+
+Result: you and a few testers can use Wandering from anywhere. Cost: $0, plus a domain if the email provider needs one.
+
+### Stage 2: Production, Pro (before opening to the public)
+
+1. **Owner:** upgrade the Wandering organisation to Pro: $25/month with the spend cap left on.
+2. **Claude:** create `wandering-prod`, push the same migrations, and copy the auth and email settings. Staging stays on Free for testing changes first.
+3. **Claude:** add a GitHub Action that applies migrations to staging on merge to `main`, and to production only on a tagged release. It runs the privacy tests first.
+4. Turn on the dashboard's security and performance advisors, set up uptime alerts, and write a short restore drill (test restoring a backup once).
+
+### What else "many people" needs (later phases, not hosting)
+
+- **Map tiles:** OpenFreeMap has no limits, but it is a free service with no SLA. Under heavy use, either self-host its tiles or switch to MapTiler (one setting, ADR 0004).
+- **Photos and Stories:** storage and egress grow with media. Images are compressed on the phone before upload (Phase 2).
+- **Android release:** Play Store listing, privacy policy page and data-safety form. Background-location review applies in Phase 3.
+- **Realtime at scale:** see the ADR 0003 consequences (broadcast fan-out if needed).
+
+## Decisions for the owner
+
+1. Create the separate **Wandering** organisation? (Recommended. The alternative is a free project inside CommYOUnity.)
+2. Region: London or Ireland?
+3. Email sender for sign-up codes, and whether you have a domain to send from.
+4. When to move to Pro (Stage 2). Recommended: just before people outside your test group are invited.
