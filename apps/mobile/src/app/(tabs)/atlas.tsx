@@ -1,3 +1,5 @@
+import { DeviceSyncStatus } from '@/data/DeviceSyncStatus';
+import { ProfileButton } from '@/features/profile/ProfileButton';
 import { Card } from '@/ui/Card';
 import { MapLegend } from '@/ui/MapLegend';
 import { Screen } from '@/ui/Screen';
@@ -8,10 +10,12 @@ import { theme } from '@/ui/theme';
 export default function AtlasScreen() {
   return (
     <Screen
+      accessory={<ProfileButton />}
       eyebrow="My Wandering"
       title="Atlas"
       subtitle="Where you’ve been, and where you’re going."
     >
+      <DeviceSyncStatus />
       <MapLegend />
       <Card tone="parchment">
         <EmptyState

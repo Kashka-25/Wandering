@@ -13,7 +13,7 @@ The two use separate maps and separate privacy boundaries. Wandering is a standa
 
 ## Status
 
-**Phase 1: Application foundation, in progress.** Slices 1a (workspace + shared packages), 1b (database foundation + privacy tests), 1c (app shell) and 1e (encrypted offline storage + sync engine) are done. Accounts (1d) and the map (1f) come next. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+**Phase 1: Application foundation, in progress.** Slices 1a (workspace + shared packages), 1b (database foundation + privacy tests), 1c (app shell), 1d (accounts) and 1e (encrypted offline storage + sync engine) are done. The map and privacy settings (1f) come next. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Getting started
 
@@ -28,6 +28,8 @@ npm install
 npm run check      # typecheck, lint, format check, unit tests
 npm run db:start   # local Supabase stack in Docker; applies supabase/migrations
 npm run db:test    # pgTAP privacy and access-control tests
+npm run test:integration  # end-to-end sync against the running local stack
+npm run env:local  # writes apps/mobile/.env.local so the app (and your phone, on the same Wi-Fi) reaches the local stack
 npm run web --workspace @wandering/mobile      # app preview in a browser
 npm run android --workspace @wandering/mobile  # Android (needs a development build; see below)
 ```

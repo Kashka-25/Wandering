@@ -104,7 +104,7 @@ There is also the centre **Compass** capture action. See [DESIGN_SYSTEM.md §8](
 
 | ID | Requirement | Phase |
 |---|---|---|
-| A-1 | Sign up / sign in (email + password and magic link), profile, sign out everywhere | 1 |
+| A-1 | Sign up / sign in (email + password, or an emailed 6-digit code instead of a magic link, because a code works whichever device opens the email), profile, sign out, sign out and remove this account's data from the device | 1 |
 | A-2 | Privacy settings hub: tracking, sharing, nearby discovery, friend-request policy, retention | 1 |
 | A-3 | **[Proposed]** Optional biometric app lock | 1 |
 | A-4 | Data export (JSON + GPX + GeoJSON + media) | 1 (JSON), 2+ (full) |

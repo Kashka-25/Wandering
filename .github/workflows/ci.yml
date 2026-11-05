@@ -29,16 +29,23 @@ jobs:
       - run: npm test
 
   database:
-    name: Migrations + privacy tests (pgTAP)
+    name: Migrations, privacy tests (pgTAP), end-to-end sync
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
       - uses: supabase/setup-cli@v1
         with:
           version: 2.115.0
-      - name: Start local database and apply migrations
-        run: supabase db start
+      - name: Start the local stack (database, auth, API) and apply migrations
+        run: supabase start -x studio,edge-runtime,logflare,vector,imgproxy
       - name: Run pgTAP tests
         run: supabase test db
       - name: Lint Wandering schemas (plpgsql_check)
         run: supabase db lint --schema public,private --level warning --fail-on error
+      - run: npm ci
+      - name: End-to-end sync tests against the local stack
+        run: npm run test:integration

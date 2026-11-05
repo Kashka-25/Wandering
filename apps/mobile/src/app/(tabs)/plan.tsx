@@ -1,3 +1,4 @@
+import { ProfileButton } from '@/features/profile/ProfileButton';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { EmptyState } from '@/ui/StateViews';
@@ -6,7 +7,12 @@ import { theme } from '@/ui/theme';
 
 export default function PlanScreen() {
   return (
-    <Screen eyebrow="Expeditions" title="Plan" subtitle="Journeys you’re preparing to undertake.">
+    <Screen
+      accessory={<ProfileButton />}
+      eyebrow="Expeditions"
+      title="Plan"
+      subtitle="Journeys you’re preparing to undertake."
+    >
       <Card tone="parchment">
         <EmptyState
           icon={<PlanIcon color={theme.palette.olive[600]} size={40} />}

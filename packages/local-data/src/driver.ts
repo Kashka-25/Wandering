@@ -10,6 +10,7 @@ export interface SqlDriver {
   run(sql: string, params?: readonly SqlValue[]): Promise<{ changes: number }>;
   all<T>(sql: string, params?: readonly SqlValue[]): Promise<T[]>;
   first<T>(sql: string, params?: readonly SqlValue[]): Promise<T | null>;
+  close?(): Promise<void>;
 }
 
 /** Statement access inside a transaction. Calls run immediately, without queueing. */
@@ -40,6 +41,13 @@ export class LocalDatabase {
 
   first<T>(sql: string, params?: readonly SqlValue[]): Promise<T | null> {
     return this.enqueue(() => this.driver.first<T>(sql, params));
+  }
+
+  /** Closes the database after any queued work finishes. */
+  close(): Promise<void> {
+    return this.enqueue(async () => {
+      await this.driver.close?.();
+    });
   }
 
   /** Runs `fn` atomically. Nothing else touches the database until it commits or rolls back. */

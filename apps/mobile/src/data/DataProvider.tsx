@@ -1,0 +1,168 @@
+import NetInfo from '@react-native-community/netinfo';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  DestinationsRepository,
+  SyncEngine,
+  rpcSyncTransport,
+  type LocalDatabase,
+  type SyncStatus,
+} from '@wandering/local-data';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AppState } from 'react-native';
+import { LocalStorageUnavailableError, openLocalDatabase, randomBytes } from './openLocalDatabase';
+
+export type DataState =
+  | { status: 'closed' }
+  | { status: 'opening' }
+  | { status: 'unavailable'; message: string }
+  | { status: 'error'; message: string }
+  | {
+      status: 'ready';
+      db: LocalDatabase;
+      destinations: DestinationsRepository;
+      sync: SyncEngine;
+    };
+
+interface DataContextValue {
+  state: DataState;
+  syncStatus: SyncStatus | null;
+  /** Ask for a sync soon. Calls are debounced, and failures are retried on the next trigger. */
+  requestSync: () => void;
+  /** Re-reads the sync counters, e.g. after a local write. */
+  refreshStatus: () => Promise<void>;
+}
+
+const DataContext = createContext<DataContextValue | null>(null);
+
+const SYNC_DEBOUNCE_MS = 1500;
+
+/** Wraps supabase.rpc so it throws on any error (the sync engine then retries later). */
+export function supabaseRpc(client: SupabaseClient) {
+  return async (fn: string, args: Record<string, unknown>) => {
+    const { data, error } = await client.rpc(fn, args);
+    if (error) throw new Error(error.message);
+    return data as unknown;
+  };
+}
+
+export type OpenDatabase = (userId: string) => Promise<LocalDatabase>;
+
+/**
+ * Opens the signed-in user's encrypted database and keeps it in sync.
+ * Sync runs on open, when the app returns to the foreground, when the
+ * connection comes back, and shortly after local changes.
+ */
+export function DataProvider({
+  userId,
+  client,
+  open = openLocalDatabase,
+  children,
+}: {
+  userId: string | null;
+  client: SupabaseClient | null;
+  open?: OpenDatabase;
+  children: ReactNode;
+}) {
+  const [state, setState] = useState<DataState>({ status: 'closed' });
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ready = state.status === 'ready' ? state : null;
+
+  useEffect(() => {
+    if (!userId || !client) {
+      setState({ status: 'closed' });
+      setSyncStatus(null);
+      return;
+    }
+    let cancelled = false;
+    let opened: LocalDatabase | null = null;
+    setState({ status: 'opening' });
+    open(userId)
+      .then((db) => {
+        opened = db;
+        if (cancelled) {
+          void db.close();
+          return;
+        }
+        setState({
+          status: 'ready',
+          db,
+          destinations: new DestinationsRepository({ db, ownerId: userId, randomBytes }),
+          sync: new SyncEngine({
+            db,
+            ownerId: userId,
+            transport: rpcSyncTransport(supabaseRpc(client)),
+          }),
+        });
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setState(
+          error instanceof LocalStorageUnavailableError
+            ? { status: 'unavailable', message: error.message }
+            : { status: 'error', message: 'Your saved data could not be opened on this device.' },
+        );
+      });
+    return () => {
+      cancelled = true;
+      if (timer.current) clearTimeout(timer.current);
+      if (opened) void opened.close();
+    };
+  }, [userId, client, open]);
+
+  const refreshStatus = useCallback(async () => {
+    if (ready) setSyncStatus(await ready.sync.status());
+  }, [ready]);
+
+  const runSync = useCallback(async () => {
+    if (!ready) return;
+    try {
+      await ready.sync.sync();
+    } catch {
+      // Offline or the server is unreachable. Nothing is lost, and the status shows the pending count.
+    } finally {
+      await refreshStatus();
+    }
+  }, [ready, refreshStatus]);
+
+  const requestSync = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void runSync(), SYNC_DEBOUNCE_MS);
+  }, [runSync]);
+
+  useEffect(() => {
+    if (!ready) return;
+    void runSync();
+    const appSub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') requestSync();
+    });
+    const netUnsub = NetInfo.addEventListener((n) => {
+      if (n.isConnected && n.isInternetReachable !== false) requestSync();
+    });
+    return () => {
+      appSub.remove();
+      netUnsub();
+    };
+  }, [ready, runSync, requestSync]);
+
+  const value = useMemo(
+    () => ({ state, syncStatus, requestSync, refreshStatus }),
+    [state, syncStatus, requestSync, refreshStatus],
+  );
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
+}
+
+export function useData(): DataContextValue {
+  const ctx = useContext(DataContext);
+  if (!ctx) throw new Error('useData must be used inside <DataProvider>');
+  return ctx;
+}

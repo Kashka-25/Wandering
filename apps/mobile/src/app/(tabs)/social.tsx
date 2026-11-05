@@ -1,3 +1,4 @@
+import { ProfileButton } from '@/features/profile/ProfileButton';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { EmptyState } from '@/ui/StateViews';
@@ -7,6 +8,7 @@ import { theme } from '@/ui/theme';
 export default function SocialScreen() {
   return (
     <Screen
+      accessory={<ProfileButton />}
       expression="social"
       eyebrow="Social Wandering"
       title="Social"

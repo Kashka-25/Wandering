@@ -16,5 +16,6 @@ export function expoSqliteDriver(db: SQLiteDatabase): SqlDriver {
     },
     all: <T>(sql: string, params?: readonly SqlValue[]) => db.getAllAsync<T>(sql, p(params)),
     first: <T>(sql: string, params?: readonly SqlValue[]) => db.getFirstAsync<T>(sql, p(params)),
+    close: () => db.closeAsync(),
   };
 }

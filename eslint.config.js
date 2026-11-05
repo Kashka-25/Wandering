@@ -24,6 +24,12 @@ export default tseslint.config(
     },
   },
   {
+    // Developer scripts run on Node and report to the terminal.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+    rules: { 'no-console': 'off' },
+  },
+  {
     // Tests may assert presence with `!`. A wrong assumption fails the test, which is the point.
     files: ['**/*.test.{ts,tsx}'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },

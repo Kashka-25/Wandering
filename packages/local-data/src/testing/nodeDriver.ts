@@ -3,7 +3,7 @@ import { randomBytes as nodeRandomBytes } from 'node:crypto';
 import type { SqlDriver, SqlValue } from '../driver';
 
 /** Test-only SqlDriver over Node's built-in SQLite (same SQL dialect as the device). */
-export function nodeDriver(path = ':memory:'): SqlDriver & { close(): void } {
+export function nodeDriver(path = ':memory:'): SqlDriver & { close(): Promise<void> } {
   const db = new DatabaseSync(path);
   return {
     async exec(sql) {
@@ -19,7 +19,7 @@ export function nodeDriver(path = ':memory:'): SqlDriver & { close(): void } {
     async first<T>(sql: string, params: readonly SqlValue[] = []) {
       return (db.prepare(sql).get(...params) as T | undefined) ?? null;
     },
-    close() {
+    async close() {
       db.close();
     },
   };

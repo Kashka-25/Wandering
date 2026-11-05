@@ -1,3 +1,4 @@
+import { ProfileButton } from '@/features/profile/ProfileButton';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { EmptyState } from '@/ui/StateViews';
@@ -6,7 +7,12 @@ import { theme } from '@/ui/theme';
 
 export default function JournalScreen() {
   return (
-    <Screen eyebrow="Field notes" title="Journal" subtitle="Moments that shaped your journey.">
+    <Screen
+      accessory={<ProfileButton />}
+      eyebrow="Field notes"
+      title="Journal"
+      subtitle="Moments that shaped your journey."
+    >
       <Card tone="parchment">
         <EmptyState
           icon={<JournalIcon color={theme.palette.olive[600]} size={40} />}

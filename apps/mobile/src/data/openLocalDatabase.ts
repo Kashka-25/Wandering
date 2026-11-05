@@ -2,7 +2,7 @@ import { LocalDatabase, migrate } from '@wandering/local-data';
 import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
-import { getOrCreateDatabaseKey } from './databaseKey';
+import { forgetDatabaseKey, getOrCreateDatabaseKey } from './databaseKey';
 import { expoSqliteDriver } from './expoSqliteDriver';
 
 export class LocalStorageUnavailableError extends Error {
@@ -14,7 +14,8 @@ export class LocalStorageUnavailableError extends Error {
 
 export const randomBytes = (n: number) => Crypto.getRandomBytes(n);
 
-const fileName = (userId: string) => `wandering-${userId.replace(/[^a-zA-Z0-9-]/g, '')}.db`;
+export const databaseFileName = (userId: string) =>
+  `wandering-${userId.replace(/[^a-zA-Z0-9-]/g, '')}.db`;
 
 /**
  * Opens (creating if needed) the signed-in user's encrypted database.
@@ -32,7 +33,7 @@ export async function openLocalDatabase(userId: string): Promise<LocalDatabase> 
     );
   }
   const key = await getOrCreateDatabaseKey(userId);
-  const native = await SQLite.openDatabaseAsync(fileName(userId));
+  const native = await SQLite.openDatabaseAsync(databaseFileName(userId));
   try {
     await native.execAsync(`PRAGMA key = "x'${key}'"`);
     const cipher = await native.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
@@ -49,4 +50,18 @@ export async function openLocalDatabase(userId: string): Promise<LocalDatabase> 
     await native.closeAsync().catch(() => undefined);
     throw error;
   }
+}
+
+/**
+ * Removes this user's data from this phone: the database file and its key.
+ * The server copy is untouched. The caller must close the database first,
+ * and must warn the user about changes that have not synced yet.
+ */
+export async function removeLocalData(userId: string): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await SQLite.deleteDatabaseAsync(databaseFileName(userId)).catch((error: unknown) => {
+    // Missing file means there is nothing to remove.
+    if (!String(error).toLowerCase().includes('not found')) throw error;
+  });
+  await forgetDatabaseKey(userId);
 }
