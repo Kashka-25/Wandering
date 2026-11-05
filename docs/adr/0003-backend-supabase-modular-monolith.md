@@ -58,3 +58,6 @@ Wandering must **not** share the existing "YOU" Supabase project. That would cre
 - Much of the business logic lives in SQL: RLS policies, RPC functions and triggers. This needs rigorous pgTAP tests, which are a Phase 1 deliverable.
 - Plain Postgres + PostGIS and standard OIDC keep an exit path open to self-hosting or a custom backend.
 - Realtime `postgres_changes` checks RLS per subscriber. This is fine for MVP scale. If needed, move to broadcast fan-out from an Edge Function.
+- **The local stack is for development only.** It runs on one laptop and is reachable only on the home network. It stops when the laptop sleeps and has no backups. Real users need a hosted project (option B).
+  - Moving is a configuration change: the same migrations are pushed with `supabase db push`, and the app's `EXPO_PUBLIC_SUPABASE_URL` and key change.
+  - Locally, Docker Desktop starts at sign-in, and every Supabase container has the `unless-stopped` restart policy. The stack comes back on its own after a restart (checked 2026-11-05).

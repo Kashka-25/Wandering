@@ -13,7 +13,16 @@ The two use separate maps and separate privacy boundaries. Wandering is a standa
 
 ## Status
 
-**Phase 1: Application foundation, in progress.** Slices 1a (workspace + shared packages), 1b (database foundation + privacy tests), 1c (app shell), 1d (accounts) and 1e (encrypted offline storage + sync engine) are done. The map and privacy settings (1f) come next. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+**Phase 1: Application foundation, in progress.** All six slices are done:
+
+- 1a: workspace and shared packages
+- 1b: database foundation and privacy tests
+- 1c: app shell
+- 1d: accounts
+- 1e: encrypted offline storage and sync engine
+- 1f: maps, privacy settings, data export and account deletion
+
+Nothing has run on a phone yet. Phase 2 (My Wandering) comes next. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Getting started
 
@@ -38,14 +47,24 @@ The app uses native modules, so on a phone it runs as an Expo **development buil
 
 CI (`.github/workflows/ci.yml`) runs all of the above on every push.
 
+**Local backend.** Docker Desktop starts when you sign in to Windows, and the Supabase containers restart on their own. You only need `npm run db:start` the first time, or after `supabase stop`. The local stack is for development:
+
+- it runs on this laptop
+- only phones on the same Wi-Fi can reach it
+- it stops while the laptop sleeps
+
+Real users need the hosted project ([ADR 0003](docs/adr/0003-backend-supabase-modular-monolith.md)).
+
+**Maps** use OpenFreeMap tiles by default and need no key. To use MapTiler instead, set `EXPO_PUBLIC_MAP_PROVIDER=maptiler` and `EXPO_PUBLIC_MAPTILER_KEY` in `apps/mobile/.env.local`.
+
 | Path | Contents |
 |---|---|
 | `apps/mobile` | Expo app: routes in `src/app`, design-system components in `src/ui`, features in `src/features` |
 | `packages/domain` | Destination lifecycle, location-freshness rules, sharing durations, Story lifetime |
 | `packages/design-tokens` | Colours, type, spacing and motion, with WCAG contrast tests |
-| `packages/geo` | Geodesic distance, track simplification, map/geocoding/routing provider interfaces, offline straight-line routing |
+| `packages/geo` | Geodesic distance, track simplification, provider interfaces, the two map styles and tile-provider selection, offline straight-line routing |
 | `packages/local-data` | Offline-first data layer: SQLite schema, repositories, outbox, sync engine (tested on Node's built-in SQLite) |
-| `supabase/migrations` | Identity, social-graph primitives, destinations + sync RPCs, all with RLS |
+| `supabase/migrations` | Identity, social-graph primitives, destinations + sync RPCs, data export and account deletion, all with RLS |
 | `supabase/tests/database` | Tests that try to read or change another user's data |
 
 ## Documentation

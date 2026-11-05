@@ -168,6 +168,20 @@ export default function ProfileScreen() {
 
       <Card>
         <View style={styles.section}>
+          <Text variant="h3">Privacy & data</Text>
+          <Text variant="bodySm" color={theme.color.textSecondary}>
+            Sharing defaults, data export and account deletion.
+          </Text>
+          <Button
+            label="Open privacy & data"
+            variant="secondary"
+            onPress={() => router.push('/privacy')}
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
           <Text variant="h3">This device</Text>
           {data.status === 'ready' && syncStatus ? (
             <SyncBadge status={syncStatus} offline={offline} />

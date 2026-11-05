@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './contrast';
-import { destinationStatus, lightTheme, markerOutline, palette } from './tokens';
+import { destinationStatus, lightTheme, mapPalette, markerOutline, palette } from './tokens';
 
 const AA_TEXT = 4.5;
 const AA_GRAPHIC = 3;
@@ -42,5 +42,16 @@ describe('status markers', () => {
     expect(new Set(statuses.map(([, s]) => s.shape)).size).toBe(statuses.length);
     expect(new Set(statuses.map(([, s]) => s.label)).size).toBe(statuses.length);
     expect(new Set(statuses.map(([, s]) => s.color)).size).toBe(statuses.length);
+  });
+});
+
+describe('map labels', () => {
+  it.each(['atlas', 'social'] as const)('%s labels are readable on land and on their halo', (k) => {
+    const m = mapPalette[k];
+    for (const text of [m.label, m.labelMajor]) {
+      expect(contrastRatio(text, m.halo)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(text, m.land)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio(m.waterLabel, m.water)).toBeGreaterThanOrEqual(4.5);
   });
 });

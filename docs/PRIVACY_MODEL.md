@@ -78,14 +78,15 @@ Stopping or failing one has no effect on the other.
 
 ## 5. User rights
 
-- **Export:** an Edge Function produces a ZIP containing:
+- **Export v1 (Phase 1, built):** `export_my_data()` returns every row the user owns as one JSON document: profile, settings, places, friend ids, blocks and activity log. It runs as the user, with an explicit owner filter on top of RLS, and is handed straight to the device. Nothing is stored on the server.
+- **Full export (Phase 2+):** an Edge Function produces a ZIP containing:
   - JSON of every owned row
   - GPX per journey
   - GeoJSON for destinations and routes
   - all owned media
 
   It is delivered through a signed URL that lasts 24 hours.
-- **Deletion:** there is a 7-day grace period, during which the user can cancel. After that:
+- **Deletion (Phase 1, built):** there is a 7-day grace period, during which the user can cancel. The profile is hidden from everyone as soon as deletion is requested. After that:
   - all rows cascade-delete
   - storage objects are removed
   - integrations are revoked

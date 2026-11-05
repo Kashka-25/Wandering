@@ -65,3 +65,49 @@ export const motion = {
   durationMs: { micro: 150, standard: 250, routeDrawMin: 600, routeDrawMax: 1200 },
   easing: [0.2, 0.8, 0.2, 1] as const,
 } as const;
+
+/**
+ * Map colours for the two MapLibre styles (ADR 0004, DESIGN_SYSTEM §Map style).
+ * `atlas` is atmospheric (parchment land, ink-blue water). `social` is clean and high-contrast
+ * so friends' avatars stand out. Label text and halo pairs are contrast-tested.
+ */
+export const mapPalette = {
+  atlas: {
+    land: palette.parchment[100],
+    landuse: '#EEE3CB',
+    park: '#DCDDB8',
+    wood: '#CFD3A8',
+    water: '#B9CBCB',
+    waterLine: '#8EAAAD',
+    building: '#E3D3B4',
+    roadMajor: palette.parchment[50],
+    roadMinor: '#F7EFDF',
+    roadCasing: palette.sandstone[300],
+    rail: '#B9A88C',
+    boundary: '#8A7560',
+    label: palette.earth[700],
+    labelMajor: palette.forest[700],
+    waterLabel: '#2C4A4E',
+    halo: palette.parchment[50],
+  },
+  social: {
+    land: '#F4F4F1',
+    landuse: '#ECECE7',
+    park: '#DCE8D6',
+    wood: '#D3E2CC',
+    water: '#C7E0E4',
+    waterLine: '#9CC5CC',
+    building: '#E4E4DE',
+    roadMajor: '#FFFFFF',
+    roadMinor: '#FFFFFF',
+    roadCasing: '#D4D4CD',
+    rail: '#BDBDB5',
+    boundary: '#8F8F86',
+    label: palette.charcoal[900],
+    labelMajor: palette.charcoal[900],
+    waterLabel: '#2D5E66',
+    halo: '#FFFFFF',
+  },
+} as const;
+
+export type MapPalette = { readonly [K in keyof (typeof mapPalette)['atlas']]: string };

@@ -37,7 +37,7 @@ describe('signed in', () => {
 
   it('opens on the Atlas and reaches every destination', async () => {
     await renderRouter('./src/app', { initialUrl: '/' });
-    expect(await screen.findByText('Your atlas is waiting')).toBeTruthy();
+    expect(await screen.findByLabelText('Your atlas map')).toBeTruthy();
     expect(screen).toHavePathname('/atlas');
     // Exactly one tab bar: the redirect must not stack a second copy of the tabs.
     expect(screen.getAllByLabelText(/^Atlas, tab/)).toHaveLength(1);
@@ -117,7 +117,7 @@ describe('signed out', () => {
     async (url) => {
       await renderRouter('./src/app', { initialUrl: url });
       await waitFor(() => expect(screen).toHavePathname('/sign-in'));
-      expect(screen.queryByText('Your atlas is waiting')).toBeNull();
+      expect(screen.queryByLabelText('Your atlas map')).toBeNull();
     },
   );
 

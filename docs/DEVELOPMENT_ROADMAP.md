@@ -27,7 +27,16 @@ Work proceeds in reviewable phases. Each phase ships **working vertical slices**
 - [x] **1c:** Expo SDK 58 app (`apps/mobile`): Expo Router tabs (Atlas, Social, Plan, Journal) and the Compass capture sheet with a separate Private / Share-with-friends split. Fraunces + Inter fonts, theme from the design tokens, base components (Text, Button, Card, StatusBadge/Marker, MapLegend, ActivityPill, EmptyState, ErrorState, OfflineBanner, Skeleton), route error boundary, not-found screen. 14 Jest tests. Checked in a browser preview at phone size. **Not yet run on a phone.**
 - [x] **1e:** `@wandering/local-data`, an encrypted-SQLite data layer. It has a migrator, a serialised transaction queue, UUIDv7 ids, a destinations repository (lifecycle-checked), a coalescing outbox and a sync engine (push with version checks, conflict log, keyset pull with overlap, tombstones). Server side: the `destinations` table with RLS, a lifecycle trigger and `sync_push/pull_destinations` RPCs. pgTAP suite 003 and a SQL↔domain mirror test. App: SQLCipher driver (fails closed), per-user key in SecureStore, `SyncBadge`. **Not yet wired into screens**: the database opens per signed-in user, which needs 1d. **Not yet run on a phone.** ADR 0012.
 - [x] **1d:** Accounts. Sign-up (name, optional handle, privacy-first wording), sign-in with password or emailed 6-digit code (does not reveal whether an email has an account), sessions in SecureStore (chunked, AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY), protected routes (`Stack.Protected`), profile view/edit with handle validation and a "taken" message, sign out, and "sign out and remove my data from this phone" with an unsynced-changes warning. Signing in now opens the user's encrypted database and syncs on open, foreground, reconnect and after changes. `npm run env:local` writes the app's connection to the local stack. Checked in the browser preview against local Supabase: sign-up → profile save → sign-out → protected-route redirect → email-code sign-in. End-to-end sync tests against the real stack run in CI. **Avatar upload deferred** (needs image picker + EXIF stripping + storage policies). **Not yet run on a phone.**
-- [ ] 1f
+- [x] **1f:** Maps and privacy.
+  - **Maps:** full-screen MapLibre maps on Atlas and Social, with two styles generated from the design tokens. The styles are validated against the MapLibre style spec, and label contrast is tested.
+  - **Tiles:** OpenFreeMap by default (no key), MapTiler by configuration (ADR 0004).
+  - **Map behaviour:** attribution is always visible. If tiles can't load there is a clear error with a retry, and an offline note appears when offline. MapLibre's on-device tile cache keeps areas already viewed. The web preview uses maplibre-gl with the same style.
+  - **Privacy & data screen:** settings are read from and saved to `user_settings`. They are cached in the encrypted database for offline viewing, but editable only online, so the server stays authoritative. Location features are shown but fixed off until their feature and disclosure ship.
+  - **JSON export v1:** goes through the share sheet (download on web). It syncs this phone first and says if anything was left out.
+  - **Account deletion:** 7-day grace period, cancel, immediate profile hiding and an hourly purge (pgTAP suite 004).
+  - **Android:** unneeded storage permissions are blocked.
+  - Checked in the browser preview against local Supabase.
+  - **Not yet run on a phone. Explicit offline map regions are deferred** (ADR 0004: users choose regions; Phase 2).
 
 ## Phase 1 — Application foundation
 
@@ -87,4 +96,4 @@ Music integrations, AI journey summaries (opt-in), collaborative expeditions (ne
 | Business logic in SQL | Harder to review | One migration per domain, pgTAP mandatory, CI gate |
 | Supabase project limit or cost | Blocks hosted testing | ADR 0003 options |
 | Map provider costs at scale | Running cost | Provider abstraction, Protomaps self-hosting path |
-| Docker not installed | Cannot run the local backend | Install Docker Desktop (owner) or start with a hosted staging project |
+| The backend runs on a laptop | Nobody outside the home Wi-Fi can use the app, and it stops when the laptop sleeps | Development only. Move to a hosted Supabase project (ADR 0003 option B) before anyone else uses the app |
