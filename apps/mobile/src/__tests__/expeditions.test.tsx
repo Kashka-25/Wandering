@@ -1,0 +1,150 @@
+import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { Alert, type AlertButton } from 'react-native';
+import { checklistProgress, parseAmount } from '@/features/expeditions/expeditionCopy';
+import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
+
+let mockClient: ReturnType<typeof createFakeSupabase>;
+
+jest.mock('@/lib/supabase', () => ({
+  get supabase() {
+    return mockClient;
+  },
+  supabaseConfigError: null,
+}));
+
+jest.mock('@/data/openLocalDatabase', () => {
+  const { LocalDatabase, migrate } = jest.requireActual('@wandering/local-data');
+  const { nodeDriver, testRandomBytes } = jest.requireActual(
+    '@wandering/local-data/src/testing/nodeDriver',
+  );
+  return {
+    LocalStorageUnavailableError: class extends Error {},
+    randomBytes: testRandomBytes,
+    openLocalDatabase: async () => {
+      const db = new LocalDatabase(nodeDriver());
+      await migrate(db);
+      return db;
+    },
+    removeLocalData: jest.fn(async () => undefined),
+  };
+});
+
+beforeEach(() => {
+  mockClient = createFakeSupabase(makeSession());
+  mockClient.setGeocode(() => ({ status: 200, body: { results: [] } }));
+});
+
+/** Adds wishlist places through the real screens, in one render (one database). */
+async function startWithPlaces(names: string[]) {
+  await renderRouter('./src/app', { initialUrl: `/place/new?lat=10&lng=10&name=${names[0]}` });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Save place' }));
+  await waitFor(() => expect(screen).toHavePathname('/atlas'));
+  for (const n of names.slice(1)) {
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a place' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Place it here' }));
+    await fireEvent.changeText(await screen.findByLabelText('Name'), n);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save place' }));
+    await waitFor(() => expect(screen).toHavePathname('/atlas'));
+  }
+  await fireEvent.press(screen.getByLabelText(/^Plan, tab/));
+}
+
+describe('expeditions', () => {
+  it('starts empty and points to the wishlist', async () => {
+    await renderRouter('./src/app', { initialUrl: '/plan' });
+    expect(await screen.findByText('No expeditions yet')).toBeTruthy();
+    expect(screen.getByText(/Add places to your wishlist on the Atlas/)).toBeTruthy();
+  });
+
+  it('gathers wishlist places in the order ticked, and marks them planned', async () => {
+    await startWithPlaces(['Lisbon', 'Porto', 'Sintra']);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Plan an expedition' }));
+    await fireEvent.changeText(await screen.findByLabelText('Title'), 'Portugal by train');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Porto' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Lisbon' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+
+    expect(await screen.findByLabelText('Stop 1: Porto')).toBeTruthy();
+    expect(screen.getByLabelText('Stop 2: Lisbon')).toBeTruthy();
+
+    // Reorder: Lisbon first.
+    const lisbon = screen.getByLabelText('Stop 2: Lisbon');
+    await fireEvent.press(within(lisbon).getByRole('button', { name: 'Up' }));
+    expect(await screen.findByLabelText('Stop 1: Lisbon')).toBeTruthy();
+
+    // Both places are now planned on the Atlas; Sintra is still on the wishlist.
+    // (Porto and Sintra share a map spot in this test, so the legend counts are checked.)
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(screen.getByLabelText(/^Atlas, tab/));
+    expect(await screen.findByRole('button', { name: 'Lisbon, Planned' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show map legend' }));
+    expect(screen.getByRole('checkbox', { name: 'Planned, 2 places' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Wishlist, 1 place' })).toBeTruthy();
+  });
+
+  it('keeps a checklist, companions, details and status', async () => {
+    await renderRouter('./src/app', { initialUrl: '/expedition/new' });
+    await fireEvent.changeText(await screen.findByLabelText('Title'), 'Japan in spring');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+
+    await fireEvent.changeText(await screen.findByLabelText('New item'), 'JR Pass');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add to checklist' }));
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'JR Pass' }));
+    expect(await screen.findByText('1 of 1 done')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Sam');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add companion' }));
+    expect(await screen.findByText('Sam')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Budget'), '3500,75');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
+    expect(await screen.findByText('A budget needs both an amount and a currency.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Currency'), 'aud');
+    await fireEvent.changeText(screen.getByLabelText('End'), '2027-03-01');
+    await fireEvent.changeText(screen.getByLabelText('Start'), '2027-04-01');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
+    expect(await screen.findByText('The expedition ends before it starts.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('End'), '2027-04-20');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
+    expect(await screen.findByText('Details saved.')).toBeTruthy();
+    expect(screen.getByText(/3,500\.75 AUD|3500\.75 AUD/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark completed' }));
+    expect(await screen.findByRole('button', { name: 'Back to planning' })).toBeTruthy();
+  });
+
+  it('deletes an expedition only after confirmation', async () => {
+    await renderRouter('./src/app', { initialUrl: '/expedition/new' });
+    await fireEvent.changeText(await screen.findByLabelText('Title'), 'Maybe');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    jest.spyOn(Alert, 'alert').mockImplementationOnce((_t, _m, buttons?: AlertButton[]) => {
+      buttons?.find((b) => b.text === 'Delete')?.onPress?.();
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete expedition' }));
+    await waitFor(() => expect(screen).toHavePathname('/plan'));
+    expect(await screen.findByText('No expeditions yet')).toBeTruthy();
+  });
+});
+
+describe('expedition helpers', () => {
+  it('reads budgets as people type them', () => {
+    expect(parseAmount('1200')).toBe(1200);
+    expect(parseAmount('1,200.50')).toBe(1200.5);
+    expect(parseAmount('1200,50')).toBe(1200.5);
+    expect(parseAmount('')).toBeNull();
+    expect(parseAmount('twelve')).toBe('invalid');
+    expect(parseAmount('-5')).toBe('invalid');
+  });
+
+  it('summarises checklist progress', () => {
+    expect(checklistProgress({ checklist: [] })).toBeNull();
+    expect(
+      checklistProgress({
+        checklist: [
+          { id: 'a', label: 'x', done: true },
+          { id: 'b', label: 'y', done: false },
+        ],
+      }),
+    ).toBe('1 of 2 done');
+  });
+});

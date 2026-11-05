@@ -1,4 +1,5 @@
 import { destinationsSpec } from './sync';
+import { expeditionsSpec } from './expeditions';
 import { momentsSpec } from './moments';
 import { photosSpec } from './photos';
 import { visitsSpec } from './visits';
@@ -7,4 +8,4 @@ import { visitsSpec } from './visits';
  * Every synced table, in push order: places, then visits and Moments that point at them, then photos,
  * so the server always knows a place before anything refers to it.
  */
-export const SYNC_TABLES = [destinationsSpec, visitsSpec, momentsSpec, photosSpec];
+export const SYNC_TABLES = [destinationsSpec, visitsSpec, momentsSpec, photosSpec, expeditionsSpec];

@@ -61,13 +61,19 @@ Delivered as six reviewable slices:
 | **2b Search** ✅ | Atlas search box through the `geocode` proxy (Photon), results fly the map there and can be added with their name and OpenStreetMap reference, name suggestions for long-pressed or crosshair points, legend entries that show or hide each status. Tag filters move to 2c with the Journal filters. |
 | **2c Check-ins, visits and Moments** ✅ | Check in here (one-time foreground location, nearest of your places within 300 m or a new place), `destination_visits`, text Moments (title, entry, date and time, tags, linked place, optional position), Journal with a day-grouped timeline of Moments and visits, a map of Moments, word search and tag filters. Place cards show visits and linked Moments. |
 | **2d Photos** ✅ | Up to 10 photos per Moment from the gallery or camera. Each is shrunk to 2048 px, re-encoded, and byte-checked for EXIF/XMP/IPTC before it is kept, so location is never uploaded. Files stay in the app's private folder, upload to the owner-only `private-media` bucket before their record syncs, and download once on other devices through 10-minute signed links. Deleted photos, deleted Moments and purged accounts have their files removed by the `media-cleanup` Edge Function. **Avatar and place covers move to 2e.** |
-| 2e Expeditions | Create from wishlist, itinerary order, checklist, budget, informational companions |
+| **2e Expeditions and profile photo** ✅ | Plan tab. Create an expedition, optionally gathering wishlist and saved places in the order ticked; they become Planned. Itinerary reordering, checklist, informational companions (names only), dates, region, budget with currency, intention, preparation notes, and status (planning, completed, set aside). One synced record per expedition (ADR 0013). Profile photo: square crop, processed like every photo, in a private `avatars` bucket readable only by people who can see the profile (blocks and pending deletion hide it), shown in the header. **Place covers and per-place activities move to later.** |
 | 2f Routes | Waypoint editor, geodesic distance, travel modes, route drawing |
 
 **2a notes:**
 - History is recorded by a server trigger when a change syncs, so several offline changes made before one sync appear as a single step. Visits arrive in 2c.
 - The web preview stores no personal data, so places are added and seen only in the phone app. The browser shows why, and the flows are covered by Jest tests against a real SQLite database.
 - **Markers have not yet been seen on a phone.**
+
+**2e notes:**
+- Expedition lists are checked on the server (`private.valid_expedition_lists`). Companions are names only; anything resembling an account link is refused.
+- Account purge now empties the person's folder in both personal buckets (`media-cleanup`).
+- The web preview cannot process photos (no local file system), so the profile photo is set on the phone.
+- **Not yet run on a phone.**
 
 **2d notes:**
 - `moment_photos` replaces the `media_assets` + `moment_media` pair from the schema plan for now: one table, owner-only, synced. A photo row is refused until its file is in storage, and refused on a deleted Moment.

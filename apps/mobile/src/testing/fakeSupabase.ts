@@ -55,7 +55,12 @@ export function createFakeSupabase(initial: FakeSession | null) {
       ? { status: 200, body: { results: [geocodeFixture[1]] } }
       : { status: 200, body: { results: geocodeFixture } };
   const tables = {
-    profiles: { handle: 'amelia_e', display_name: 'Amelia Earhart', bio: null as string | null },
+    profiles: {
+      handle: 'amelia_e',
+      display_name: 'Amelia Earhart',
+      bio: null as string | null,
+      avatar_updated_at: null as string | null,
+    },
     user_settings: {
       tracking_mode: 'off',
       nearby_discovery_enabled: false,
@@ -197,6 +202,13 @@ export function createFakeSupabase(initial: FakeSession | null) {
         order: () => builder,
         /** Awaiting the query itself (no .single()) returns the table as a list. */
         then: (resolve: (v: { data: unknown; error: null }) => unknown) => {
+          // An update awaited without .single(): only a profile photo stamp is accepted.
+          if (patch) {
+            calls.push({ method: `update:${table}`, args: patch });
+            if (table === 'profiles' && Object.keys(patch).every((k) => k === 'avatar_updated_at'))
+              Object.assign(tables.profiles, patch);
+            return Promise.resolve(resolve({ data: null, error: null }));
+          }
           const t = tables[table];
           return Promise.resolve(
             resolve({ data: Array.isArray(t) ? t : t ? [t] : [], error: null }),

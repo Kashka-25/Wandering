@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DestinationsRepository } from '../destinations';
+import { ExpeditionsRepository } from '../expeditions';
 import { MomentsRepository } from '../moments';
 import { PHOTO_BUCKET, PhotosRepository, type PhotoFiles } from '../photos';
 import { SYNC_TABLES } from '../tables';
@@ -62,6 +63,7 @@ async function device(client: SupabaseClient, userId: string) {
     moments: new MomentsRepository(deps),
     visits: new VisitsRepository(deps),
     photos: new PhotosRepository(deps),
+    expeditions: new ExpeditionsRepository(deps),
     files: storageFiles(client),
     engine: new SyncEngine({ db, transport, ownerId: userId, tables: SYNC_TABLES }),
     db,
@@ -205,6 +207,42 @@ describe('sync against the local Supabase stack', () => {
       .from(PHOTO_BUCKET)
       .createSignedUrl(photo.objectPath, 60);
     expect(theirs).toBeNull();
+  });
+
+  it('syncs an expedition with its itinerary, checklist and budget, and a retry is not a conflict', async () => {
+    const phone = await device(a.client, a.userId);
+    const laptop = await device(a.client, a.userId);
+    const place = await phone.repo.create({
+      name: 'Kyoto',
+      location: { lat: 35.0116, lng: 135.7681 },
+    });
+    const x = await phone.expeditions.create({
+      title: 'Japan in spring',
+      startDate: '2027-04-01',
+      endDate: '2027-04-20',
+      budget: { amount: 3500.75, currency: 'AUD' },
+      itinerary: [{ destinationId: place.id, arrive: '2027-04-02', notes: 'Temples at dawn' }],
+      checklist: [{ id: 'c1', label: 'JR Pass', done: false }],
+      companions: [{ name: 'Sam' }],
+    });
+    expect(await phone.engine.sync()).toMatchObject({ pushed: 2, conflicts: 0, rejected: 0 });
+
+    await laptop.engine.sync();
+    expect(await laptop.expeditions.get(x.id)).toMatchObject({
+      title: 'Japan in spring',
+      budget: { amount: 3500.75, currency: 'AUD' },
+      itinerary: [{ destinationId: place.id, arrive: '2027-04-02', notes: 'Temples at dawn' }],
+      checklist: [{ id: 'c1', label: 'JR Pass', done: false }],
+      companions: [{ name: 'Sam' }],
+      syncState: 'synced',
+    });
+
+    await laptop.expeditions.update(x.id, (cur) => ({
+      checklist: cur.checklist.map((c) => ({ ...c, done: true })),
+    }));
+    expect(await laptop.engine.sync()).toMatchObject({ pushed: 1, conflicts: 0 });
+    await phone.engine.sync();
+    expect((await phone.expeditions.get(x.id))?.checklist[0]?.done).toBe(true);
   });
 
   it('never lets another account read or overwrite those places', async () => {

@@ -134,6 +134,35 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       CREATE INDEX moment_photos_moment ON moment_photos (moment_id, position) WHERE deleted_at IS NULL;
     `,
   },
+  {
+    // Phase 2e: expeditions, one synced record each with its lists inside (ADR 0013).
+    version: 4,
+    sql: `
+      CREATE TABLE expeditions (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        title             TEXT NOT NULL,
+        description       TEXT,
+        region_name       TEXT,
+        start_date        TEXT,
+        end_date          TEXT,
+        budget_amount     REAL,
+        budget_currency   TEXT,
+        intention         TEXT,
+        prep_notes        TEXT,
+        status            TEXT NOT NULL DEFAULT 'planning'
+                            CHECK (status IN ('planning','active','completed','abandoned')),
+        itinerary         TEXT NOT NULL DEFAULT '[]',
+        checklist         TEXT NOT NULL DEFAULT '[]',
+        companions        TEXT NOT NULL DEFAULT '[]',
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

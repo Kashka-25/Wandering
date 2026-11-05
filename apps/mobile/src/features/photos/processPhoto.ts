@@ -29,14 +29,15 @@ export async function processPhoto(
   sourceUri: string,
   size: { width: number; height: number },
   id: string,
+  maxSide: number = MAX_SIDE,
 ): Promise<{ localUri: string; width: number; height: number; bytes: number }> {
   const context = ImageManipulator.manipulate(sourceUri);
   const longest = Math.max(size.width, size.height);
-  if (longest > MAX_SIDE) {
+  if (longest > maxSide) {
     context.resize(
       size.width >= size.height
-        ? { width: MAX_SIDE, height: null }
-        : { width: null, height: MAX_SIDE },
+        ? { width: maxSide, height: null }
+        : { width: null, height: maxSide },
     );
   }
   const image = await context.renderAsync();

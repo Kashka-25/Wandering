@@ -7,7 +7,13 @@ import type { PullCursor, PushItem, PushResult, ServerRow, SyncTransport } from 
  */
 export type RpcCaller = (fn: string, args: Record<string, unknown>) => Promise<unknown>;
 
-const SYNCED_TABLES = new Set(['destinations', 'destination_visits', 'moments', 'moment_photos']);
+const SYNCED_TABLES = new Set([
+  'destinations',
+  'destination_visits',
+  'moments',
+  'moment_photos',
+  'expeditions',
+]);
 
 function assertTable(table: string): void {
   // Function names are built from the table name, so only known tables are accepted.

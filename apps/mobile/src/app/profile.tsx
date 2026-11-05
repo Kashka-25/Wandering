@@ -1,10 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Alert, Image, Platform, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
 import { removeLocalData } from '@/data/openLocalDatabase';
 import { useSignedIn } from '@/features/auth/AuthProvider';
+import { chooseAvatar, removeAvatar } from '@/features/profile/avatarApi';
+import { useMyAvatar } from '@/features/profile/AvatarProvider';
 import {
+  initials,
   loadProfile,
   saveProfile,
   validateProfileEdit,
@@ -78,6 +81,25 @@ export default function ProfileScreen() {
     }
   };
 
+  const { url: avatar, refresh: refreshAvatar } = useMyAvatar();
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoNote, setPhotoNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
+
+  const changePhoto = async (action: 'choose' | 'remove') => {
+    setPhotoBusy(true);
+    setPhotoNote(null);
+    const r =
+      action === 'choose' ? await chooseAvatar(client, userId) : await removeAvatar(client, userId);
+    setPhotoBusy(false);
+    if (r.ok === 'cancelled') return;
+    if (r.ok === false) {
+      setPhotoNote({ text: r.message, tone: 'error' });
+      return;
+    }
+    await refreshAvatar();
+    setPhotoNote({ text: action === 'choose' ? 'Photo updated.' : 'Photo removed.', tone: 'ok' });
+  };
+
   const signOut = async () => {
     await client.auth.signOut({ scope: 'local' });
   };
@@ -110,6 +132,57 @@ export default function ProfileScreen() {
         />
       }
     >
+      <Card>
+        <View style={styles.photoRow}>
+          <View
+            style={styles.avatar}
+            accessibilityLabel={avatar ? 'Your profile photo' : 'No profile photo'}
+          >
+            {avatar ? (
+              <Image
+                source={{ uri: avatar }}
+                style={styles.avatarImage}
+                accessibilityIgnoresInvertColors
+              />
+            ) : (
+              <Text variant="h2" color={theme.palette.parchment[50]}>
+                {initials(edit.display_name || profile?.display_name || '')}
+              </Text>
+            )}
+          </View>
+          <View style={styles.photoActions}>
+            <Button
+              label={avatar ? 'Change photo' : 'Add a photo'}
+              variant="secondary"
+              onPress={() => void changePhoto('choose')}
+              loading={photoBusy}
+              disabled={offline}
+            />
+            {avatar ? (
+              <Button
+                label="Remove photo"
+                variant="ghost"
+                onPress={() => void changePhoto('remove')}
+                disabled={offline || photoBusy}
+              />
+            ) : null}
+          </View>
+        </View>
+        <Text variant="caption" color={theme.color.textSecondary} style={styles.photoHint}>
+          Shown with your name to other Wandering users, except anyone you block. Hidden details
+          such as location are removed first.
+        </Text>
+        {photoNote ? (
+          <Text
+            variant="bodySm"
+            color={photoNote.tone === 'ok' ? theme.palette.olive[600] : theme.color.danger}
+            accessibilityRole="alert"
+          >
+            {photoNote.text}
+          </Text>
+        ) : null}
+      </Card>
+
       <Card tone="parchment">
         {loadError ? (
           <ErrorState message={loadError} onRetry={() => void load()} />
@@ -208,5 +281,20 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   form: { gap: theme.space.lg },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg },
+  avatar: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.palette.olive[600],
+    borderWidth: 2,
+    borderColor: theme.palette.gold[300],
+  },
+  avatarImage: { width: 88, height: 88 },
+  photoActions: { flex: 1, gap: theme.space.sm },
+  photoHint: { marginTop: theme.space.md },
   section: { gap: theme.space.md },
 });

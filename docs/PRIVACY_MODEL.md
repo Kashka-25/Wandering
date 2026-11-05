@@ -76,6 +76,12 @@ Every check is evaluated **at read time**, so revocation is immediate. This cove
 
 Stopping or failing one has no effect on the other.
 
+## 4d. Profile photo
+
+- One file per person (`avatars/{user_id}/avatar.jpg`), processed like every photo.
+- It is visible exactly when the profile is: signed-in people only, never to someone blocked in either direction, and not while account deletion is pending.
+- The phone keeps no copy. The file is removed with the account.
+
 ## 4c. Photos
 
 - Re-encoded on the phone (largest side 2048 px), which drops EXIF including GPS. The bytes are then checked for EXIF, XMP and IPTC blocks, and a photo that still has any is refused.

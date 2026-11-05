@@ -6,6 +6,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const BUCKET = 'private-media';
+/** A purged account's folders in every bucket that holds personal files. */
+const PERSONAL_BUCKETS = ['private-media', 'avatars'];
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -46,21 +48,23 @@ Deno.serve(async (req) => {
   const emptiedFolders: string[] = [];
   for (const owner of folders) {
     let ok = true;
-    for (;;) {
-      const { data: files, error: listError } = await admin.storage
-        .from(BUCKET)
-        .list(owner, { limit: 1000 });
-      if (listError) {
-        ok = false;
-        break;
-      }
-      if (!files || files.length === 0) break;
-      const { error: rmError } = await admin.storage
-        .from(BUCKET)
-        .remove(files.map((f) => `${owner}/${f.name}`));
-      if (rmError) {
-        ok = false;
-        break;
+    for (const bucket of PERSONAL_BUCKETS) {
+      for (;;) {
+        const { data: files, error: listError } = await admin.storage
+          .from(bucket)
+          .list(owner, { limit: 1000 });
+        if (listError) {
+          ok = false;
+          break;
+        }
+        if (!files || files.length === 0) break;
+        const { error: rmError } = await admin.storage
+          .from(bucket)
+          .remove(files.map((f) => `${owner}/${f.name}`));
+        if (rmError) {
+          ok = false;
+          break;
+        }
       }
     }
     if (ok) emptiedFolders.push(owner);

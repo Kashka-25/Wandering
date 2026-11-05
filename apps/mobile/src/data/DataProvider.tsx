@@ -2,6 +2,7 @@ import NetInfo from '@react-native-community/netinfo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DestinationsRepository,
+  ExpeditionsRepository,
   MomentsRepository,
   PhotosRepository,
   SYNC_TABLES,
@@ -37,6 +38,7 @@ export type DataState =
       moments: MomentsRepository;
       visits: VisitsRepository;
       photos: PhotosRepository;
+      expeditions: ExpeditionsRepository;
       sync: SyncEngine;
     };
 
@@ -114,6 +116,7 @@ export function DataProvider({
           moments: new MomentsRepository(deps),
           visits: new VisitsRepository(deps),
           photos: new PhotosRepository(deps),
+          expeditions: new ExpeditionsRepository(deps),
           sync: new SyncEngine({
             db,
             ownerId: userId,

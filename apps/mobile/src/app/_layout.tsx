@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { DataProvider } from '@/data/DataProvider';
+import { AvatarProvider } from '@/features/profile/AvatarProvider';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { supabase, supabaseConfigError } from '@/lib/supabase';
 import { useIsOffline } from '@/lib/useIsOffline';
@@ -59,39 +60,43 @@ function AppShell() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <DataProvider userId={signedIn ? state.userId : null} client={client}>
-        <View style={{ flex: 1, backgroundColor: theme.color.background }}>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: theme.color.background },
-            }}
-          >
-            {/* Personal and social screens are unreachable without a session. Signing out returns to sign-in. */}
-            <Stack.Protected guard={signedIn} redirectTo="/sign-in">
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="capture" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="profile" />
-              <Stack.Screen name="privacy" />
-              <Stack.Screen name="place/new" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="place/[id]" />
-              <Stack.Screen name="moment/new" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="moment/[id]" />
-              <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
-            </Stack.Protected>
-            <Stack.Protected guard={!signedIn} redirectTo="/atlas">
-              <Stack.Screen name="(auth)" />
-            </Stack.Protected>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-          <SafeAreaView
-            edges={['bottom']}
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 72 }}
-            pointerEvents="none"
-          >
-            <OfflineBanner visible={offline} />
-          </SafeAreaView>
-        </View>
+        <AvatarProvider>
+          <View style={{ flex: 1, backgroundColor: theme.color.background }}>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: theme.color.background },
+              }}
+            >
+              {/* Personal and social screens are unreachable without a session. Signing out returns to sign-in. */}
+              <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="capture" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="profile" />
+                <Stack.Screen name="privacy" />
+                <Stack.Screen name="place/new" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="place/[id]" />
+                <Stack.Screen name="moment/new" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="moment/[id]" />
+                <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="expedition/new" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="expedition/[id]" />
+              </Stack.Protected>
+              <Stack.Protected guard={!signedIn} redirectTo="/atlas">
+                <Stack.Screen name="(auth)" />
+              </Stack.Protected>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+            <SafeAreaView
+              edges={['bottom']}
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 72 }}
+              pointerEvents="none"
+            >
+              <OfflineBanner visible={offline} />
+            </SafeAreaView>
+          </View>
+        </AvatarProvider>
       </DataProvider>
     </SafeAreaProvider>
   );
