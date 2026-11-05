@@ -1,9 +1,13 @@
-import { ValidationError, type Moment } from '@wandering/local-data';
-import { useMemo, useState } from 'react';
+import { MAX_PHOTOS_PER_MOMENT, ValidationError, type Moment } from '@wandering/local-data';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
 import { formatCoordinates, parseTags } from '@/features/destinations/destinationCopy';
 import { useDestinations } from '@/features/destinations/useDestinations';
+import { useLocalQuery } from '@/data/useLocalQuery';
+import { pickPhotos, type ProcessedPhoto } from '@/features/photos/pickPhotos';
+import { NewPhotoThumb, SavedPhotoThumb } from '@/features/photos/PhotoThumb';
+import { removeLocalFile } from '@/features/photos/storageFiles';
 import { currentLocation } from '@/lib/currentLocation';
 import { Button } from '@/ui/Button';
 import { StatusMarker } from '@/ui/StatusBadge';
@@ -46,6 +50,50 @@ export function MomentEditor({
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [added, setAdded] = useState<ProcessedPhoto[]>([]);
+  const [removedIds, setRemovedIds] = useState<ReadonlySet<string>>(new Set());
+  const [picking, setPicking] = useState(false);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+
+  const saved = useLocalQuery(
+    async (d) => (moment ? d.photos.listFor(moment.id) : []),
+    [moment?.id],
+  );
+  const kept = saved.status === 'ready' ? saved.data.filter((p) => !removedIds.has(p.id)) : [];
+  const room = MAX_PHOTOS_PER_MOMENT - kept.length - added.length;
+
+  // Photos picked but never saved (the editor was closed) are deleted from the app's folder.
+  const savedRef = useRef(false);
+  const addedRef = useRef(added);
+  useEffect(() => {
+    addedRef.current = added;
+  }, [added]);
+  useEffect(
+    () => () => {
+      if (!savedRef.current) for (const p of addedRef.current) removeLocalFile(p.localUri);
+    },
+    [],
+  );
+
+  const addPhotos = async (from: 'library' | 'camera') => {
+    setPicking(true);
+    setPhotoNote(null);
+    try {
+      const r = await pickPhotos(from, room);
+      if (r.ok === 'cancelled') return;
+      if (r.ok === false) {
+        setPhotoNote(r.message);
+        return;
+      }
+      setAdded((a) => [...a, ...r.photos]);
+      if (r.skipped > 0)
+        setPhotoNote(
+          `${r.skipped} ${r.skipped === 1 ? 'photo was' : 'photos were'} skipped because ${r.skipped === 1 ? 'it' : 'they'} couldn’t be prepared safely.`,
+        );
+    } finally {
+      setPicking(false);
+    }
+  };
 
   const all = useMemo(() => (places.status === 'ready' ? places.destinations : []), [places]);
   const linked = all.find((p) => p.id === placeId) ?? null;
@@ -82,11 +130,16 @@ export function MomentEditor({
       placeName: linked?.name ?? null,
     };
     try {
-      const saved = moment
+      const result = moment
         ? await state.moments.update(moment.id, fields)
         : await state.moments.create(fields);
+      for (const id of removedIds) await state.photos.remove(id);
+      for (const p of added) await state.photos.add({ ...p, momentId: result.id });
+      savedRef.current = true;
+      for (const p of saved.status === 'ready' ? saved.data : [])
+        if (removedIds.has(p.id) && p.localUri && !p.uploaded) removeLocalFile(p.localUri);
       notifyLocalChange();
-      onSaved(saved);
+      onSaved(result);
     } catch (e) {
       setError(
         e instanceof ValidationError ? e.message : 'The Moment could not be saved on this phone.',
@@ -133,6 +186,66 @@ export function MomentEditor({
         autoCapitalize="none"
         hint="Separate with commas, e.g. food, sunrise"
       />
+
+      <View style={styles.block}>
+        <Text variant="label">Photos</Text>
+        <Text variant="caption" color={theme.color.textSecondary}>
+          Hidden details such as where a photo was taken are removed before it’s saved. Only you can
+          see them.
+        </Text>
+        {kept.length + added.length > 0 ? (
+          <View style={styles.photos}>
+            {kept.map((p, i) => (
+              <SavedPhotoThumb
+                key={p.id}
+                photo={p}
+                label={`Photo ${i + 1}`}
+                onRemove={() => setRemovedIds((s) => new Set(s).add(p.id))}
+              />
+            ))}
+            {added.map((p, i) => (
+              <NewPhotoThumb
+                key={p.id}
+                uri={p.localUri}
+                label={`Photo ${kept.length + i + 1}`}
+                onRemove={() => {
+                  removeLocalFile(p.localUri);
+                  setAdded((a) => a.filter((x) => x.id !== p.id));
+                }}
+              />
+            ))}
+          </View>
+        ) : null}
+        {room > 0 ? (
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <Button
+                label="Add photos"
+                variant="secondary"
+                onPress={() => void addPhotos('library')}
+                loading={picking}
+              />
+            </View>
+            <View style={styles.grow}>
+              <Button
+                label="Take a photo"
+                variant="secondary"
+                onPress={() => void addPhotos('camera')}
+                disabled={picking}
+              />
+            </View>
+          </View>
+        ) : (
+          <Text variant="caption" color={theme.color.textSecondary}>
+            {MAX_PHOTOS_PER_MOMENT} photos is the most a Moment can hold.
+          </Text>
+        )}
+        {photoNote ? (
+          <Text variant="bodySm" color={theme.color.textSecondary} accessibilityRole="alert">
+            {photoNote}
+          </Text>
+        ) : null}
+      </View>
 
       <View style={styles.block}>
         <Text variant="label">Place</Text>
@@ -218,5 +331,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   block: { gap: theme.space.sm },
   linked: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   match: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
 });

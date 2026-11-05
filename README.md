@@ -56,6 +56,8 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every push.
 
 Real users need the hosted project ([ADR 0003](docs/adr/0003-backend-supabase-modular-monolith.md)).
 
+**Photo cleanup, locally.** `media-cleanup` needs a shared secret: put `MEDIA_CLEANUP_SECRET=<random>` in `supabase/functions/.env` (git-ignored). Then store the same value and `http://supabase_kong_wandering:8000/functions/v1` in Vault as `wandering_media_cleanup_secret` and `wandering_functions_url`. For a hosted project, use `scripts/configure-media-cleanup.mjs`.
+
 **Maps** use OpenFreeMap tiles by default and need no key. To use MapTiler instead, set `EXPO_PUBLIC_MAP_PROVIDER=maptiler` and `EXPO_PUBLIC_MAPTILER_KEY` in `apps/mobile/.env.local`.
 
 | Path | Contents |

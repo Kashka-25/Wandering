@@ -110,6 +110,30 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       CREATE INDEX moments_owner_time ON moments (owner_id, occurred_at DESC) WHERE deleted_at IS NULL;
     `,
   },
+  {
+    // Phase 2d: photos on Moments. upload_state tracks the file; the row syncs once it is uploaded.
+    version: 3,
+    sql: `
+      CREATE TABLE moment_photos (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        moment_id         TEXT NOT NULL,
+        object_path       TEXT NOT NULL,
+        width             INTEGER NOT NULL,
+        height            INTEGER NOT NULL,
+        bytes             INTEGER NOT NULL,
+        position          INTEGER NOT NULL DEFAULT 0,
+        local_uri         TEXT,
+        upload_state      TEXT NOT NULL DEFAULT 'local' CHECK (upload_state IN ('local','uploaded')),
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX moment_photos_moment ON moment_photos (moment_id, position) WHERE deleted_at IS NULL;
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

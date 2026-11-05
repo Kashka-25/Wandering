@@ -8,3 +8,4 @@ export * from './rpcTransport';
 export * from './moments';
 export * from './visits';
 export * from './tables';
+export * from './photos';

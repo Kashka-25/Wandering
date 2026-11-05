@@ -57,6 +57,14 @@
           "isIosBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Wandering opens your photos only when you choose some for a Moment. Hidden details such as location are removed before anything is saved.",
+          "cameraPermission": "Wandering uses the camera only when you take a photo for a Moment.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

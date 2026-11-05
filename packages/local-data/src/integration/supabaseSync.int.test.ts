@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DestinationsRepository } from '../destinations';
 import { MomentsRepository } from '../moments';
+import { PHOTO_BUCKET, PhotosRepository, type PhotoFiles } from '../photos';
 import { SYNC_TABLES } from '../tables';
 import { VisitsRepository } from '../visits';
 import { LocalDatabase } from '../driver';
@@ -60,8 +61,32 @@ async function device(client: SupabaseClient, userId: string) {
     repo: new DestinationsRepository(deps),
     moments: new MomentsRepository(deps),
     visits: new VisitsRepository(deps),
+    photos: new PhotosRepository(deps),
+    files: storageFiles(client),
     engine: new SyncEngine({ db, transport, ownerId: userId, tables: SYNC_TABLES }),
     db,
+  };
+}
+
+// A 1x1 JPEG with no metadata, standing in for a photo the app has re-encoded.
+const TINY_JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+  'base64',
+);
+
+/** PhotoFiles over real Supabase Storage. In tests every "local file" holds TINY_JPEG. */
+function storageFiles(client: SupabaseClient): PhotoFiles {
+  return {
+    async upload(path) {
+      const { error } = await client.storage
+        .from(PHOTO_BUCKET)
+        .upload(path, TINY_JPEG, { contentType: 'image/jpeg' });
+      if (error && !/exists|Duplicate/i.test(error.message)) throw new Error(error.message);
+    },
+    async remove(path) {
+      const { error } = await client.storage.from(PHOTO_BUCKET).remove([path]);
+      if (error) throw new Error(error.message);
+    },
   };
 }
 
@@ -150,6 +175,36 @@ describe('sync against the local Supabase stack', () => {
     await laptop.engine.sync();
     await phone.engine.sync();
     expect(await phone.moments.get(m.id)).toBeNull();
+  });
+
+  it('uploads a photo, syncs it to another device, and keeps it from other accounts', async () => {
+    const phone = await device(a.client, a.userId);
+    const laptop = await device(a.client, a.userId);
+    const m = await phone.moments.create({ title: 'Harbour' });
+    const photo = await phone.photos.add({
+      id: randomUUID(),
+      momentId: m.id,
+      localUri: 'file:///test/harbour.jpg',
+      width: 1,
+      height: 1,
+      bytes: TINY_JPEG.length,
+    });
+    await phone.engine.sync(); // the Moment
+    await phone.photos.uploadPending(phone.files);
+    expect(await phone.engine.sync()).toMatchObject({ pushed: 1, rejected: 0 });
+
+    await laptop.engine.sync();
+    const [seen] = await laptop.photos.listFor(m.id);
+    expect(seen).toMatchObject({ id: photo.id, uploaded: true, localUri: null });
+    const { data: signed } = await a.client.storage
+      .from(PHOTO_BUCKET)
+      .createSignedUrl(photo.objectPath, 60);
+    expect((await fetch(signed!.signedUrl)).status).toBe(200);
+
+    const { data: theirs } = await b.client.storage
+      .from(PHOTO_BUCKET)
+      .createSignedUrl(photo.objectPath, 60);
+    expect(theirs).toBeNull();
   });
 
   it('never lets another account read or overwrite those places', async () => {

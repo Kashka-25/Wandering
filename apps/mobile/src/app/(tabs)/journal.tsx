@@ -42,9 +42,18 @@ function Segmented({ value, onChange }: { value: View_; onChange: (v: View_) => 
   );
 }
 
-function EntryRow({ entry, onPress }: { entry: JournalEntry; onPress: () => void }) {
+function EntryRow({
+  entry,
+  photos,
+  onPress,
+}: {
+  entry: JournalEntry;
+  photos: number;
+  onPress: () => void;
+}) {
   if (entry.kind === 'moment') {
     const m = entry.moment;
+    const photoText = photos ? `${photos} ${photos === 1 ? 'photo' : 'photos'}` : null;
     const heading = m.title ?? m.body?.split('\n')[0]?.slice(0, 80) ?? 'Moment';
     return (
       <Pressable
@@ -63,9 +72,9 @@ function EntryRow({ entry, onPress }: { entry: JournalEntry; onPress: () => void
               {m.body}
             </Text>
           ) : null}
-          {m.placeName || m.tags.length ? (
+          {m.placeName || m.tags.length || photoText ? (
             <Text variant="caption" color={theme.color.textSecondary}>
-              {[m.placeName, ...m.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')}
+              {[photoText, m.placeName, ...m.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
         </View>
@@ -100,13 +109,14 @@ export default function JournalScreen() {
 
   const data = useLocalQuery(
     async (d) => {
-      const [moments, allMoments, visits, places] = await Promise.all([
+      const [moments, allMoments, visits, places, photoCounts] = await Promise.all([
         d.moments.list({ text, tag: tag ?? undefined }),
         d.moments.list(),
         d.visits.list(),
         d.destinations.list(),
+        d.photos.counts(),
       ]);
-      return { moments, allMoments, visits, places };
+      return { moments, allMoments, visits, places, photoCounts };
     },
     [text, tag],
   );
@@ -259,7 +269,12 @@ export default function JournalScreen() {
                     {dayLabel(d.entries[0]?.at ?? d.day)}
                   </Text>
                   {d.entries.map((e) => (
-                    <EntryRow key={`${e.kind}-${e.id}`} entry={e} onPress={() => open(e)} />
+                    <EntryRow
+                      key={`${e.kind}-${e.id}`}
+                      entry={e}
+                      photos={e.kind === 'moment' ? (ready?.photoCounts.get(e.id) ?? 0) : 0}
+                      onPress={() => open(e)}
+                    />
                   ))}
                 </View>
               </Card>

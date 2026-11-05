@@ -97,6 +97,8 @@ job_status           : requested | processing | ready | failed | expired | cance
 
 ## 5. Media Management
 
+**Built in 2d:** `moment_photos` (`id`, `owner_id`, `moment_id`, `object_path` = `{owner_id}/{id}.jpg`, `width`, `height`, `bytes`, `position`, timestamps, `deleted_at`, `file_removed_at`). It is owner-only and synced, and is refused until its file is uploaded. The `private-media` bucket is private, JPEG-only, 10 MB, with owner-folder RLS. `private.media_cleanup_folders` queues purged accounts' folders. The generic `media_assets` design below arrives with avatars, covers and Stories.
+
 | Table | Columns | Notes |
 |---|---|---|
 | `media_assets` | `id`, `owner_id`, `kind media_kind`, `bucket`, `object_path` (`{owner_id}/{id}.{ext}`), `mime`, `bytes`, `width`, `height`, `duration_ms`, `sha256`, `status media_status`, `exif_stripped bool`, timestamps | Owner reads own. Other users never read this table directly. Viewers get signed URLs through `story_feed()`. |

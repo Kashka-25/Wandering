@@ -440,3 +440,7 @@ sender_name = "Wandering"
 # Place search proxy (Phase 2b). Only signed-in users: the platform checks the session token.
 [functions.geocode]
 verify_jwt = true
+
+# Removes deleted photos' files (Phase 2d). Called by pg_cron with a shared secret, not a user session.
+[functions.media-cleanup]
+verify_jwt = false

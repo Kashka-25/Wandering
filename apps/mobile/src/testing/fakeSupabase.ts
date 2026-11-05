@@ -79,6 +79,28 @@ export function createFakeSupabase(initial: FakeSession | null) {
     setGeocode: (fn: typeof geocode) => {
       geocode = fn;
     },
+    /** Private photo storage: the paths of files "uploaded". */
+    stored: new Set<string>(),
+    storage: {
+      from: (bucket: string) => ({
+        upload: async (path: string, _body: unknown, opts?: { contentType?: string }) => {
+          calls.push({
+            method: `storage:upload:${bucket}`,
+            args: { path, contentType: opts?.contentType },
+          });
+          client.stored.add(path);
+          return { data: { path }, error: null };
+        },
+        remove: async (paths: string[]) => {
+          for (const p of paths) client.stored.delete(p);
+          return { data: [], error: null };
+        },
+        createSignedUrl: async (path: string) =>
+          client.stored.has(path)
+            ? { data: { signedUrl: `https://storage.test/${path}?token=t` }, error: null }
+            : { data: null, error: new Error('Object not found') },
+      }),
+    },
     functions: {
       invoke: async (name: string, opts: { body: Record<string, unknown> }) => {
         calls.push({ method: `functions:${name}`, args: opts.body });

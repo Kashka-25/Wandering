@@ -12,7 +12,8 @@ Status: **Stage 1 mostly done, 2026-11-05.** Each step that costs money or creat
 | Auth settings | Pushed from `supabase/config.toml` with `supabase config push`: 10-character passwords, the `wandering://` redirect, 6-digit codes and the branded code email |
 | Privacy tests | **All 122 pgTAP tests pass against staging.** `supabase db lint` reports no errors. |
 | App | `npm run env:staging` points the app at staging. `npm run env:local` switches back. |
-| Functions | `geocode` (place search proxy), deployed with `supabase functions deploy geocode` |
+| Functions | `geocode` (place search proxy) and `media-cleanup` (removes deleted photos' files), deployed with `supabase functions deploy <name>` |
+| Photo cleanup | **Needs one-time setup by the owner:** `node scripts/configure-media-cleanup.mjs pbivqtcwutiuogpyimnj`. It stores a shared secret for the function and in Vault. Until then deleted photos' files stay in storage. |
 | Database password | Kept only in `supabase/.env.staging.local` (git-ignored) and the Supabase dashboard |
 
 **Still open before anyone else signs up:**

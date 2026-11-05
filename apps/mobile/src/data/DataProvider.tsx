@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DestinationsRepository,
   MomentsRepository,
+  PhotosRepository,
   SYNC_TABLES,
   SyncEngine,
   VisitsRepository,
@@ -21,6 +22,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AppState } from 'react-native';
+import { removeLocalFile, storageFiles } from '@/features/photos/storageFiles';
 import { LocalStorageUnavailableError, openLocalDatabase, randomBytes } from './openLocalDatabase';
 
 export type DataState =
@@ -34,6 +36,7 @@ export type DataState =
       destinations: DestinationsRepository;
       moments: MomentsRepository;
       visits: VisitsRepository;
+      photos: PhotosRepository;
       sync: SyncEngine;
     };
 
@@ -110,6 +113,7 @@ export function DataProvider({
           destinations: new DestinationsRepository(deps),
           moments: new MomentsRepository(deps),
           visits: new VisitsRepository(deps),
+          photos: new PhotosRepository(deps),
           sync: new SyncEngine({
             db,
             ownerId: userId,
@@ -138,16 +142,20 @@ export function DataProvider({
   }, [ready]);
 
   const runSync = useCallback(async () => {
-    if (!ready) return;
+    if (!ready || !client) return;
     try {
+      // Photo files go up first; their records are queued only once the file is safely stored.
+      await ready.photos.uploadPending(storageFiles(client));
       await ready.sync.sync();
+      // Photos deleted and confirmed by the server: their files no longer need to be on this phone.
+      for (const f of await ready.photos.forgettableFiles()) removeLocalFile(f.localUri);
     } catch {
       // Offline or the server is unreachable. Nothing is lost, and the status shows the pending count.
     } finally {
       await refreshStatus();
       setDataVersion((v) => v + 1); // a pull may have brought changes from another device
     }
-  }, [ready, refreshStatus]);
+  }, [ready, client, refreshStatus]);
 
   const requestSync = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);

@@ -245,6 +245,12 @@ export class MomentsRepository {
     const ts = this.now().toISOString();
     await this.deps.db.transaction(async (tx) => {
       const row = await this.readRow(tx, id);
+      // Its photos go too. The server does the same for photos it knows; ones it never heard of are
+      // tidied by PhotosRepository.uploadPending.
+      await tx.run(
+        "UPDATE moment_photos SET deleted_at = ?, local_updated_at = ?, sync_state = 'pending' WHERE moment_id = ? AND deleted_at IS NULL",
+        [ts, ts, id],
+      );
       if (row.server_updated_at === null) {
         await discardPending(tx, MOMENTS_TABLE, id);
         await tx.run('DELETE FROM moments WHERE id = ?', [id]);

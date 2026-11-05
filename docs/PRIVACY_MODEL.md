@@ -76,6 +76,13 @@ Every check is evaluated **at read time**, so revocation is immediate. This cove
 
 Stopping or failing one has no effect on the other.
 
+## 4c. Photos
+
+- Re-encoded on the phone (largest side 2048 px), which drops EXIF including GPS. The bytes are then checked for EXIF, XMP and IPTC blocks, and a photo that still has any is refused.
+- Stored in the owner's folder of a private bucket. No one else can read, list or add to it. Other devices of the owner use signed links valid for 10 minutes.
+- Deleting a photo, its Moment, or the account removes the files (within about 15 minutes, by `media-cleanup`).
+- The app asks for camera access only when "Take a photo" is tapped. It requests no microphone or broad storage permission on Android.
+
 ## 4b. Place search
 
 Place search goes through Wandering's `geocode` Edge Function, never straight from the phone to a provider (ADR 0004):

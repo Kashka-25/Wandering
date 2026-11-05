@@ -60,7 +60,7 @@ Delivered as six reviewable slices:
 | **2a Places on the Atlas** ✅ | Long-press or "Add a place" (crosshair, for people who can't long-press), markers with status colour + shape + name, clustering, destination card (details, tags, approximate dates), lifecycle buttons limited to allowed steps, server-recorded status history, removal, legend counts. The Compass "Save a place" action works. |
 | **2b Search** ✅ | Atlas search box through the `geocode` proxy (Photon), results fly the map there and can be added with their name and OpenStreetMap reference, name suggestions for long-pressed or crosshair points, legend entries that show or hide each status. Tag filters move to 2c with the Journal filters. |
 | **2c Check-ins, visits and Moments** ✅ | Check in here (one-time foreground location, nearest of your places within 300 m or a new place), `destination_visits`, text Moments (title, entry, date and time, tags, linked place, optional position), Journal with a day-grouped timeline of Moments and visits, a map of Moments, word search and tag filters. Place cards show visits and linked Moments. |
-| 2d Media | Photo picker, EXIF/location stripping, private bucket, upload queue, covers, avatar |
+| **2d Photos** ✅ | Up to 10 photos per Moment from the gallery or camera. Each is shrunk to 2048 px, re-encoded, and byte-checked for EXIF/XMP/IPTC before it is kept, so location is never uploaded. Files stay in the app's private folder, upload to the owner-only `private-media` bucket before their record syncs, and download once on other devices through 10-minute signed links. Deleted photos, deleted Moments and purged accounts have their files removed by the `media-cleanup` Edge Function. **Avatar and place covers move to 2e.** |
 | 2e Expeditions | Create from wishlist, itinerary order, checklist, budget, informational companions |
 | 2f Routes | Waypoint editor, geodesic distance, travel modes, route drawing |
 
@@ -68,6 +68,13 @@ Delivered as six reviewable slices:
 - History is recorded by a server trigger when a change syncs, so several offline changes made before one sync appear as a single step. Visits arrive in 2c.
 - The web preview stores no personal data, so places are added and seen only in the phone app. The browser shows why, and the flows are covered by Jest tests against a real SQLite database.
 - **Markers have not yet been seen on a phone.**
+
+**2d notes:**
+- `moment_photos` replaces the `media_assets` + `moment_media` pair from the schema plan for now: one table, owner-only, synced. A photo row is refused until its file is in storage, and refused on a deleted Moment.
+- Files can be deleted only through the Storage API, so pg_cron calls `media-cleanup` every 15 minutes with a shared secret. Each hosted project needs this set up once (`node scripts/configure-media-cleanup.mjs <ref>`); without it the job does nothing.
+- Checked on the local server end to end: owner-only upload, JPEG-only, a working signed link, removal of a deleted Moment's file, and refusal of a wrong secret.
+- The data export lists photos; the files themselves join the ZIP export later.
+- **To check on a phone:** photo rotation on Android, which depends on the image loader honouring the camera's orientation.
 
 **2c notes:**
 - Moments and visits sync like places: offline first, version-checked, with tombstones. An end-to-end test syncs a place, a visit and a Moment, all created offline, between two devices. pgTAP suite 007 covers privacy (no visibility column; can't point at someone else's place).
