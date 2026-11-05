@@ -16,7 +16,7 @@ Status: **Stage 1 mostly done, 2026-11-05.** Each step that costs money or creat
 
 **Still open before anyone else signs up:**
 
-1. **Email sender: Resend (chosen 2026-11-05).** Supabase's built-in email only delivers to the organisation's own team addresses, so sign-in codes to anyone else need Resend. The config is ready: `[remotes.staging.auth.email.smtp]` in `supabase/config.toml` applies only to staging. The local stack keeps Mailpit. Steps:
+1. **Email sender: Resend (chosen 2026-11-05). On hold until the product name is final (owner, 2026-11-05).** Until then, staging accepts password sign-up from anyone, but emailed codes reach only members of the Wandering Supabase organisation. Testers must not be added to the organisation, because that would give them dashboard access to everyone's data. Supabase's built-in email only delivers to the organisation's own team addresses, so sign-in codes to anyone else need Resend. The config is ready: `[remotes.staging.auth.email.smtp]` in `supabase/config.toml` applies only to staging. The local stack keeps Mailpit. Steps:
    - **Owner:** create a Resend account (Free: 3,000 emails a month, at most 100 a day; Pro $20/month removes the daily cap).
    - **Owner:** add and verify a sending domain in Resend. Resend's Supabase guide requires a verified domain. Verifying means adding the DNS records Resend shows at the domain's registrar. A subdomain such as `mail.yourdomain.com` keeps it separate from any other email.
    - **Owner:** create a Resend API key with "Sending access" only. Put it, and the sender address (e.g. `codes@mail.yourdomain.com`), in `supabase/.env.staging.local` as `RESEND_API_KEY=` and `WANDERING_SENDER_EMAIL=`. The file is git-ignored. Never paste the key in chat or commit it.
