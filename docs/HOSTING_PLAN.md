@@ -16,7 +16,11 @@ Status: **Stage 1 mostly done, 2026-11-05.** Each step that costs money or creat
 
 **Still open before anyone else signs up:**
 
-1. **Email sender (owner).** Sign-in codes need a proper sender (see Stage 1, step 4).
+1. **Email sender: Resend (chosen 2026-11-05).** Supabase's built-in email only delivers to the organisation's own team addresses, so sign-in codes to anyone else need Resend. The config is ready: `[remotes.staging.auth.email.smtp]` in `supabase/config.toml` applies only to staging. The local stack keeps Mailpit. Steps:
+   - **Owner:** create a Resend account (Free: 3,000 emails a month, at most 100 a day; Pro $20/month removes the daily cap).
+   - **Owner:** add and verify a sending domain in Resend. Resend's Supabase guide requires a verified domain. Verifying means adding the DNS records Resend shows at the domain's registrar. A subdomain such as `mail.yourdomain.com` keeps it separate from any other email.
+   - **Owner:** create a Resend API key with "Sending access" only. Put it, and the sender address (e.g. `codes@mail.yourdomain.com`), in `supabase/.env.staging.local` as `RESEND_API_KEY=` and `WANDERING_SENDER_EMAIL=`. The file is git-ignored. Never paste the key in chat or commit it.
+   - **Claude:** `supabase config push` (the key is sent to Supabase, stored hashed), then send a test code to the owner's address and check the rate limit (`auth.rate_limit.email_sent`).
 2. **Email confirmation is off.** Pushing the local config turned it off on staging, to match the app's current sign-up flow, which expects to be signed in straight away. Before the public launch, confirmation must be on, and the app needs a "check your email for a code" step after sign-up. Otherwise someone could sign up with another person's address.
 3. Regions can't be changed in place. Moving means a new project and a backup and restore (Supabase "Migrating within Supabase").
 
