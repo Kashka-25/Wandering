@@ -1,6 +1,25 @@
 # Wandering — Hosting plan
 
-Status: **proposed, 2026-11-05.** It needs the owner's go-ahead at each step that costs money or creates an account.
+Status: **Stage 1 mostly done, 2026-11-05.** Each step that costs money or creates an account still needs the owner's go-ahead.
+
+## Current state
+
+| | |
+|---|---|
+| Organisation | **Wandering** (`iccjjlytpkyjnrtwheof`), **Pro** (upgraded by the owner on 2026-11-05) |
+| Staging project | **wandering-staging**, ref `pbivqtcwutiuogpyimnj`, **Sydney (`ap-southeast-2`)**, `https://pbivqtcwutiuogpyimnj.supabase.co` |
+| Database | All 5 migrations applied with `supabase db push`, including pg_cron and the hourly deletion purge |
+| Auth settings | Pushed from `supabase/config.toml` with `supabase config push`: 10-character passwords, the `wandering://` redirect, 6-digit codes and the branded code email |
+| Privacy tests | **All 122 pgTAP tests pass against staging.** `supabase db lint` reports no errors. |
+| App | `npm run env:staging` points the app at staging. `npm run env:local` switches back. |
+| Database password | Kept only in `supabase/.env.staging.local` (git-ignored) and the Supabase dashboard |
+
+**Still open before anyone else signs up:**
+
+1. **Email sender (owner).** Sign-in codes need a proper sender (see Stage 1, step 4).
+2. **Email confirmation is off.** Pushing the local config turned it off on staging, to match the app's current sign-up flow, which expects to be signed in straight away. Before the public launch, confirmation must be on, and the app needs a "check your email for a code" step after sign-up. Otherwise someone could sign up with another person's address.
+3. Regions can't be changed in place. Moving means a new project and a backup and restore (Supabase "Migrating within Supabase").
+
 
 ## Why
 
@@ -35,6 +54,8 @@ Upgrading CommYOUnity to Pro would also change how YOU is billed.
 | Pauses when idle | **after 1 week of inactivity** | never |
 | Backups | **none** | daily, kept 7 days. Point-in-time recovery costs $100/month extra. |
 | Spend cap | — | on by default, so the bill cannot run away |
+
+On Pro, the plan's $10 monthly compute credit covers one Micro project, so staging adds nothing beyond the $25 base. A second project (production) adds about $10 a month.
 
 Free is fine for the developer and a few testers. It is **not** fine for real users, because it pauses, has no backups and allows only 5 GB of data out. Photos and Stories (Phases 2 and 4) will use up that 5 GB quickly.
 

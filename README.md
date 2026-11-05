@@ -39,6 +39,7 @@ npm run db:start   # local Supabase stack in Docker; applies supabase/migrations
 npm run db:test    # pgTAP privacy and access-control tests
 npm run test:integration  # end-to-end sync against the running local stack
 npm run env:local  # writes apps/mobile/.env.local so the app (and your phone, on the same Wi-Fi) reaches the local stack
+npm run env:staging  # points the app at the hosted staging project instead (works from anywhere)
 npm run web --workspace @wandering/mobile      # app preview in a browser
 npm run android --workspace @wandering/mobile  # Android (needs a development build; see below)
 ```
