@@ -1,0 +1,21 @@
+// Gradle init script for building the Android dev build on Cassidy's Windows PC.
+// Not used by CI or EAS. Pass it with --init-script; see "Android build on Windows" in CLAUDE.md.
+//
+// - CMake 3.31.6 bundles ninja 1.12, which understands Windows long paths (needs LongPathsEnabled=1).
+//   The default 3.22.1 bundles ninja 1.10, which fails on React Native's ~315-character object paths.
+// - Caps C++ compiles at 4 per library so the PC (14 GB RAM) doesn't run out of commit space.
+// - Puts each library's C++ build folder under C:/wb to keep paths shorter still.
+allprojects { p ->
+  ['com.android.library', 'com.android.application'].each { id ->
+    p.plugins.withId(id) {
+      def cmake = p.android.externalNativeBuild.cmake
+      cmake.version = '3.31.6'
+      cmake.buildStagingDirectory = new File('C:/wb/' + p.name.take(12))
+      p.android.defaultConfig.externalNativeBuild.cmake.arguments(
+        '-DCMAKE_JOB_POOLS=compile=4;link=1',
+        '-DCMAKE_JOB_POOL_COMPILE=compile',
+        '-DCMAKE_JOB_POOL_LINK=link'
+      )
+    }
+  }
+}

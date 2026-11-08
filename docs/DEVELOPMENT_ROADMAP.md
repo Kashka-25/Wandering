@@ -64,6 +64,13 @@ Delivered as six reviewable slices:
 | **2e Expeditions and profile photo** ✅ | Plan tab. Create an expedition, optionally gathering wishlist and saved places in the order ticked; they become Planned. Itinerary reordering, checklist, informational companions (names only), dates, region, budget with currency, intention, preparation notes, and status (planning, completed, set aside). One synced record per expedition (ADR 0013). Profile photo: square crop, processed like every photo, in a private `avatars` bucket readable only by people who can see the profile (blocks and pending deletion hide it), shown in the header. **Place covers and per-place activities move to later.** |
 | 2f Routes | Waypoint editor, geodesic distance, travel modes, route drawing |
 
+**First phone run (8 Nov 2026):**
+- The Android dev build ran on Cassidy's Galaxy S23 (SM-S911B) over USB against `wandering-staging`. Cassidy signed up and tried the app and reported it "works a treat". This meets the 1c "done when" (app runs on the Samsung phone).
+- The sign-in screen rendered as designed (Fraunces and Inter, parchment card, brass button) with no errors in the device log.
+- Not yet checked one by one on the phone: photo rotation (2d), marker clustering at low zoom, and offline-then-reconnect sync. These go in a phone test checklist with the refinements.
+- Seen: the strip behind Android's navigation buttons is grey, not parchment.
+- Building on Windows needed long paths, CMake 3.31.6 and a one-chip, low-memory build (see CLAUDE.md, `scripts/android-windows-build.gradle`).
+
 **2a notes:**
 - History is recorded by a server trigger when a change syncs, so several offline changes made before one sync appear as a single step. Visits arrive in 2c.
 - The web preview stores no personal data, so places are added and seen only in the phone app. The browser shows why, and the flows are covered by Jest tests against a real SQLite database.
