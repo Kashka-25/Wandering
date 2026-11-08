@@ -1,0 +1,13 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["expo", "start", "--web", "--port", "8081", "--clear"],
+      "cwd": "apps/mobile",
+      "env": { "BROWSER": "none", "CI": "1" },
+      "port": 8081
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <body
+    style="
+      margin: 0;
+      padding: 32px 16px;
+      background: #fbf7ee;
+      font-family: Inter, Arial, sans-serif;
+      color: #1e1f1c;
+    "
+  >
+    <div
+      style="
+        max-width: 440px;
+        margin: 0 auto;
+        background: #f4ecdb;
+        border: 1px solid rgba(91, 67, 50, 0.2);
+        border-radius: 12px;
+        padding: 28px;
+      "
+    >
+      <p style="margin: 0 0 4px; font-size: 12px; letter-spacing: 1.5px; color: #5f6b3a">
+        WANDERING
+      </p>
+      <h1 style="margin: 0 0 16px; font-family: Georgia, serif; font-size: 24px; color: #1f3a2c">
+        Your sign-in code
+      </h1>
+      <p style="margin: 0 0 20px; font-size: 15px; line-height: 1.5">
+        Enter this code in the Wandering app to sign in. It expires in one hour.
+      </p>
+      <p
+        style="
+          margin: 0 0 24px;
+          font-size: 32px;
+          letter-spacing: 8px;
+          font-weight: 600;
+          color: #1f3a2c;
+        "
+      >
+        {{ .Token }}
+      </p>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #4a4b45">
+        If you didn’t ask for this, you can ignore this email. Nobody can sign in without the code.
+      </p>
+    </div>
+  </body>
+</html>

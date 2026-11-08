@@ -1,0 +1,141 @@
+# Wandering — Development Roadmap
+
+Work proceeds in reviewable phases. Each phase ships **working vertical slices** with tests, never disconnected screens. Every phase ends with a report covering:
+
+- what is complete
+- what is incomplete
+- test results
+- decisions made
+- risks
+- the recommended next step
+
+## Phase 0 — Discovery and architecture ✅ (this branch)
+
+- [x] Inspect the environment and tooling ([ARCHITECTURE §1](ARCHITECTURE.md))
+- [x] Confirm the standalone repository (`Kashka-25/Wandering`). No existing project was found.
+- [x] Recommend the stack (ADRs 0002–0005, 0008, 0009)
+- [x] Document the architecture and domain boundaries
+- [x] Define the database schema and the privacy model
+- [x] Define navigation and the design system
+- [x] Write this plan
+- [ ] **Owner decisions:** Q1–Q5 in [PRODUCT_SPEC §6](PRODUCT_SPEC.md). Q1 is decided (local Docker).
+
+## Phase 1 progress
+
+- [x] **1a:** npm workspaces, strict TS, ESLint, Prettier, Vitest, CI. `@wandering/domain`, `@wandering/design-tokens` (with contrast tests) and `@wandering/geo`.
+- [x] **1b:** Supabase config, migrations (foundation, identity, social-graph primitives), pgTAP privacy suites 001–002. Run in CI. Local runs need Docker.
+- [x] **1c:** Expo SDK 58 app (`apps/mobile`): Expo Router tabs (Atlas, Social, Plan, Journal) and the Compass capture sheet with a separate Private / Share-with-friends split. Fraunces + Inter fonts, theme from the design tokens, base components (Text, Button, Card, StatusBadge/Marker, MapLegend, ActivityPill, EmptyState, ErrorState, OfflineBanner, Skeleton), route error boundary, not-found screen. 14 Jest tests. Checked in a browser preview at phone size. **Not yet run on a phone.**
+- [x] **1e:** `@wandering/local-data`, an encrypted-SQLite data layer. It has a migrator, a serialised transaction queue, UUIDv7 ids, a destinations repository (lifecycle-checked), a coalescing outbox and a sync engine (push with version checks, conflict log, keyset pull with overlap, tombstones). Server side: the `destinations` table with RLS, a lifecycle trigger and `sync_push/pull_destinations` RPCs. pgTAP suite 003 and a SQL↔domain mirror test. App: SQLCipher driver (fails closed), per-user key in SecureStore, `SyncBadge`. **Not yet wired into screens**: the database opens per signed-in user, which needs 1d. **Not yet run on a phone.** ADR 0012.
+- [x] **1d:** Accounts. Sign-up (name, optional handle, privacy-first wording), sign-in with password or emailed 6-digit code (does not reveal whether an email has an account), sessions in SecureStore (chunked, AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY), protected routes (`Stack.Protected`), profile view/edit with handle validation and a "taken" message, sign out, and "sign out and remove my data from this phone" with an unsynced-changes warning. Signing in now opens the user's encrypted database and syncs on open, foreground, reconnect and after changes. `npm run env:local` writes the app's connection to the local stack. Checked in the browser preview against local Supabase: sign-up → profile save → sign-out → protected-route redirect → email-code sign-in. End-to-end sync tests against the real stack run in CI. **Avatar upload deferred** (needs image picker + EXIF stripping + storage policies). **Not yet run on a phone.**
+- [x] **1f:** Maps and privacy.
+  - **Maps:** full-screen MapLibre maps on Atlas and Social, with two styles generated from the design tokens. The styles are validated against the MapLibre style spec, and label contrast is tested.
+  - **Tiles:** OpenFreeMap by default (no key), MapTiler by configuration (ADR 0004).
+  - **Map behaviour:** attribution is always visible. If tiles can't load there is a clear error with a retry, and an offline note appears when offline. MapLibre's on-device tile cache keeps areas already viewed. The web preview uses maplibre-gl with the same style.
+  - **Privacy & data screen:** settings are read from and saved to `user_settings`. They are cached in the encrypted database for offline viewing, but editable only online, so the server stays authoritative. Location features are shown but fixed off until their feature and disclosure ship.
+  - **JSON export v1:** goes through the share sheet (download on web). It syncs this phone first and says if anything was left out.
+  - **Account deletion:** 7-day grace period, cancel, immediate profile hiding and an hourly purge (pgTAP suite 004).
+  - **Android:** unneeded storage permissions are blocked.
+  - Checked in the browser preview against local Supabase.
+  - **Not yet run on a phone. Explicit offline map regions are deferred** (ADR 0004: users choose regions; Phase 2).
+
+## Phase 1 — Application foundation
+
+Delivered as six reviewable slices:
+
+| Slice | Contents | Done when |
+|---|---|---|
+| **1a Repo skeleton** | npm workspaces, TS strict, ESLint/Prettier, Vitest, CI workflow (typecheck, lint, test). `packages/domain` with status machine and freshness rules, plus tests. | CI green on PR |
+| **1b Backend foundation** | Supabase project config, migrations for Identity (`profiles`, `user_settings`, `audit_events`) and Social-graph primitives (`blocks`, `private.is_blocked`, `private.are_friends`). pgTAP harness with the first cross-user tests. | `supabase test db` green locally and in CI |
+| **1c App shell** | Expo app (dev build), Expo Router tabs (Atlas / Social / Plan / Journal + Compass sheet), design tokens, fonts, base components, empty, error and offline states | App runs on the Samsung phone via a dev build |
+| **1d Auth and profile** | Sign up, sign in, magic link, sign out, profile edit, avatar upload (private bucket), SecureStore sessions | Two real accounts can be created on device |
+| **1e Local persistence** | SQLCipher DB, Drizzle schema + migrations, outbox + sync engine skeleton (`user_settings` + `destinations` as the first synced table), sync status UI | Offline edit → reconnect → server row matches. Tests cover replay and conflict. |
+| **1f Map + privacy settings** | MapLibre with `atlas` and `social` styles from tokens, provider config via env, attribution. Privacy settings hub, wired to `user_settings`. JSON data export v1 and account-deletion request. | Maps render offline-tolerant. Settings persist and sync. Export downloads. |
+
+## Phase 2 — My Wandering
+
+### Phase 2 slices
+
+| Slice | Contents |
+|---|---|
+| **2a Places on the Atlas** ✅ | Long-press or "Add a place" (crosshair, for people who can't long-press), markers with status colour + shape + name, clustering, destination card (details, tags, approximate dates), lifecycle buttons limited to allowed steps, server-recorded status history, removal, legend counts. The Compass "Save a place" action works. |
+| **2b Search** ✅ | Atlas search box through the `geocode` proxy (Photon), results fly the map there and can be added with their name and OpenStreetMap reference, name suggestions for long-pressed or crosshair points, legend entries that show or hide each status. Tag filters move to 2c with the Journal filters. |
+| **2c Check-ins, visits and Moments** ✅ | Check in here (one-time foreground location, nearest of your places within 300 m or a new place), `destination_visits`, text Moments (title, entry, date and time, tags, linked place, optional position), Journal with a day-grouped timeline of Moments and visits, a map of Moments, word search and tag filters. Place cards show visits and linked Moments. |
+| **2d Photos** ✅ | Up to 10 photos per Moment from the gallery or camera. Each is shrunk to 2048 px, re-encoded, and byte-checked for EXIF/XMP/IPTC before it is kept, so location is never uploaded. Files stay in the app's private folder, upload to the owner-only `private-media` bucket before their record syncs, and download once on other devices through 10-minute signed links. Deleted photos, deleted Moments and purged accounts have their files removed by the `media-cleanup` Edge Function. **Avatar and place covers move to 2e.** |
+| **2e Expeditions and profile photo** ✅ | Plan tab. Create an expedition, optionally gathering wishlist and saved places in the order ticked; they become Planned. Itinerary reordering, checklist, informational companions (names only), dates, region, budget with currency, intention, preparation notes, and status (planning, completed, set aside). One synced record per expedition (ADR 0013). Profile photo: square crop, processed like every photo, in a private `avatars` bucket readable only by people who can see the profile (blocks and pending deletion hide it), shown in the header. **Place covers and per-place activities move to later.** |
+| 2f Routes | Waypoint editor, geodesic distance, travel modes, route drawing |
+
+**2a notes:**
+- History is recorded by a server trigger when a change syncs, so several offline changes made before one sync appear as a single step. Visits arrive in 2c.
+- The web preview stores no personal data, so places are added and seen only in the phone app. The browser shows why, and the flows are covered by Jest tests against a real SQLite database.
+- **Markers have not yet been seen on a phone.**
+
+**2e notes:**
+- Expedition lists are checked on the server (`private.valid_expedition_lists`). Companions are names only; anything resembling an account link is refused.
+- Account purge now empties the person's folder in both personal buckets (`media-cleanup`).
+- The web preview cannot process photos (no local file system), so the profile photo is set on the phone.
+- **Not yet run on a phone.**
+
+**2d notes:**
+- `moment_photos` replaces the `media_assets` + `moment_media` pair from the schema plan for now: one table, owner-only, synced. A photo row is refused until its file is in storage, and refused on a deleted Moment.
+- Files can be deleted only through the Storage API, so pg_cron calls `media-cleanup` every 15 minutes with a shared secret. Each hosted project needs this set up once (`node scripts/configure-media-cleanup.mjs <ref>`); without it the job does nothing.
+- Checked on the local server end to end: owner-only upload, JPEG-only, a working signed link, removal of a deleted Moment's file, and refusal of a wrong secret.
+- The data export lists photos; the files themselves join the ZIP export later.
+- **To check on a phone:** photo rotation on Android, which depends on the image loader honouring the camera's orientation.
+
+**2c notes:**
+- Moments and visits sync like places: offline first, version-checked, with tombstones. An end-to-end test syncs a place, a visit and a Moment, all created offline, between two devices. pgTAP suite 007 covers privacy (no visibility column; can't point at someone else's place).
+- Location is asked for only when the person taps "Use my location" or "Use where I am", in the foreground. The Android build requests no background location.
+- Checking in marks the place Visited and adds a visit. A note also becomes a private Moment linked to the place.
+- Search in the Journal matches Moments only. While a search or tag filter is on, visits are hidden because they have no text or tags.
+- **Not yet run on a phone.**
+
+**2b notes:**
+- Search needs a connection. Offline, the box says so.
+- The proxy is a Supabase Edge Function (`supabase/functions/geocode`). Its parser is tested with Vitest, and the allowance with pgTAP suite 006. It was checked locally against the real Photon service.
+- In the web preview, search and the result card work, but adding places still needs the phone (no local storage on web).
+
+
+- Destinations: search (geocoding), long-press add, cards, status lifecycle with history and visits, legend, clustering
+- Saved places, activities, tags, notes, photos (media queue)
+- Expeditions: create from wishlist, itinerary ordering, checklist, budget, companions (informational)
+- Routes: waypoint editor, ink-in animation, geodesic distance, travel modes. Routing provider behind the interface.
+- Manual check-ins, private Moments (text, photo, audio, video), Journal (timeline, map, search, filters, gallery)
+- pgTAP: full owner-only coverage for every personal table
+
+## Phase 3 — Journey tracking
+
+- `LocationTracker`: ACTIVE JOURNEY mode with foreground service, filtering, local storage, batched upload, simplification
+- Permission and disclosure flows (Play background-location requirements)
+- Journey review, edit and complete. Planned vs recorded comparison.
+- AUTOMATIC mode (ADR 0008 option A), with a pending-review queue
+- **Real-device test matrix** on the Samsung phone (battery saver on/off, doze, airplane mode mid-journey, app killed). iOS via EAS if an account is available.
+
+## Phase 4 — Social Wandering
+
+- Friend requests, groups, block and report
+- Live sharing sessions, audience, duration, precision, the `LiveShareBroadcaster` task, Realtime subscription, freshness UI, cron expiry
+- Social map, friend cards, nearby friends
+- Stories (EXIF-strip pipeline, audience, expiry, reactions, replies), music metadata
+- Notifications (in-app + push, with no coordinates)
+- pgTAP: the complete PRIVACY_MODEL §6 suite
+
+## Phase 5 — Network integration
+
+`IntegrationProvider` framework, permission and audit UI, then YOU and Kronk providers **once real contracts and credentials exist**.
+
+## Phase 6 — Expansion
+
+Music integrations, AI journey summaries (opt-in), collaborative expeditions (needs a new privacy ADR), discovery, advanced visualisation, group adventures.
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Background location killed by Samsung battery optimisation | Lost journey segments | Foreground service, user guidance for battery exemption, gap detection in the UI, option B library (ADR 0008) |
+| Google Play background-location review | Release delay | Design disclosure screens early in Phase 3. Prepare the policy and demo video. |
+| No Mac means slow iOS feedback | iOS bugs found late | EAS Build + TestFlight before the social beta |
+| Self-built sync engine | Data loss or duplication | Outbox design with idempotent upserts, extensive tests, PowerSync fallback |
+| Business logic in SQL | Harder to review | One migration per domain, pgTAP mandatory, CI gate |
+| Supabase project limit or cost | Blocks hosted testing | ADR 0003 options |
+| Map provider costs at scale | Running cost | Provider abstraction, Protomaps self-hosting path |
+| The backend runs on a laptop | Nobody outside the home Wi-Fi can use the app, and it stops when the laptop sleeps | Development only. Move to a hosted Supabase project (ADR 0003 option B) before anyone else uses the app |

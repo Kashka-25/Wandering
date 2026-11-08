@@ -1,0 +1,532 @@
+import {
+  moveItem,
+  uuidv7,
+  ValidationError,
+  type Expedition,
+  type ExpeditionInput,
+} from '@wandering/local-data';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useData } from '@/data/DataProvider';
+import { randomBytes } from '@/data/openLocalDatabase';
+import { useLocalQuery } from '@/data/useLocalQuery';
+import {
+  checklistProgress,
+  dateRange,
+  formatBudget,
+  parseAmount,
+  STATUS_LABEL,
+} from '@/features/expeditions/expeditionCopy';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { Screen } from '@/ui/Screen';
+import { Skeleton } from '@/ui/Skeleton';
+import { ErrorState } from '@/ui/StateViews';
+import { StatusMarker } from '@/ui/StatusBadge';
+import { Text } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
+import { theme } from '@/ui/theme';
+
+function confirm(title: string, message: string, action: string): Promise<boolean> {
+  if (Platform.OS === 'web')
+    return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
+  return new Promise((resolve) =>
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: action, style: 'destructive', onPress: () => resolve(true) },
+    ]),
+  );
+}
+
+interface Draft {
+  title: string;
+  regionName: string;
+  startDate: string;
+  endDate: string;
+  amount: string;
+  currency: string;
+  intention: string;
+  prepNotes: string;
+}
+
+const toDraft = (x: Expedition): Draft => ({
+  title: x.title,
+  regionName: x.regionName ?? '',
+  startDate: x.startDate ?? '',
+  endDate: x.endDate ?? '',
+  amount: x.budget ? String(x.budget.amount) : '',
+  currency: x.budget?.currency ?? '',
+  intention: x.intention ?? '',
+  prepNotes: x.prepNotes ?? '',
+});
+
+export default function ExpeditionScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { state, notifyLocalChange } = useData();
+  const q = useLocalQuery(
+    async (d) => ({
+      expedition: await d.expeditions.get(String(id)),
+      places: await d.destinations.list(),
+    }),
+    [id],
+  );
+
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
+  const [newItem, setNewItem] = useState('');
+  const [newCompanion, setNewCompanion] = useState('');
+  const [adding, setAdding] = useState(false);
+
+  const x = q.status === 'ready' ? q.data.expedition : null;
+  const places = q.status === 'ready' ? q.data.places : [];
+  useEffect(() => {
+    if (x) setDraft((d) => d ?? toDraft(x));
+  }, [x]);
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/plan'));
+
+  const change = async (patch: (cur: Expedition) => Partial<ExpeditionInput>, ok?: string) => {
+    if (state.status !== 'ready' || !x) return;
+    setNote(null);
+    try {
+      await state.expeditions.update(x.id, patch);
+      notifyLocalChange();
+      if (ok) setNote({ text: ok, tone: 'ok' });
+    } catch (e) {
+      setNote({
+        text:
+          e instanceof ValidationError
+            ? e.message
+            : 'That change could not be saved on this phone.',
+        tone: 'error',
+      });
+    }
+  };
+
+  const saveDetails = () => {
+    if (!draft) return;
+    const amount = parseAmount(draft.amount);
+    const currency = draft.currency.trim().toUpperCase();
+    if (amount === 'invalid') {
+      setNote({ text: 'Write the budget as a number, like 1200 or 1,200.50.', tone: 'error' });
+      return;
+    }
+    if ((amount === null) !== (currency === '')) {
+      setNote({ text: 'A budget needs both an amount and a currency.', tone: 'error' });
+      return;
+    }
+    void change(
+      () => ({
+        title: draft.title,
+        regionName: draft.regionName,
+        startDate: draft.startDate.trim() || null,
+        endDate: draft.endDate.trim() || null,
+        budget: amount === null ? null : { amount, currency },
+        intention: draft.intention,
+        prepNotes: draft.prepNotes,
+      }),
+      'Details saved.',
+    );
+  };
+
+  const remove = async () => {
+    if (state.status !== 'ready' || !x) return;
+    const ok = await confirm(
+      `Delete ${x.title}?`,
+      'The expedition is removed from every device. Its places stay in your atlas.',
+      'Delete',
+    );
+    if (!ok) return;
+    await state.expeditions.remove(x.id);
+    notifyLocalChange();
+    close();
+  };
+
+  if (q.status === 'loading' || (x && !draft)) {
+    return (
+      <Screen
+        title="Expedition"
+        accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      >
+        <Card>
+          <Skeleton height={96} />
+        </Card>
+      </Screen>
+    );
+  }
+  if (q.status === 'unavailable' || !x || !draft) {
+    return (
+      <Screen
+        title="Expedition"
+        accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      >
+        <Card>
+          <ErrorState
+            title="This expedition isn’t here"
+            message={
+              q.status === 'unavailable' ? q.message : 'It may have been deleted on another device.'
+            }
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
+  const byId = new Map(places.map((p) => [p.id, p]));
+  const notYet = places.filter((p) => !x.itinerary.some((s) => s.destinationId === p.id));
+  const when = dateRange(x);
+
+  return (
+    <Screen
+      title={x.title}
+      subtitle={[STATUS_LABEL[x.status], when, x.budget ? formatBudget(x.budget) : null]
+        .filter(Boolean)
+        .join(' · ')}
+      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+    >
+      {note ? (
+        <Text
+          variant="bodySm"
+          color={note.tone === 'ok' ? theme.palette.olive[600] : theme.color.danger}
+          accessibilityRole="alert"
+        >
+          {note.text}
+        </Text>
+      ) : null}
+
+      <Card tone="parchment">
+        <View style={styles.section}>
+          <Text variant="h3">Itinerary</Text>
+          {x.itinerary.length === 0 ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              No places yet.
+            </Text>
+          ) : null}
+          {x.itinerary.map((stop, i) => {
+            const p = byId.get(stop.destinationId);
+            const name = p?.name ?? 'A place you removed';
+            return (
+              <View
+                key={stop.destinationId}
+                style={styles.stop}
+                accessibilityLabel={`Stop ${i + 1}: ${name}`}
+              >
+                <Text variant="label" style={styles.number}>
+                  {i + 1}
+                </Text>
+                {p ? <StatusMarker status={p.status} /> : null}
+                <Text variant="body" style={styles.grow}>
+                  {name}
+                </Text>
+                <Button
+                  label="Up"
+                  variant="ghost"
+                  disabled={i === 0}
+                  accessibilityHint={`Move ${name} earlier`}
+                  onPress={() =>
+                    void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i - 1) }))
+                  }
+                />
+                <Button
+                  label="Down"
+                  variant="ghost"
+                  disabled={i === x.itinerary.length - 1}
+                  accessibilityHint={`Move ${name} later`}
+                  onPress={() =>
+                    void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i + 1) }))
+                  }
+                />
+                <Button
+                  label="Remove"
+                  variant="ghost"
+                  accessibilityHint={`Remove ${name} from the itinerary`}
+                  onPress={() =>
+                    void change((cur) => ({
+                      itinerary: cur.itinerary.filter(
+                        (s) => s.destinationId !== stop.destinationId,
+                      ),
+                    }))
+                  }
+                />
+              </View>
+            );
+          })}
+          {adding ? (
+            notYet.length === 0 ? (
+              <Text variant="bodySm" color={theme.color.textSecondary}>
+                Every place in your atlas is already in this expedition.
+              </Text>
+            ) : (
+              notYet.map((p) => (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add ${p.name}`}
+                  style={styles.pick}
+                  onPress={() => {
+                    setAdding(false);
+                    void change((cur) => ({
+                      itinerary: [...cur.itinerary, { destinationId: p.id }],
+                    }));
+                  }}
+                >
+                  <StatusMarker status={p.status} />
+                  <Text variant="body">{p.name}</Text>
+                </Pressable>
+              ))
+            )
+          ) : null}
+          <Button
+            label={adding ? 'Done adding' : 'Add a place'}
+            variant="secondary"
+            onPress={() => setAdding((a) => !a)}
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          <Text variant="h3">Checklist</Text>
+          {checklistProgress(x) ? (
+            <Text variant="caption" color={theme.color.textSecondary}>
+              {checklistProgress(x)}
+            </Text>
+          ) : null}
+          {x.checklist.map((item) => (
+            <View key={item.id} style={styles.stop}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: item.done }}
+                accessibilityLabel={item.label}
+                onPress={() =>
+                  void change((cur) => ({
+                    checklist: cur.checklist.map((c) =>
+                      c.id === item.id ? { ...c, done: !c.done } : c,
+                    ),
+                  }))
+                }
+                style={styles.checkRow}
+              >
+                <View style={[styles.box, item.done && styles.boxOn]}>
+                  {item.done ? (
+                    <Text variant="label" color={theme.palette.parchment[50]}>
+                      ✓
+                    </Text>
+                  ) : null}
+                </View>
+                <Text variant="body" style={[styles.grow, item.done && styles.done]}>
+                  {item.label}
+                </Text>
+              </Pressable>
+              <Button
+                label="Remove"
+                variant="ghost"
+                accessibilityHint={`Remove “${item.label}” from the checklist`}
+                onPress={() =>
+                  void change((cur) => ({
+                    checklist: cur.checklist.filter((c) => c.id !== item.id),
+                  }))
+                }
+              />
+            </View>
+          ))}
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <TextField
+                label="New item"
+                value={newItem}
+                onChangeText={setNewItem}
+                maxLength={200}
+              />
+            </View>
+          </View>
+          <Button
+            label="Add to checklist"
+            variant="secondary"
+            disabled={!newItem.trim()}
+            onPress={() => {
+              const label = newItem.trim();
+              setNewItem('');
+              void change((cur) => ({
+                checklist: [...cur.checklist, { id: uuidv7(randomBytes), label, done: false }],
+              }));
+            }}
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          <Text variant="h3">Travelling with</Text>
+          <Text variant="caption" color={theme.color.textSecondary}>
+            Names only, for your own notes. Adding someone shares nothing with them.
+          </Text>
+          {x.companions.map((c, i) => (
+            <View key={`${c.name}-${i}`} style={styles.stop}>
+              <Text variant="body" style={styles.grow}>
+                {c.name}
+              </Text>
+              <Button
+                label="Remove"
+                variant="ghost"
+                accessibilityHint={`Remove ${c.name}`}
+                onPress={() =>
+                  void change((cur) => ({ companions: cur.companions.filter((_, j) => j !== i) }))
+                }
+              />
+            </View>
+          ))}
+          <TextField
+            label="Name"
+            value={newCompanion}
+            onChangeText={setNewCompanion}
+            maxLength={80}
+          />
+          <Button
+            label="Add companion"
+            variant="secondary"
+            disabled={!newCompanion.trim()}
+            onPress={() => {
+              const name = newCompanion.trim();
+              setNewCompanion('');
+              void change((cur) => ({ companions: [...cur.companions, { name }] }));
+            }}
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          <Text variant="h3">Details</Text>
+          <TextField
+            label="Title"
+            value={draft.title}
+            onChangeText={(v) => setDraft({ ...draft, title: v })}
+            maxLength={200}
+          />
+          <TextField
+            label="Region"
+            value={draft.regionName}
+            onChangeText={(v) => setDraft({ ...draft, regionName: v })}
+            maxLength={200}
+          />
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <TextField
+                label="Start"
+                value={draft.startDate}
+                onChangeText={(v) => setDraft({ ...draft, startDate: v })}
+                placeholder="2027-05-01"
+                autoCapitalize="none"
+                inputMode="numeric"
+              />
+            </View>
+            <View style={styles.grow}>
+              <TextField
+                label="End"
+                value={draft.endDate}
+                onChangeText={(v) => setDraft({ ...draft, endDate: v })}
+                placeholder="2027-05-14"
+                autoCapitalize="none"
+                inputMode="numeric"
+              />
+            </View>
+          </View>
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <TextField
+                label="Budget"
+                value={draft.amount}
+                onChangeText={(v) => setDraft({ ...draft, amount: v })}
+                inputMode="decimal"
+                placeholder="1200"
+              />
+            </View>
+            <View style={styles.currency}>
+              <TextField
+                label="Currency"
+                value={draft.currency}
+                onChangeText={(v) => setDraft({ ...draft, currency: v })}
+                autoCapitalize="characters"
+                maxLength={3}
+                placeholder="EUR"
+              />
+            </View>
+          </View>
+          <TextField
+            label="Intention"
+            value={draft.intention}
+            onChangeText={(v) => setDraft({ ...draft, intention: v })}
+            multiline
+            maxLength={2000}
+            hint="Why this journey, in a sentence or two."
+          />
+          <TextField
+            label="Preparation notes"
+            value={draft.prepNotes}
+            onChangeText={(v) => setDraft({ ...draft, prepNotes: v })}
+            multiline
+            maxLength={20000}
+          />
+          <Button label="Save details" onPress={saveDetails} />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          {x.status === 'planning' ? (
+            <>
+              <Button
+                label="Mark completed"
+                variant="secondary"
+                onPress={() => void change(() => ({ status: 'completed' }), 'Marked completed.')}
+              />
+              <Button
+                label="Set aside"
+                variant="ghost"
+                onPress={() => void change(() => ({ status: 'abandoned' }), 'Set aside.')}
+              />
+            </>
+          ) : (
+            <Button
+              label="Back to planning"
+              variant="secondary"
+              onPress={() => void change(() => ({ status: 'planning' }), 'Back to planning.')}
+            />
+          )}
+          <Button label="Delete expedition" variant="destructive" onPress={() => void remove()} />
+        </View>
+      </Card>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: theme.space.md },
+  row: { flexDirection: 'row', gap: theme.space.md },
+  grow: { flex: 1 },
+  currency: { width: 110 },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, minHeight: 44 },
+  number: { width: 22, textAlign: 'right' },
+  pick: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  checkRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.sm,
+    minHeight: 44,
+  },
+  box: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: theme.color.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxOn: { backgroundColor: theme.color.brand },
+  done: { textDecorationLine: 'line-through', color: theme.color.textSecondary },
+});

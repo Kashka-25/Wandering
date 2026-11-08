@@ -1,0 +1,77 @@
+# Wandering — notes for Claude
+
+Wandering is a modern explorer's atlas: a private record of places, Moments and expeditions
+(My Wandering) and, later, an opt-in live map of friends (Social Wandering). Android-first.
+Owner: Cassidy (GitHub `Kashka-25`). Repo `Kashka-25/Wandering` (private), cloned to
+`C:\Users\cassi\Projects\Wandering`.
+
+## Independence (hard rule)
+
+- Wandering is fully standalone. Never read, import from or change the YOU, YOUrigin,
+  CommYOUnity or Kronk repos, and never use the shared YOU Supabase project.
+- It has its own Supabase org: staging project `wandering-staging` (ref `pbivqtcwutiuogpyimnj`,
+  Sydney) plus a local stack in Docker. The Supabase MCP connector only sees the CommYOUnity
+  org, so use the Supabase CLI for Wandering.
+- Never create accounts on staging. Cassidy signs up personally.
+- Wandering appears in Cassidy's portfolio hub "Creative Universe" (`Kashka-25/creative-universe`)
+  as "In development", with no public entry yet.
+
+## Stack
+
+Expo React Native (dev builds, not Expo Go) + TypeScript, Expo Router, MapLibre (OpenFreeMap
+tiles by default, MapTiler by config), SQLCipher SQLite with an outbox sync engine, Supabase
+(Postgres + PostGIS, RLS, Edge Functions, pgTAP). npm workspaces:
+`apps/mobile`, `packages/{domain,design-tokens,geo,local-data}`, `supabase/`, `scripts/`.
+
+## Commands (run from repo root)
+
+```bash
+npm install
+npm run check            # typecheck + lint + format:check + test
+npm run typecheck        # tsc in every workspace
+npm run lint             # eslint .
+npm run format:check     # prettier --check . (npm run format to fix)
+npm test                 # vitest (packages, edge-function units) + Jest in apps/mobile
+npm run test:unit        # vitest only
+npm run db:start         # local Supabase in Docker (db:stop, db:reset)
+npm run db:test          # pgTAP privacy suites (needs Docker)
+npm run test:integration # end-to-end sync against the local stack (needs Docker)
+npm run env:local        # point the app at local Supabase (writes apps/mobile/.env.local)
+npm run env:staging      # point the app at wandering-staging
+npx expo start apps/mobile               # start Metro (always from the repo root)
+npm run web --workspace @wandering/mobile      # browser preview
+npm run android --workspace @wandering/mobile  # Android dev build
+```
+
+`node scripts/configure-media-cleanup.mjs <ref>` sets up the `media-cleanup` job once per hosted project.
+
+## Gotchas
+
+- Tests must not live in `apps/mobile/src/app`: Expo Router treats every file there as a route.
+  Mobile tests go in `apps/mobile/src/__tests__`.
+- Metro on Windows can miss in-place edits (e.g. `sed -i`). Restart with `--clear`.
+- Before touching Expo/React Native APIs, read `apps/mobile/AGENTS.md` (check the SDK version docs).
+- If workspace imports (`@wandering/*`) suddenly fail to resolve, the `node_modules/@wandering`
+  junctions may point at an old folder (the repo moved from `C:\Users\cassi\Wandering`); re-run
+  `npm install` or recreate the junctions.
+- Location is foreground-only and asked for on tap; photos are stripped of EXIF before keeping.
+  Keep privacy defaults off and server-enforced (see PRIVACY_MODEL).
+
+## Where things are documented
+
+- `docs/PRODUCT_SPEC.md` — principles, requirements, open questions (§6)
+- `docs/ARCHITECTURE.md` — stack, domains, client and security architecture
+- `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
+- `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
+- `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
+- `docs/adr/` — decisions 0001–0013 (add a new ADR for any architectural change)
+
+## Status
+
+Phase 0 (architecture), Phase 1a–1f (foundation) and Phase 2a–2e (places, search, check-ins and
+Moments, photos, expeditions and profile photo) are done on `feat/phase-1-foundation`.
+Next: 2f Routes. **Nothing has run on a real phone yet.**
+
+Open decisions: Q3 automatic-tracking library, Q4 the [Proposed] spec items, Q5 iOS timing,
+production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender
+(Resend on staging; domain on hold until the name is final), and whether to add an email-verify step.

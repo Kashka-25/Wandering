@@ -1,0 +1,117 @@
+import { Fraunces_400Regular_Italic, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  useFonts,
+} from '@expo-google-fonts/inter';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { DataProvider } from '@/data/DataProvider';
+import { AvatarProvider } from '@/features/profile/AvatarProvider';
+import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { supabase, supabaseConfigError } from '@/lib/supabase';
+import { useIsOffline } from '@/lib/useIsOffline';
+import { OfflineBanner } from '@/ui/OfflineBanner';
+import { ErrorState } from '@/ui/StateViews';
+import { theme } from '@/ui/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+// No `anchor` here on purpose. Combined with the `/` redirect it pushed a
+// second copy of the tabs onto the stack. Screens opened directly by deep
+// link (e.g. /capture) handle having nothing beneath them.
+
+export default function RootLayout() {
+  return (
+    <AuthProvider client={supabase} configError={supabaseConfigError}>
+      <AppShell />
+    </AuthProvider>
+  );
+}
+
+function AppShell() {
+  const [loaded, error] = useFonts({
+    Fraunces_600SemiBold,
+    Fraunces_400Regular_Italic,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+  });
+  const { state, client } = useAuth();
+  const offline = useIsOffline();
+  const authKnown = state.status !== 'loading';
+
+  useEffect(() => {
+    if ((loaded || error) && authKnown) SplashScreen.hideAsync().catch(() => undefined);
+  }, [loaded, error, authKnown]);
+
+  // Keep the splash screen until fonts and the saved session are known, so a signed-in user
+  // never sees the sign-in screen flash. Font failure falls back to system fonts.
+  if ((!loaded && !error) || !authKnown) return null;
+
+  const signedIn = state.status === 'signedIn';
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <DataProvider userId={signedIn ? state.userId : null} client={client}>
+        <AvatarProvider>
+          <View style={{ flex: 1, backgroundColor: theme.color.background }}>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: theme.color.background },
+              }}
+            >
+              {/* Personal and social screens are unreachable without a session. Signing out returns to sign-in. */}
+              <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="capture" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="profile" />
+                <Stack.Screen name="privacy" />
+                <Stack.Screen name="place/new" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="place/[id]" />
+                <Stack.Screen name="moment/new" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="moment/[id]" />
+                <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="expedition/new" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="expedition/[id]" />
+              </Stack.Protected>
+              <Stack.Protected guard={!signedIn} redirectTo="/atlas">
+                <Stack.Screen name="(auth)" />
+              </Stack.Protected>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+            <SafeAreaView
+              edges={['bottom']}
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 72 }}
+              pointerEvents="none"
+            >
+              <OfflineBanner visible={offline} />
+            </SafeAreaView>
+          </View>
+        </AvatarProvider>
+      </DataProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/** Route-level error boundary: a crash in one screen shows a recoverable error state, not a blank app. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme.color.background }}>
+      <ErrorState
+        message={
+          __DEV__ ? error.message : 'This screen could not be shown. Your saved data is safe.'
+        }
+        onRetry={retry}
+      />
+    </View>
+  );
+}

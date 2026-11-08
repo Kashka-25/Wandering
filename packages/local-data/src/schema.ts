@@ -1,0 +1,188 @@
+import type { LocalDatabase } from './driver';
+
+/**
+ * Local schema migrations, tracked with PRAGMA user_version.
+ * Append new entries only. Never edit a shipped migration, because devices
+ * that already ran it will not run it again.
+ *
+ * Only owner-private data is stored locally. Social data is never mirrored (ADR 0005).
+ */
+export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
+  {
+    version: 1,
+    sql: `
+      CREATE TABLE destinations (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        name              TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+        lat               REAL NOT NULL CHECK (lat BETWEEN -90 AND 90),
+        lng               REAL NOT NULL CHECK (lng BETWEEN -180 AND 180),
+        place_ref         TEXT,
+        description       TEXT,
+        intention         TEXT,
+        notes             TEXT,
+        status            TEXT NOT NULL CHECK (status IN ('saved','wishlist','planned','in_progress','visited')),
+        tags              TEXT NOT NULL DEFAULT '[]',
+        est_start         TEXT,
+        est_end           TEXT,
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX destinations_owner_status ON destinations (owner_id, status) WHERE deleted_at IS NULL;
+
+      CREATE TABLE outbox (
+        seq             INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_name      TEXT NOT NULL,
+        row_id          TEXT NOT NULL,
+        op              TEXT NOT NULL CHECK (op IN ('upsert','delete')),
+        payload         TEXT NOT NULL,
+        created_at      TEXT NOT NULL,
+        attempts        INTEGER NOT NULL DEFAULT 0,
+        last_error      TEXT,
+        next_attempt_at TEXT
+      );
+      CREATE INDEX outbox_row ON outbox (table_name, row_id);
+
+      CREATE TABLE sync_cursors (
+        table_name TEXT PRIMARY KEY,
+        updated_at TEXT NOT NULL,
+        row_id     TEXT NOT NULL
+      );
+
+      CREATE TABLE conflict_log (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_name     TEXT NOT NULL,
+        row_id         TEXT NOT NULL,
+        reason         TEXT NOT NULL CHECK (reason IN ('server_changed','rejected')),
+        detail         TEXT,
+        local_payload  TEXT NOT NULL,
+        server_payload TEXT,
+        created_at     TEXT NOT NULL,
+        resolved_at    TEXT
+      );
+
+      CREATE TABLE sync_meta (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `,
+  },
+  {
+    // Phase 2c: visits and Moments (both owner-private, both synced).
+    version: 2,
+    sql: `
+      CREATE TABLE destination_visits (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        destination_id    TEXT NOT NULL,
+        arrived_at        TEXT NOT NULL,
+        left_at           TEXT,
+        notes             TEXT,
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX destination_visits_destination ON destination_visits (destination_id, arrived_at)
+        WHERE deleted_at IS NULL;
+
+      CREATE TABLE moments (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        title             TEXT,
+        body              TEXT,
+        lat               REAL CHECK (lat BETWEEN -90 AND 90),
+        lng               REAL CHECK (lng BETWEEN -180 AND 180),
+        place_name        TEXT,
+        occurred_at       TEXT NOT NULL,
+        tags              TEXT NOT NULL DEFAULT '[]',
+        destination_id    TEXT,
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX moments_owner_time ON moments (owner_id, occurred_at DESC) WHERE deleted_at IS NULL;
+    `,
+  },
+  {
+    // Phase 2d: photos on Moments. upload_state tracks the file; the row syncs once it is uploaded.
+    version: 3,
+    sql: `
+      CREATE TABLE moment_photos (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        moment_id         TEXT NOT NULL,
+        object_path       TEXT NOT NULL,
+        width             INTEGER NOT NULL,
+        height            INTEGER NOT NULL,
+        bytes             INTEGER NOT NULL,
+        position          INTEGER NOT NULL DEFAULT 0,
+        local_uri         TEXT,
+        upload_state      TEXT NOT NULL DEFAULT 'local' CHECK (upload_state IN ('local','uploaded')),
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX moment_photos_moment ON moment_photos (moment_id, position) WHERE deleted_at IS NULL;
+    `,
+  },
+  {
+    // Phase 2e: expeditions, one synced record each with its lists inside (ADR 0013).
+    version: 4,
+    sql: `
+      CREATE TABLE expeditions (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        title             TEXT NOT NULL,
+        description       TEXT,
+        region_name       TEXT,
+        start_date        TEXT,
+        end_date          TEXT,
+        budget_amount     REAL,
+        budget_currency   TEXT,
+        intention         TEXT,
+        prep_notes        TEXT,
+        status            TEXT NOT NULL DEFAULT 'planning'
+                            CHECK (status IN ('planning','active','completed','abandoned')),
+        itinerary         TEXT NOT NULL DEFAULT '[]',
+        checklist         TEXT NOT NULL DEFAULT '[]',
+        companions        TEXT NOT NULL DEFAULT '[]',
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+    `,
+  },
+];
+
+export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;
+
+/** Brings the local database up to the latest schema. Each migration runs in its own transaction. */
+export async function migrate(db: LocalDatabase): Promise<number> {
+  const row = await db.first<{ user_version: number }>('PRAGMA user_version');
+  let current = row?.user_version ?? 0;
+  if (current > LOCAL_SCHEMA_VERSION) {
+    throw new Error(
+      `Local database is version ${current}, newer than this app (${LOCAL_SCHEMA_VERSION}). Update the app.`,
+    );
+  }
+  for (const m of LOCAL_MIGRATIONS) {
+    if (m.version <= current) continue;
+    await db.transaction(async (tx) => {
+      await tx.exec(m.sql);
+      await tx.exec(`PRAGMA user_version = ${m.version}`);
+    });
+    current = m.version;
+  }
+  return current;
+}

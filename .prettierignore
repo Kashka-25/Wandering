@@ -1,0 +1,9 @@
+node_modules
+coverage
+package-lock.json
+supabase/.temp
+*.sql
+*.md
+apps/mobile/.expo
+apps/mobile/expo-env.d.ts
+apps/mobile/public/maplibre-gl-worker.mjs

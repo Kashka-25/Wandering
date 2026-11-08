@@ -1,0 +1,18 @@
+# Architecture Decision Records
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-cross-platform-client-expo-react-native.md) | Client: React Native + Expo dev builds, TypeScript | Accepted* |
+| [0003](0003-backend-supabase-modular-monolith.md) | Backend: Supabase (Postgres/PostGIS, RLS) modular monolith | Accepted (local Docker for Phase 1) |
+| [0004](0004-maps-maplibre-provider-abstraction.md) | Maps: MapLibre + provider abstraction | **Proposed: tile provider** |
+| [0005](0005-offline-first-local-store-and-sync.md) | Offline-first: SQLCipher SQLite + outbox sync | Accepted* |
+| [0006](0006-moments-and-stories-are-separate-records.md) | Moments and Stories are separate records | Accepted |
+| [0007](0007-live-location-current-only-server-enforced-expiry.md) | Live location: current-only, server-enforced expiry | Accepted |
+| [0008](0008-personal-journey-tracking.md) | Journey tracking modes and library | **Proposed: automatic-mode library** |
+| [0009](0009-monorepo-layout.md) | npm-workspaces monorepo layout | Accepted* |
+| [0010](0010-destinations-unify-saved-places-with-status-history.md) | Destinations unify SavedPlace, with status history | Accepted* |
+| [0011](0011-network-integration-layer.md) | Integration layer for YOU and Kronk | Accepted (structure) |
+| [0012](0012-local-data-layer-and-sync-protocol.md) | Local data layer and sync protocol (amends 0005) | Accepted |
+
+\* Accepted pending the owner's review of Phase 0.
