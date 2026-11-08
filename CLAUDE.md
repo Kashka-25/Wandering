@@ -12,7 +12,7 @@ Owner: Cassidy (GitHub `Kashka-25`). Repo `Kashka-25/Wandering` (private), clone
 - It has its own Supabase org: staging project `wandering-staging` (ref `pbivqtcwutiuogpyimnj`,
   Sydney) plus a local stack in Docker. The Supabase MCP connector only sees the CommYOUnity
   org, so use the Supabase CLI for Wandering.
-- Never create accounts on staging. Cassidy signs up herself.
+- Never create accounts on staging. Cassidy signs up personally.
 - Wandering appears in Cassidy's portfolio hub "Creative Universe" (`Kashka-25/creative-universe`)
   as "In development", with no public entry yet.
 
