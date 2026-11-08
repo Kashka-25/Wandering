@@ -7,7 +7,7 @@
 | Item | Finding |
 |---|---|
 | Existing Wandering project | None on disk. The only remote is the new private repo `Kashka-25/Wandering` (initial commit: README + Node `.gitignore`). |
-| Repository decision | That repo is the standalone source of truth, cloned to `C:\Users\cassi\Wandering`. Nothing in the YOU, YOUrigin, CommYOUnity or Kronk folders was read or changed. |
+| Repository decision | That repo is the standalone source of truth, cloned to `C:\Users\cassi\Projects\Wandering`. Nothing in the YOU, YOUrigin, CommYOUnity or Kronk folders was read or changed. |
 | OS / machine | Windows 11 laptop. **No Mac**, so iOS builds must go through EAS Build. |
 | Runtimes | Node 24.16, npm 11.13, Java 21, Python 3.14, Git 2.45, GitHub CLI (authenticated as Kashka-25), Supabase CLI 2.115. |
 | Missing | Docker (needed for the local Supabase stack), `adb` on PATH (the SDK is installed), EAS CLI (installed per project via npx). |
