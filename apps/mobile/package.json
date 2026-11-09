@@ -1,7 +1,7 @@
 {
   "name": "@wandering/mobile",
   "version": "0.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/inter": "^0.4.2",
@@ -30,6 +30,7 @@
     "expo-splash-screen": "~58.0.13",
     "expo-sqlite": "~58.0.15",
     "expo-status-bar": "~58.0.4",
+    "expo-task-manager": "~58.0.13",
     "maplibre-gl": "^6.16.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

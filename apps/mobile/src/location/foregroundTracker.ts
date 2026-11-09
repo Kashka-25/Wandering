@@ -9,7 +9,10 @@ import * as Location from 'expo-location';
  */
 export interface LocationTracker {
   start(onFix: (p: TrackPoint) => void): Promise<{ ok: true } | { ok: false; message: string }>;
+  /** Ends the recording (and, in the background, Android's recording service). */
   stop(): void;
+  /** Stops listening without ending a recording that should carry on (e.g. the app closing). */
+  detach?(): void;
 }
 
 export function foregroundTracker(): LocationTracker {
@@ -49,6 +52,11 @@ export function foregroundTracker(): LocationTracker {
       }
     },
     stop() {
+      sub?.remove();
+      sub = null;
+    },
+    // In the foreground, nothing records without the app, so detaching stops too.
+    detach() {
       sub?.remove();
       sub = null;
     },

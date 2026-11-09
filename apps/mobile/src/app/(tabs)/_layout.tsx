@@ -1,9 +1,10 @@
 import { Tabs, useRouter } from 'expo-router';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // The brand compass rose: the app icon without the star above and the globe below.
 import compassEmblem from '../../../assets/compass-emblem.png';
 import { AtlasIcon, JournalIcon, PlanIcon, SocialIcon } from '@/ui/icons';
+import { LivingCompass } from '@/ui/LivingCompass';
 
 import { theme } from '@/ui/theme';
 
@@ -56,11 +57,7 @@ export default function TabsLayout() {
                 ]}
                 testID="compass-button"
               >
-                <Image
-                  source={compassEmblem}
-                  style={styles.emblem}
-                  accessibilityIgnoresInvertColors
-                />
+                <LivingCompass source={compassEmblem} style={styles.emblem} />
               </Pressable>
             </View>
           ),
