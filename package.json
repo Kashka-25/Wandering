@@ -26,7 +26,8 @@
     "env:local": "node scripts/write-local-env.mjs",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "postinstall": "node scripts/copy-map-worker.mjs",
-    "env:staging": "node scripts/write-staging-env.mjs"
+    "env:staging": "node scripts/write-staging-env.mjs",
+    "demo:seed": "node scripts/seed-demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

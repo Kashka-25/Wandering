@@ -38,12 +38,17 @@ npm run db:test          # pgTAP privacy suites (needs Docker)
 npm run test:integration # end-to-end sync against the local stack (needs Docker)
 npm run env:local        # point the app at local Supabase (writes apps/mobile/.env.local)
 npm run env:staging      # point the app at wandering-staging
+npm run demo:seed        # reset the fictional demo traveller Rowan Avery on the LOCAL stack
 npx expo start apps/mobile               # start Metro (always from the repo root)
 npm run web --workspace @wandering/mobile      # browser preview
 npm run android --workspace @wandering/mobile  # Android dev build
 ```
 
 `node scripts/configure-media-cleanup.mjs <ref>` sets up the `media-cleanup` job once per hosted project.
+
+Demo data (Creative Universe previews, a future web demo) lives in
+`supabase/seed-demo/rowan-avery.sql`: a fictional traveller with consistent trips from 2024 to 2027.
+`npm run demo:seed` refuses any non-local stack; sign-in details go to `supabase/.temp/demo-account.txt`.
 
 ## Gotchas
 
