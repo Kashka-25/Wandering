@@ -132,7 +132,7 @@ insert into public.expeditions (id, owner_id, title, description, region_name, s
                                 created_at, updated_at)
 values
   ((select id from x where key = 'cape'), :'owner'::uuid, 'Cape Town and the Garden Route',
-   'Ten days from the Cape along the southern coast.', 'Western Cape, South Africa', '2025-11-08', '2025-11-17', 2400, 'ZAR',
+   'Ten days from the Cape along the southern coast.', 'Western Cape, South Africa', '2025-11-08', '2025-11-17', 24000, 'ZAR',
    'Mountains, whales and a slow coastal drive.', 'Rental car booked from the airport. Keep fuel above half on the N2.',
    'completed',
    jsonb_build_array(
