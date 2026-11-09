@@ -284,46 +284,53 @@ export default function RouteScreen() {
                   </Text>
                 ) : null}
                 <View
-                  style={styles.stop}
+                  style={styles.stopBlock}
                   accessibilityLabel={`Waypoint ${i + 1} of ${r.waypoints.length}: ${name}`}
                 >
-                  <View style={styles.number}>
-                    <Text variant="label" color={theme.route.waypointText}>
-                      {i + 1}
+                  <View style={styles.stop}>
+                    <View style={styles.number}>
+                      <Text variant="label" color={theme.route.waypointText}>
+                        {i + 1}
+                      </Text>
+                    </View>
+                    {place ? <StatusMarker status={place.status} /> : null}
+                    <Text variant="body" style={styles.grow} numberOfLines={2}>
+                      {name}
                     </Text>
                   </View>
-                  {place ? <StatusMarker status={place.status} /> : null}
-                  <Text variant="body" style={styles.grow} numberOfLines={2}>
-                    {name}
-                  </Text>
-                  <Button
-                    label="Up"
-                    variant="ghost"
-                    disabled={i === 0}
-                    accessibilityHint={`Move ${name} earlier`}
-                    onPress={() =>
-                      void change((cur) => ({ waypoints: moveItem(cur.waypoints, i, i - 1) }))
-                    }
-                  />
-                  <Button
-                    label="Down"
-                    variant="ghost"
-                    disabled={i === r.waypoints.length - 1}
-                    accessibilityHint={`Move ${name} later`}
-                    onPress={() =>
-                      void change((cur) => ({ waypoints: moveItem(cur.waypoints, i, i + 1) }))
-                    }
-                  />
-                  <Button
-                    label="Remove"
-                    variant="ghost"
-                    accessibilityHint={`Remove ${name} from the route`}
-                    onPress={() =>
-                      void change((cur) => ({
-                        waypoints: cur.waypoints.filter((_, j) => j !== i),
-                      }))
-                    }
-                  />
+                  <View style={styles.actions}>
+                    <Button
+                      label="Up"
+                      size="compact"
+                      variant="ghost"
+                      disabled={i === 0}
+                      accessibilityHint={`Move ${name} earlier`}
+                      onPress={() =>
+                        void change((cur) => ({ waypoints: moveItem(cur.waypoints, i, i - 1) }))
+                      }
+                    />
+                    <Button
+                      label="Down"
+                      size="compact"
+                      variant="ghost"
+                      disabled={i === r.waypoints.length - 1}
+                      accessibilityHint={`Move ${name} later`}
+                      onPress={() =>
+                        void change((cur) => ({ waypoints: moveItem(cur.waypoints, i, i + 1) }))
+                      }
+                    />
+                    <Button
+                      label="Remove"
+                      size="compact"
+                      variant="ghost"
+                      accessibilityHint={`Remove ${name} from the route`}
+                      onPress={() =>
+                        void change((cur) => ({
+                          waypoints: cur.waypoints.filter((_, j) => j !== i),
+                        }))
+                      }
+                    />
+                  </View>
                 </View>
               </View>
             );
@@ -433,7 +440,13 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   gapless: { gap: 0 },
   leg: { paddingLeft: 36, paddingVertical: 2 },
-  stop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, minHeight: 44 },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 44 },
+  stopBlock: {
+    paddingBottom: theme.space.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.hairline,
+  },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end' },
   number: {
     minWidth: 26,
     height: 26,

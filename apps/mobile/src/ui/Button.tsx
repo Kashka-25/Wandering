@@ -11,6 +11,8 @@ export interface ButtonProps {
   disabled?: boolean;
   loading?: boolean;
   accessibilityHint?: string;
+  /** Compact: tighter padding for buttons that sit in a row of actions. Still a 44 pt target. */
+  size?: 'regular' | 'compact';
 }
 
 const palette: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
@@ -36,6 +38,7 @@ export function Button({
   disabled,
   loading,
   accessibilityHint,
+  size = 'regular',
 }: ButtonProps) {
   const c = palette[variant];
   const inactive = disabled || loading;
@@ -49,6 +52,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
+        size === 'compact' && styles.compact,
         {
           backgroundColor: c.bg,
           borderColor: c.border,
@@ -75,5 +79,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  compact: { minHeight: 44, paddingHorizontal: theme.space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
 });

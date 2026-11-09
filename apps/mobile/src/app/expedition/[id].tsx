@@ -213,46 +213,53 @@ export default function ExpeditionScreen() {
             return (
               <View
                 key={stop.destinationId}
-                style={styles.stop}
+                style={styles.stopBlock}
                 accessibilityLabel={`Stop ${i + 1}: ${name}`}
               >
-                <Text variant="label" style={styles.number}>
-                  {i + 1}
-                </Text>
-                {p ? <StatusMarker status={p.status} /> : null}
-                <Text variant="body" style={styles.grow}>
-                  {name}
-                </Text>
-                <Button
-                  label="Up"
-                  variant="ghost"
-                  disabled={i === 0}
-                  accessibilityHint={`Move ${name} earlier`}
-                  onPress={() =>
-                    void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i - 1) }))
-                  }
-                />
-                <Button
-                  label="Down"
-                  variant="ghost"
-                  disabled={i === x.itinerary.length - 1}
-                  accessibilityHint={`Move ${name} later`}
-                  onPress={() =>
-                    void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i + 1) }))
-                  }
-                />
-                <Button
-                  label="Remove"
-                  variant="ghost"
-                  accessibilityHint={`Remove ${name} from the itinerary`}
-                  onPress={() =>
-                    void change((cur) => ({
-                      itinerary: cur.itinerary.filter(
-                        (s) => s.destinationId !== stop.destinationId,
-                      ),
-                    }))
-                  }
-                />
+                <View style={styles.stop}>
+                  <Text variant="label" style={styles.number}>
+                    {i + 1}
+                  </Text>
+                  {p ? <StatusMarker status={p.status} /> : null}
+                  <Text variant="body" style={styles.grow}>
+                    {name}
+                  </Text>
+                </View>
+                <View style={styles.actions}>
+                  <Button
+                    label="Up"
+                    size="compact"
+                    variant="ghost"
+                    disabled={i === 0}
+                    accessibilityHint={`Move ${name} earlier`}
+                    onPress={() =>
+                      void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i - 1) }))
+                    }
+                  />
+                  <Button
+                    label="Down"
+                    size="compact"
+                    variant="ghost"
+                    disabled={i === x.itinerary.length - 1}
+                    accessibilityHint={`Move ${name} later`}
+                    onPress={() =>
+                      void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i + 1) }))
+                    }
+                  />
+                  <Button
+                    label="Remove"
+                    size="compact"
+                    variant="ghost"
+                    accessibilityHint={`Remove ${name} from the itinerary`}
+                    onPress={() =>
+                      void change((cur) => ({
+                        itinerary: cur.itinerary.filter(
+                          (s) => s.destinationId !== stop.destinationId,
+                        ),
+                      }))
+                    }
+                  />
+                </View>
               </View>
             );
           })}
@@ -359,6 +366,7 @@ export default function ExpeditionScreen() {
               </Pressable>
               <Button
                 label="Remove"
+                size="compact"
                 variant="ghost"
                 accessibilityHint={`Remove “${item.label}” from the checklist`}
                 onPress={() =>
@@ -407,6 +415,7 @@ export default function ExpeditionScreen() {
               </Text>
               <Button
                 label="Remove"
+                size="compact"
                 variant="ghost"
                 accessibilityHint={`Remove ${c.name}`}
                 onPress={() =>
@@ -546,6 +555,13 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   currency: { width: 110 },
   stop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, minHeight: 44 },
+  stopBlock: {
+    gap: 0,
+    paddingBottom: theme.space.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.hairline,
+  },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end' },
   number: { width: 22, textAlign: 'right' },
   pick: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   checkRow: {

@@ -105,18 +105,21 @@ export function WanderingMap({
   const ink = useInkFraction(inkKey);
   const lines = useMemo(() => routeFeatures(drawn, ink), [drawn, ink]);
 
-  useEffect(() => {
-    if (focus)
-      camera.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom, duration: 1200 });
-  }, [focus]);
+  // Camera moves asked for before the map has loaded are ignored by MapLibre, so they wait for it.
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    if (fit)
+    if (focus && loaded)
+      camera.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom, duration: 1200 });
+  }, [focus, loaded]);
+
+  useEffect(() => {
+    if (fit && loaded)
       camera.current?.fitBounds(fit.bounds, {
         padding: { top: 64, right: 48, bottom: 64, left: 48 },
         duration: 800,
       });
-  }, [fit]);
+  }, [fit, loaded]);
 
   if (!mapConfig.ok || !style) {
     return (
@@ -129,6 +132,7 @@ export function WanderingMap({
         message="The map tiles couldn’t be reached. Check your connection."
         onRetry={() => {
           setFailed(false);
+          setLoaded(false);
           setAttempt((a) => a + 1);
         }}
       />
@@ -146,6 +150,7 @@ export function WanderingMap({
         compass
         tintColor={experience === 'atlas' ? theme.color.brand : theme.social.accent}
         onDidFailLoadingMap={() => setFailed(true)}
+        onDidFinishLoadingMap={() => setLoaded(true)}
         onLongPress={(e) => {
           const [lng, lat] = e.nativeEvent.lngLat;
           onLongPress?.({ lat, lng });
