@@ -10,6 +10,8 @@ import {
   type JournalEntry,
 } from '@/features/journal/timeline';
 import { dayLabel, timeLabel } from '@/features/journal/momentTime';
+import { formatDuration } from '@/features/journeys/journeyCopy';
+import { formatDistance } from '@/features/routes/routeCopy';
 import type { MapPin } from '@/features/map/mapItems';
 import { WanderingMap } from '@/features/map/WanderingMap';
 import { ProfileButton } from '@/features/profile/ProfileButton';
@@ -87,6 +89,31 @@ function EntryRow({
       </Pressable>
     );
   }
+  if (entry.kind === 'journey') {
+    const j = entry.journey;
+    const summary = `${formatDistance(j.distanceM)} · ${formatDuration(j.movingS)} moving`;
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Journey: ${j.title}, ${timeLabel(entry.at)}, ${summary}`}
+        style={styles.entry}
+      >
+        <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
+          {timeLabel(entry.at)}
+        </Text>
+        <View style={styles.entryText}>
+          <View style={styles.visitRow}>
+            <View style={styles.journeyMark} />
+            <Text variant="label">{j.title}</Text>
+          </View>
+          <Text variant="caption" color={theme.color.textSecondary}>
+            {summary}
+          </Text>
+        </View>
+      </Pressable>
+    );
+  }
   const name = entry.place?.name ?? 'a place you removed';
   return (
     <Pressable
@@ -123,7 +150,8 @@ export default function JournalScreen() {
         d.destinations.list(),
         d.photos.counts(),
       ]);
-      return { moments, allMoments, visits, places, photoCounts };
+      const journeys = await d.journeys.list();
+      return { moments, allMoments, visits, places, photoCounts, journeys };
     },
     [text, tag],
   );
@@ -138,6 +166,8 @@ export default function JournalScreen() {
             // Visits have no text or tags, so they are shown only when nothing is being filtered.
             filtering ? [] : ready.visits,
             ready.places,
+            // Journeys have no text or tags either.
+            filtering ? [] : ready.journeys,
           )
         : [],
     [ready, filtering],
@@ -165,9 +195,15 @@ export default function JournalScreen() {
   const open = (e: JournalEntry) =>
     e.kind === 'moment'
       ? router.push({ pathname: '/moment/[id]', params: { id: e.id } })
-      : e.place && router.push({ pathname: '/place/[id]', params: { id: e.place.id } });
+      : e.kind === 'journey'
+        ? router.push({ pathname: '/journey/[id]', params: { id: e.id } })
+        : e.place && router.push({ pathname: '/place/[id]', params: { id: e.place.id } });
 
-  const empty = ready && ready.allMoments.length === 0 && ready.visits.length === 0;
+  const empty =
+    ready &&
+    ready.allMoments.length === 0 &&
+    ready.visits.length === 0 &&
+    ready.journeys.length === 0;
 
   return (
     <Screen
@@ -321,6 +357,8 @@ const styles = StyleSheet.create({
     color: theme.color.textPrimary,
   },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  // A short terracotta stroke: the mark of a recorded journey, as on the map.
+  journeyMark: { width: 16, height: 4, borderRadius: 2, backgroundColor: theme.route.journey },
   moreTags: { minHeight: 36, justifyContent: 'center', paddingHorizontal: theme.space.sm },
   tag: {
     minHeight: 32,

@@ -51,6 +51,7 @@ These were chosen to be separable under common colour-vision deficiencies when c
 | `route.casing` | `#FBF7EE` (`parchment.50`) | A soft casing under the ink, so lines read across roads and water |
 | `route.waypoint` | `#B08A3E` (`gold.500`) | Numbered waypoint discs, outlined in ink |
 | `route.waypointText` | `#1E1F1C` (`charcoal.900`) | Waypoint numbers |
+| `route.journey` | `#A84A29` (deep terracotta) | Journeys you recorded (Phase 3), solid, so they never read as a plan. `terracotta.600` falls just short of 3:1 on the atlas water |
 
 The ink meets 3:1 against every atlas surface it crosses, and waypoint numbers meet 4.5:1 on brass. Both are tested in the tokens package.
 

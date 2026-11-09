@@ -8,7 +8,7 @@
 --   2025-03  Reykjavík        visited, 2 Moments
 --   2025-11  Cape Town, Hermanus, Knysna: the completed "Cape Town and the Garden Route" expedition,
 --            a driving route, 4 Moments
---   2026-04  Lisbon, Sintra   visited, a walking route through Alfama, 3 Moments
+--   2026-04  Lisbon, Sintra   visited, a walking route through Alfama (and the recorded walk), 3 Moments
 --   2026-11  Vienna           in progress now, 2 Moments
 --   2027-05  "Portugal by train" (planning): Lisbon → Coimbra → Porto → Braga, with a rail route
 --   later    Kyoto (with a long-haul flight route), Torres del Paine (a trek set aside), Banff,
@@ -201,6 +201,18 @@ values
      (select jsonb_build_object('lat', lat, 'lng', lng, 'label', name, 'destination_id', id) from p where key = 'kyoto')),
    '2026-06-20 22:00+01', '2026-06-20 22:10+01');
 
+-- A recorded journey: the Alfama walk, done on the second morning in Lisbon, following the plan.
+insert into public.journeys (id, owner_id, planned_route_id, title, notes, travel_mode, source, status,
+                             started_at, ended_at, distance_m, moving_s, path, created_at, updated_at)
+select gen_random_uuid(), :'owner'::uuid, r.id, 'Alfama before breakfast',
+  'Took the long way up to the castle. The city was still asleep.', 'walk', 'manual', 'saved',
+  '2026-04-03 07:05+01', '2026-04-03 08:20+01', 2140, 3480,
+  '[[-9.1366,38.7101],[-9.1352,38.7096],[-9.1338,38.7097],[-9.1325,38.7098],[-9.1314,38.7104],
+    [-9.1306,38.7111],[-9.1301,38.7118],[-9.1311,38.7124],[-9.1323,38.7131],[-9.1335,38.7139],
+    [-9.1327,38.7146],[-9.1316,38.7151],[-9.1305,38.7155]]'::jsonb,
+  '2026-04-03 08:21+01', '2026-04-03 08:21+01'
+from public.routes r where r.owner_id = :'owner'::uuid and r.name = 'Alfama on foot';
+
 update public.profiles set bio = 'Slow traveller. Trains over planes when I can.' where id = :'owner'::uuid;
 
 commit;
@@ -209,4 +221,5 @@ select (select count(*) from public.destinations where owner_id = :'owner'::uuid
        (select count(*) from public.destination_visits where owner_id = :'owner'::uuid) as visits,
        (select count(*) from public.moments where owner_id = :'owner'::uuid) as moments,
        (select count(*) from public.expeditions where owner_id = :'owner'::uuid) as expeditions,
-       (select count(*) from public.routes where owner_id = :'owner'::uuid) as routes;
+       (select count(*) from public.routes where owner_id = :'owner'::uuid) as routes,
+       (select count(*) from public.journeys where owner_id = :'owner'::uuid) as journeys;

@@ -64,6 +64,13 @@ describe('route lines', () => {
     }
   });
 
+  it('recorded journeys read on every atlas surface too', () => {
+    const m = mapPalette.atlas;
+    for (const bg of [m.land, m.landuse, m.park, m.wood, m.water, m.roadMajor, route.casing]) {
+      expect(contrastRatio(route.journey, bg)).toBeGreaterThanOrEqual(AA_GRAPHIC);
+    }
+  });
+
   it('waypoint numbers are readable on brass', () => {
     expect(contrastRatio(route.waypointText, route.waypoint)).toBeGreaterThanOrEqual(AA_TEXT);
   });

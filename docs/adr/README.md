@@ -9,12 +9,13 @@
 | [0005](0005-offline-first-local-store-and-sync.md) | Offline-first: SQLCipher SQLite + outbox sync | Accepted* |
 | [0006](0006-moments-and-stories-are-separate-records.md) | Moments and Stories are separate records | Accepted |
 | [0007](0007-live-location-current-only-server-enforced-expiry.md) | Live location: current-only, server-enforced expiry | Accepted |
-| [0008](0008-personal-journey-tracking.md) | Journey tracking modes and library | **Proposed: automatic-mode library** |
+| [0008](0008-personal-journey-tracking.md) | Journey tracking modes and library | Accepted (library: Expo first, ADR 0015) |
 | [0009](0009-monorepo-layout.md) | npm-workspaces monorepo layout | Accepted* |
 | [0010](0010-destinations-unify-saved-places-with-status-history.md) | Destinations unify SavedPlace, with status history | Accepted* |
 | [0011](0011-network-integration-layer.md) | Integration layer for YOU and Kronk | Accepted (structure) |
 | [0012](0012-local-data-layer-and-sync-protocol.md) | Local data layer and sync protocol (amends 0005) | Accepted |
 | [0013](0013-expeditions-as-one-synced-document.md) | An expedition syncs as one record, with its lists inside | Accepted |
 | [0014](0014-routes-as-one-synced-record.md) | A route syncs as one record, with its waypoints inside | Accepted |
+| [0015](0015-journeys-saved-summary-sync.md) | A journey records on the phone and syncs as one saved summary (decides Q3) | Accepted |
 
 \* Accepted pending the owner's review of Phase 0.

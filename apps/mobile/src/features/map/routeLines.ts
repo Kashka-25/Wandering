@@ -12,6 +12,8 @@ export interface MapRoute {
   travelMode: TravelMode;
   /** "active" is the route being looked at; others are drawn quieter behind it. */
   emphasis?: 'active' | 'muted';
+  /** A journey you recorded, drawn solid in terracotta; a planned route is drawn in ink. */
+  kind?: 'route' | 'journey';
 }
 
 /** A numbered brass waypoint marker. */
@@ -45,8 +47,8 @@ export const routeLayers: Record<'casing' | 'solid' | 'dashed', RouteLayer> = {
     id: 'route-ink',
     filter: ['!', ['get', 'dashed']],
     paint: {
-      'line-color': theme.route.ink,
-      'line-width': 3.5,
+      'line-color': ['case', ['get', 'journey'], theme.route.journey, theme.route.ink],
+      'line-width': ['case', ['get', 'journey'], 4, 3.5],
       'line-opacity': ['case', ['get', 'muted'], 0.55, 1],
     },
     layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -77,7 +79,12 @@ export function routeFeatures(
     features.push({
       type: 'Feature',
       id: route.id,
-      properties: { dashed: isDashed(route.travelMode), muted },
+      properties: {
+        // A recorded journey is the path actually taken, so it is never dashed.
+        dashed: route.kind !== 'journey' && isDashed(route.travelMode),
+        muted,
+        journey: route.kind === 'journey',
+      },
       geometry: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) },
     });
   }

@@ -39,6 +39,11 @@ export const route = {
   casing: palette.parchment[50],
   waypoint: palette.gold[500],
   waypointText: palette.charcoal[900],
+  /**
+   * A journey you recorded (Phase 3): a deeper terracotta, the colour of recording, so it never reads
+   * as a plan. terracotta.600 itself falls just short of 3:1 on the atlas water.
+   */
+  journey: '#A84A29',
 } as const;
 
 export const semantic = {
