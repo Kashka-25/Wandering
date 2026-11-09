@@ -21,6 +21,8 @@ import {
 import { routeSummary } from '@/features/routes/routeCopy';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { IconButton } from '@/ui/IconButton';
+import { ArrowDownIcon, ArrowUpIcon, RemoveIcon } from '@/ui/icons';
 import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/StateViews';
@@ -221,36 +223,32 @@ export default function ExpeditionScreen() {
                     {i + 1}
                   </Text>
                   {p ? <StatusMarker status={p.status} /> : null}
-                  <Text variant="body" style={styles.grow}>
+                  <Text variant="body" style={styles.grow} numberOfLines={2}>
                     {name}
                   </Text>
-                </View>
-                <View style={styles.actions}>
-                  <Button
+                  <IconButton
+                    icon={ArrowUpIcon}
                     label="Up"
-                    size="compact"
-                    variant="ghost"
+                    hint={`Move ${name} earlier`}
                     disabled={i === 0}
-                    accessibilityHint={`Move ${name} earlier`}
                     onPress={() =>
                       void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i - 1) }))
                     }
                   />
-                  <Button
+                  <IconButton
+                    icon={ArrowDownIcon}
                     label="Down"
-                    size="compact"
-                    variant="ghost"
+                    hint={`Move ${name} later`}
                     disabled={i === x.itinerary.length - 1}
-                    accessibilityHint={`Move ${name} later`}
                     onPress={() =>
                       void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i + 1) }))
                     }
                   />
-                  <Button
+                  <IconButton
+                    icon={RemoveIcon}
                     label="Remove"
-                    size="compact"
-                    variant="ghost"
-                    accessibilityHint={`Remove ${name} from the itinerary`}
+                    hint={`Remove ${name} from the itinerary`}
+                    tone="danger"
                     onPress={() =>
                       void change((cur) => ({
                         itinerary: cur.itinerary.filter(
@@ -561,7 +559,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.hairline,
   },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end' },
   number: { width: 22, textAlign: 'right' },
   pick: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   checkRow: {

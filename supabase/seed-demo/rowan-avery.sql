@@ -101,10 +101,16 @@ from p join (values
 ) v(key, arrived, left_at, notes) using (key);
 
 -- Moments, spread across the trips. Times are local to each place.
-insert into public.moments (id, owner_id, title, body, location, place_name, occurred_at, tags, destination_id, created_at, updated_at)
+insert into public.moments (id, owner_id, title, body, location, place_name, occurred_at, tz, tags, destination_id, created_at, updated_at)
 select gen_random_uuid(), :'owner'::uuid, m.title, m.body,
        extensions.st_setsrid(extensions.st_makepoint(coalesce(m.lng, p.lng), coalesce(m.lat, p.lat)), 4326)::extensions.geography,
-       coalesce(m.place_name, p.name), m.at, m.tags, p.id, m.at, m.at
+       coalesce(m.place_name, p.name), m.at,
+       -- Written where it happened, so it reads in that place's time.
+       case p.key when 'edinburgh' then 'Europe/London' when 'istanbul' then 'Europe/Istanbul'
+                  when 'reykjavik' then 'Atlantic/Reykjavik' when 'vienna' then 'Europe/Vienna'
+                  when 'lisbon' then 'Europe/Lisbon' when 'sintra' then 'Europe/Lisbon'
+                  else 'Africa/Johannesburg' end,
+       m.tags, p.id, m.at, m.at
 from p join (values
   ('edinburgh', 'Arthur''s Seat before the rain', 'Climbed at seven. The whole city below, then a curtain of rain rolling in from the Forth. Ran down laughing.', timestamptz '2024-06-15 07:40+01', '{hills,morning}'::text[], 55.9441::float8, -3.1618::float8, 'Arthur''s Seat'),
   ('edinburgh', 'A closes and a ghost story', 'Mary King''s Close: stairs under the Royal Mile, and a guide who never blinked.', timestamptz '2024-06-16 20:30+01', '{history}'::text[], null, null, null),

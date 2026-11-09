@@ -2,7 +2,13 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalQuery } from '@/data/useLocalQuery';
-import { buildTimeline, tagsInUse, type JournalEntry } from '@/features/journal/timeline';
+import {
+  buildTimeline,
+  tagsInUse,
+  TAGS_SHOWN,
+  visibleTags,
+  type JournalEntry,
+} from '@/features/journal/timeline';
 import { dayLabel, timeLabel } from '@/features/journal/momentTime';
 import type { MapPin } from '@/features/map/mapItems';
 import { WanderingMap } from '@/features/map/WanderingMap';
@@ -59,11 +65,11 @@ function EntryRow({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Moment: ${heading}, ${timeLabel(m.occurredAt)}${m.placeName ? `, at ${m.placeName}` : ''}`}
+        accessibilityLabel={`Moment: ${heading}, ${timeLabel(m.occurredAt, m.tz)}${m.placeName ? `, at ${m.placeName}` : ''}`}
         style={styles.entry}
       >
         <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
-          {timeLabel(m.occurredAt)}
+          {timeLabel(m.occurredAt, m.tz)}
         </Text>
         <View style={styles.entryText}>
           <Text variant="label">{heading}</Text>
@@ -106,6 +112,7 @@ export default function JournalScreen() {
   const [view, setView] = useState<View_>('list');
   const [text, setText] = useState('');
   const [tag, setTag] = useState<string | null>(null);
+  const [allTags, setAllTags] = useState(false);
 
   const data = useLocalQuery(
     async (d) => {
@@ -218,7 +225,7 @@ export default function JournalScreen() {
           />
           {tags.length ? (
             <View style={styles.tags} accessibilityLabel="Filter by tag">
-              {tags.map((t) => (
+              {visibleTags(tags, tag, allTags).map((t) => (
                 <Pressable
                   key={t}
                   accessibilityRole="checkbox"
@@ -235,6 +242,18 @@ export default function JournalScreen() {
                   </Text>
                 </Pressable>
               ))}
+              {tags.length > TAGS_SHOWN ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: allTags }}
+                  onPress={() => setAllTags((a) => !a)}
+                  style={styles.moreTags}
+                >
+                  <Text variant="caption" color={theme.color.brand}>
+                    {allTags ? 'Fewer tags' : `More tags (${tags.length - TAGS_SHOWN})`}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
           <Segmented value={view} onChange={setView} />
@@ -266,7 +285,7 @@ export default function JournalScreen() {
               <Card key={d.day} tone="parchment">
                 <View style={styles.gap}>
                   <Text variant="h3" color={theme.color.brand}>
-                    {dayLabel(d.entries[0]?.at ?? d.day)}
+                    {dayLabel(d.entries[0]?.at ?? d.day, d.entries[0]?.tz)}
                   </Text>
                   {d.entries.map((e) => (
                     <EntryRow
@@ -302,6 +321,7 @@ const styles = StyleSheet.create({
     color: theme.color.textPrimary,
   },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  moreTags: { minHeight: 36, justifyContent: 'center', paddingHorizontal: theme.space.sm },
   tag: {
     minHeight: 32,
     justifyContent: 'center',

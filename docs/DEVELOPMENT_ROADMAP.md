@@ -64,6 +64,12 @@ Delivered as six reviewable slices:
 | **2e Expeditions and profile photo** ✅ | Plan tab. Create an expedition, optionally gathering wishlist and saved places in the order ticked; they become Planned. Itinerary reordering, checklist, informational companions (names only), dates, region, budget with currency, intention, preparation notes, and status (planning, completed, set aside). One synced record per expedition (ADR 0013). Profile photo: square crop, processed like every photo, in a private `avatars` bucket readable only by people who can see the profile (blocks and pending deletion hide it), shown in the header. **Place covers and per-place activities move to later.** |
 | **2f Routes** ✅ | Route editor: waypoints from your places (tap a pin or pick from a list) or any spot (long-press), reorder and remove, distance per leg and in total (great-circle, as the crow flies), six travel modes, notes. A route can start from an expedition's itinerary, and expeditions list their routes. Lines are drawn in ink with great-circle arcs, dashed for flights and crossings, and ink in when opened (a plain draw with reduced motion). Routes show on the Atlas and the Plan tab. One synced record per route, with the line and distance worked out by the server (ADR 0014). |
 
+**Refinements after Phase 2 (9 Nov 2026):**
+- The Journal shows the six most-used tags, with the rest behind "More tags".
+- Moments remember the time zone they were written in (`moments.tz`, pgTAP suite 012). Their times, day headings and edit form read as they did where they happened. Older app versions can't erase a stored zone. Visits still read in the phone's zone.
+- Itinerary stops and route waypoints use compact icon buttons (`IconButton`, 44 pt targets with spoken labels) on one line.
+- The splash screen shows the compass rose on forest green.
+
 **2f notes:**
 - pgTAP suite 011 covers routes: owner only, no links to someone else's place or expedition, waypoint shapes, the server's distance, the export, and account deletion. The end-to-end sync test syncs a place, an expedition and a route made offline, then a reorder from a second device.
 - Distances are geodesic. Road and path routing can come later through a `RoutingProvider` (ADR 0004) without changing the record.

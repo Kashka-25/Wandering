@@ -185,6 +185,11 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       CREATE INDEX routes_expedition ON routes (expedition_id) WHERE deleted_at IS NULL;
     `,
   },
+  {
+    // Moments remember the time zone they were written in.
+    version: 6,
+    sql: `ALTER TABLE moments ADD COLUMN tz TEXT;`,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

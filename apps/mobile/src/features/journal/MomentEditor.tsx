@@ -35,7 +35,9 @@ export function MomentEditor({
 }) {
   const { state, notifyLocalChange } = useData();
   const places = useDestinations();
-  const initial = toLocalParts(moment?.occurredAt ?? new Date().toISOString());
+  // An existing Moment is edited in the time zone it was written in; a new one in the phone's.
+  const zone = moment?.tz ?? null;
+  const initial = toLocalParts(moment?.occurredAt ?? new Date().toISOString(), zone);
 
   const [title, setTitle] = useState(moment?.title ?? '');
   const [body, setBody] = useState(moment?.body ?? '');
@@ -112,7 +114,7 @@ export function MomentEditor({
 
   const save = async () => {
     if (state.status !== 'ready') return;
-    const occurredAt = fromLocalParts(date, time);
+    const occurredAt = fromLocalParts(date, time, zone);
     if (!occurredAt) {
       setError('Use a real date and time, like 2027-05-01 and 07:30.');
       return;

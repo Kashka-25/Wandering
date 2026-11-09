@@ -24,6 +24,8 @@ import {
 } from '@/features/routes/routeCopy';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { IconButton } from '@/ui/IconButton';
+import { ArrowDownIcon, ArrowUpIcon, RemoveIcon } from '@/ui/icons';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
 import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
@@ -297,33 +299,29 @@ export default function RouteScreen() {
                     <Text variant="body" style={styles.grow} numberOfLines={2}>
                       {name}
                     </Text>
-                  </View>
-                  <View style={styles.actions}>
-                    <Button
+                    <IconButton
+                      icon={ArrowUpIcon}
                       label="Up"
-                      size="compact"
-                      variant="ghost"
+                      hint={`Move ${name} earlier`}
                       disabled={i === 0}
-                      accessibilityHint={`Move ${name} earlier`}
                       onPress={() =>
                         void change((cur) => ({ waypoints: moveItem(cur.waypoints, i, i - 1) }))
                       }
                     />
-                    <Button
+                    <IconButton
+                      icon={ArrowDownIcon}
                       label="Down"
-                      size="compact"
-                      variant="ghost"
+                      hint={`Move ${name} later`}
                       disabled={i === r.waypoints.length - 1}
-                      accessibilityHint={`Move ${name} later`}
                       onPress={() =>
                         void change((cur) => ({ waypoints: moveItem(cur.waypoints, i, i + 1) }))
                       }
                     />
-                    <Button
+                    <IconButton
+                      icon={RemoveIcon}
                       label="Remove"
-                      size="compact"
-                      variant="ghost"
-                      accessibilityHint={`Remove ${name} from the route`}
+                      hint={`Remove ${name} from the route`}
+                      tone="danger"
                       onPress={() =>
                         void change((cur) => ({
                           waypoints: cur.waypoints.filter((_, j) => j !== i),
@@ -440,13 +438,12 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   gapless: { gap: 0 },
   leg: { paddingLeft: 36, paddingVertical: 2 },
-  stop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 44 },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, minHeight: 44 },
   stopBlock: {
     paddingBottom: theme.space.xs,
     borderBottomWidth: 1,
     borderBottomColor: theme.hairline,
   },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end' },
   number: {
     minWidth: 26,
     height: 26,
