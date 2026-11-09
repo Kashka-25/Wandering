@@ -23,11 +23,12 @@ import {
   useInkFraction,
 } from './routeLines';
 import type { WanderingMapProps } from './WanderingMap';
+import { publicUrl } from '@/lib/publicUrl';
 
-// Metro does not bundle web workers, so the worker is served from public/ (scripts/copy-map-worker.mjs).
+// Metro does not bundle web workers, so the worker is served from public/ (scripts/copy-web-assets.mjs).
 // The URL must be absolute: MapLibre resolves relative ones against its own module URL, which Metro rewrites.
 if (typeof window !== 'undefined') {
-  maplibregl.setWorkerUrl(new URL('/maplibre-gl-worker.mjs', window.location.origin).href);
+  maplibregl.setWorkerUrl(publicUrl('maplibre-gl-worker.mjs'));
 }
 
 function readViewport(map: maplibregl.Map): Viewport {
@@ -124,7 +125,7 @@ export function WanderingMap({
   useEffect(() => {
     if (fit)
       mapRef.current?.fitBounds(fit.bounds, {
-        padding: { top: 160, right: 48, bottom: 64, left: 48 },
+        padding: { top: 64, right: 48, bottom: 64, left: 48 },
         duration: 800,
       });
   }, [fit, mapGeneration]);

@@ -13,6 +13,7 @@ export default tseslint.config(
       'supabase/functions/**',
       'apps/mobile/.expo/**',
       'apps/mobile/android/**',
+      'apps/mobile/dist-demo/**',
       'apps/mobile/ios/**',
       'apps/mobile/expo-env.d.ts',
       'apps/mobile/public/maplibre-gl-worker.mjs',

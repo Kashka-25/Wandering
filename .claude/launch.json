@@ -6,8 +6,17 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["expo", "start", "--web", "--port", "8081", "--clear"],
       "cwd": "apps/mobile",
-      "env": { "BROWSER": "none", "CI": "1" },
+      "env": {
+        "BROWSER": "none",
+        "CI": "1"
+      },
       "port": 8081
+    },
+    {
+      "name": "wandering-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve-web-demo.mjs"],
+      "port": 4321
     }
   ]
 }
