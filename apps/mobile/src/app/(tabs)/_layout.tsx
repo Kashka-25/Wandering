@@ -1,4 +1,4 @@
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useRouter, useSegments } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // The brand compass rose: the app icon without the star above and the globe below.
@@ -16,6 +16,8 @@ export default function TabsLayout() {
   const router = useRouter();
   // Android draws edge to edge: the tab bar sits above the system navigation bar, not under it.
   const insets = useSafeAreaInsets();
+  // The compass reads the phone's sensors only while the tab bar is on screen.
+  const tabsShowing = useSegments()[0] === '(tabs)';
   return (
     <Tabs
       screenOptions={{
@@ -57,7 +59,11 @@ export default function TabsLayout() {
                 ]}
                 testID="compass-button"
               >
-                <LivingCompass source={compassEmblem} style={styles.emblem} />
+                <LivingCompass
+                  source={compassEmblem}
+                  style={styles.emblem}
+                  listening={tabsShowing}
+                />
               </Pressable>
             </View>
           ),

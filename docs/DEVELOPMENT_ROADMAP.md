@@ -136,7 +136,7 @@ Delivered as six reviewable slices:
 **3b notes (so far):**
 - The task is defined in the app's entry file (`apps/mobile/index.ts`), so Android finds it when it wakes the app headlessly.
 - Pausing, finishing or discarding stops the service and its notification. Closing the app does not (`killServiceOnDestroy: false`).
-- The gold compass on the Capture button now drifts and settles gently, like a real compass card. It stays still with reduced motion.
+- The gold compass on the Capture button turns with the phone so its north keeps to magnetic north, easing into place like a card floating in liquid. It reads the motion sensors (`expo-sensors` DeviceMotion), which need no permission and never use location, and only while the app is open and the tab bar shows. Without a sensor (and on the web) it drifts and settles gently instead. It stays still with reduced motion. The step-counter permission that `expo-sensors` brings is blocked.
 - **To check on a phone:** the permission flow, the notification, recording with the screen locked, and the app closed mid-journey. Samsung battery settings may need "Unrestricted".
 
 **3a notes:**
