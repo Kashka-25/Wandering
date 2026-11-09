@@ -5,6 +5,7 @@ import {
   ExpeditionsRepository,
   MomentsRepository,
   PhotosRepository,
+  RoutesRepository,
   SYNC_TABLES,
   SyncEngine,
   VisitsRepository,
@@ -39,6 +40,7 @@ export type DataState =
       visits: VisitsRepository;
       photos: PhotosRepository;
       expeditions: ExpeditionsRepository;
+      routes: RoutesRepository;
       sync: SyncEngine;
     };
 
@@ -117,6 +119,7 @@ export function DataProvider({
           visits: new VisitsRepository(deps),
           photos: new PhotosRepository(deps),
           expeditions: new ExpeditionsRepository(deps),
+          routes: new RoutesRepository(deps),
           sync: new SyncEngine({
             db,
             ownerId: userId,

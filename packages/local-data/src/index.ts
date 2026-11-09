@@ -10,3 +10,4 @@ export * from './visits';
 export * from './tables';
 export * from './photos';
 export * from './expeditions';
+export * from './routes';

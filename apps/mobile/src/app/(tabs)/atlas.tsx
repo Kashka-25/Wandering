@@ -3,10 +3,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DeviceSyncStatus } from '@/data/DeviceSyncStatus';
+import { useLocalQuery } from '@/data/useLocalQuery';
 import { useDestinations } from '@/features/destinations/useDestinations';
 import type { MapPin, MapViewport } from '@/features/map/mapItems';
 import { WORLD_VIEW } from '@/features/map/mapConfig';
 import { MapOfflineNote } from '@/features/map/MapStatus';
+import type { MapRoute } from '@/features/map/routeLines';
 import { WanderingMap, type MapFocus } from '@/features/map/WanderingMap';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
 import { placeRefFor, type PlaceResult, zoomFor } from '@/features/search/searchApi';
@@ -34,6 +36,7 @@ export default function AtlasScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ add?: string }>();
   const places = useDestinations();
+  const savedRoutes = useLocalQuery((d) => d.routes.list(), []);
   const [adding, setAdding] = useState(false);
   const [found, setFound] = useState<PlaceResult | null>(null);
   const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
@@ -49,6 +52,14 @@ export default function AtlasScreen() {
   }, [params.add, router]);
 
   const all = places.status === 'ready' ? places.destinations : undefined;
+  // Planned routes are drawn in ink under the markers (PRODUCT_SPEC D-1).
+  const routes = useMemo<MapRoute[] | undefined>(
+    () =>
+      savedRoutes.status === 'ready'
+        ? savedRoutes.data.map((r) => ({ id: r.id, points: r.waypoints, travelMode: r.travelMode }))
+        : undefined,
+    [savedRoutes],
+  );
   const pins = useMemo<MapPin[] | undefined>(
     () =>
       all
@@ -122,6 +133,7 @@ export default function AtlasScreen() {
             onSelectPin={(pin) => router.push({ pathname: '/place/[id]', params: { id: pin.id } })}
             onLongPress={addAt}
             focus={focus}
+            routes={routes}
             onViewportChange={(v: MapViewport) => {
               center.current = v.center;
             }}

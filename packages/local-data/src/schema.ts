@@ -163,6 +163,28 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       );
     `,
   },
+  {
+    // Phase 2f: planned routes, one synced record each with its waypoints inside (ADR 0014).
+    version: 5,
+    sql: `
+      CREATE TABLE routes (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        expedition_id     TEXT,
+        name              TEXT NOT NULL,
+        travel_mode       TEXT NOT NULL DEFAULT 'walk'
+                            CHECK (travel_mode IN ('walk','cycle','drive','transit','boat','flight')),
+        notes             TEXT,
+        waypoints         TEXT NOT NULL DEFAULT '[]',
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX routes_expedition ON routes (expedition_id) WHERE deleted_at IS NULL;
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

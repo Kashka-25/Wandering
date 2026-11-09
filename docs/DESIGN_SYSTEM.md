@@ -43,6 +43,17 @@
 
 These were chosen to be separable under common colour-vision deficiencies when combined with shape. Phase 1 adds an automated contrast and colour-blind simulation check in the tokens package test suite.
 
+### Semantic: routes
+
+| Token | Hex | Use |
+|---|---|---|
+| `route.ink` | `#5B4332` (`earth.700`) | Planned route lines, like a pen line on an atlas plate. Dashed for flights and crossings. |
+| `route.casing` | `#FBF7EE` (`parchment.50`) | A soft casing under the ink, so lines read across roads and water |
+| `route.waypoint` | `#B08A3E` (`gold.500`) | Numbered waypoint discs, outlined in ink |
+| `route.waypointText` | `#1E1F1C` (`charcoal.900`) | Waypoint numbers |
+
+The ink meets 3:1 against every atlas surface it crosses, and waypoint numbers meet 4.5:1 on brass. Both are tested in the tokens package.
+
 ### Semantic: social and system
 
 | Token | Hex | Use |

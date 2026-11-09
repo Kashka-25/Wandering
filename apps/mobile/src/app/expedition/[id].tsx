@@ -18,6 +18,7 @@ import {
   parseAmount,
   STATUS_LABEL,
 } from '@/features/expeditions/expeditionCopy';
+import { routeSummary } from '@/features/routes/routeCopy';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
@@ -69,6 +70,7 @@ export default function ExpeditionScreen() {
     async (d) => ({
       expedition: await d.expeditions.get(String(id)),
       places: await d.destinations.list(),
+      routes: await d.routes.listForExpedition(String(id)),
     }),
     [id],
   );
@@ -81,6 +83,7 @@ export default function ExpeditionScreen() {
 
   const x = q.status === 'ready' ? q.data.expedition : null;
   const places = q.status === 'ready' ? q.data.places : [];
+  const routes = q.status === 'ready' ? q.data.routes : [];
   useEffect(() => {
     if (x) setDraft((d) => d ?? toDraft(x));
   }, [x]);
@@ -282,6 +285,40 @@ export default function ExpeditionScreen() {
             label={adding ? 'Done adding' : 'Add a place'}
             variant="secondary"
             onPress={() => setAdding((a) => !a)}
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          <Text variant="h3">Routes</Text>
+          {routes.length === 0 ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              {x.itinerary.length >= 2
+                ? 'Draw the way between your stops, and see how far it is.'
+                : 'Draw the way you’ll travel, through your places or any spot on the map.'}
+            </Text>
+          ) : null}
+          {routes.map((r) => (
+            <Pressable
+              key={r.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${r.name}, ${routeSummary(r)}`}
+              onPress={() => router.push({ pathname: '/route/[id]', params: { id: r.id } })}
+              style={styles.pick}
+            >
+              <View style={styles.grow}>
+                <Text variant="body">{r.name}</Text>
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  {routeSummary(r)}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+          <Button
+            label="Draw a route"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/route/new', params: { expeditionId: x.id } })}
           />
         </View>
       </Card>

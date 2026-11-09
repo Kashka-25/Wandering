@@ -66,8 +66,8 @@ job_status           : requested | processing | ready | failed | expired | cance
 | `expedition_destinations` | `expedition_id`, `destination_id`, `owner_id`, `position int`, `planned_arrival`, `planned_departure`, `notes`; PK (`expedition_id`, `destination_id`) | 🟠 | Unique (`expedition_id`, `position`) deferrable, for reordering |
 | `expedition_companions` | `id`, `expedition_id`, `owner_id`, `friend_id` (nullable), `display_name` | 🟠 | Informational only. **Grants no access** to the companion. |
 | `checklist_items` | `id`, `expedition_id`, `owner_id`, `label`, `done`, `position` | 🟠 | |
-| `routes` | `id`, `owner_id`, `expedition_id` (nullable), `name`, `travel_mode`, `notes`, `geometry geography(LineString)` (derived from waypoints or routing provider), `distance_m`, `provider` (`straight` / `ors` / ...), `compare_journey_id` (nullable) | 🟠 | Planned routes only. Recorded paths live on `journeys`. |
-| `route_waypoints` | `id`, `route_id`, `owner_id`, `position`, `location geography(Point)`, `destination_id` (nullable), `label` | 🟠 | Unique (`route_id`, `position`) deferrable |
+| `routes` | `id`, `owner_id`, `expedition_id` (nullable, not a foreign key), `name`, `travel_mode route_travel_mode`, `notes`, `waypoints` as a validated JSONB list of `{ lat, lng, label?, destination_id? }` (up to 100), and the server-generated `path geography(LineString)` and `distance_m` (built 2f, ADR 0014; `provider` and `compare_journey_id` later) | 🟠 | Planned routes only. Recorded paths live on `journeys`. Owner only; RLS refuses links to someone else's place or expedition. Synced by `sync_push/pull_routes`. Included in the export. |
+| `route_waypoints` | `id`, `route_id`, `owner_id`, `position`, `location geography(Point)`, `destination_id` (nullable), `label` | 🟠 | Replaced by the `waypoints` list on `routes` (ADR 0014). |
 
 ## 3. Personal Journeys
 

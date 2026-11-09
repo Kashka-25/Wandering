@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './contrast';
-import { destinationStatus, lightTheme, mapPalette, markerOutline, palette } from './tokens';
+import { destinationStatus, lightTheme, mapPalette, markerOutline, palette, route } from './tokens';
 
 const AA_TEXT = 4.5;
 const AA_GRAPHIC = 3;
@@ -53,5 +53,18 @@ describe('map labels', () => {
       expect(contrastRatio(text, m.land)).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrastRatio(m.waterLabel, m.water)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('route lines', () => {
+  it('the ink reads as a graphic on every atlas surface it crosses', () => {
+    const m = mapPalette.atlas;
+    for (const bg of [m.land, m.landuse, m.park, m.wood, m.water, m.roadMajor, route.casing]) {
+      expect(contrastRatio(route.ink, bg)).toBeGreaterThanOrEqual(AA_GRAPHIC);
+    }
+  });
+
+  it('waypoint numbers are readable on brass', () => {
+    expect(contrastRatio(route.waypointText, route.waypoint)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 });

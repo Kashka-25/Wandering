@@ -85,14 +85,15 @@ cd android && ./gradlew assembleDebug --max-workers=1 -PreactNativeArchitectures
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0013 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0014 (add a new ADR for any architectural change)
 
 ## Status
 
 Phase 0 (architecture), Phase 1a–1f (foundation) and Phase 2a–2e (places, search, check-ins and
 Moments, photos, expeditions and profile photo) are done and merged to `main` (PR #1, 8 Nov 2026).
 The dev build ran on Cassidy's Galaxy S23 on 8 Nov 2026 against `wandering-staging`, and
-Cassidy reported it "works a treat". Next: 2f Routes, then refinements and Phase 3.
+Cassidy reported it "works a treat". 2f Routes is built on `feat/phase-2f-routes`, which completes
+Phase 2. Next: refinements and Phase 3.
 
 Open decisions: Q3 automatic-tracking library, Q4 the [Proposed] spec items, Q5 iOS timing,
 production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender
