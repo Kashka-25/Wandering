@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
+import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import { SHOW_NAMES_FROM_ZOOM, useMapItems, WORLD_BOUNDS, type Viewport } from './mapItems';
 import { MapUnavailable } from './MapStatus';
@@ -238,7 +239,7 @@ export function WanderingMap({
           >
             <WaypointMarkerView number={w.number} />
           </button>,
-          elementFor(w.key, [w.lng, w.lat]),
+          elementFor(w.key, [nearestCopy(w.lng, viewportCenterLng(viewport.bounds)), w.lat]),
           w.key,
         ),
       )}

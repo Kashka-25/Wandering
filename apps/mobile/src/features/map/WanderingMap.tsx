@@ -9,6 +9,7 @@ import {
 import type { MapExperience } from '@wandering/geo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
 import { theme } from '@/ui/theme';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import {
@@ -171,7 +172,7 @@ export function WanderingMap({
           <ViewAnnotation
             key={w.key}
             id={w.key}
-            lngLat={[w.lng, w.lat]}
+            lngLat={[nearestCopy(w.lng, viewportCenterLng(viewport.bounds)), w.lat]}
             onPress={() => onSelectWaypoint?.(w)}
           >
             <View
