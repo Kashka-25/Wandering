@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { checklistProgress, dateRange, STATUS_LABEL } from '@/features/expeditions/expeditionCopy';
+import { routeSummary } from '@/features/routes/routeCopy';
 import { ProfileButton } from '@/features/profile/ProfileButton';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -17,6 +18,7 @@ export default function PlanScreen() {
   const data = useLocalQuery(
     async (d) => ({
       expeditions: await d.expeditions.list(),
+      routes: await d.routes.list(),
       wishlist: (await d.destinations.list()).filter((p) => p.status === 'wishlist').length,
     }),
     [],
@@ -94,6 +96,43 @@ export default function PlanScreen() {
           })}
         </>
       )}
+      {data.status === 'ready' ? (
+        <View style={styles.routes}>
+          <Text variant="h3" color={theme.color.brand}>
+            Routes
+          </Text>
+          {data.data.routes.length === 0 ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              Draw the way you’ll travel, through your places or any spot on the map.
+            </Text>
+          ) : null}
+          {data.data.routes.map((r) => {
+            const expedition = data.data.expeditions.find((x) => x.id === r.expeditionId);
+            return (
+              <Pressable
+                key={r.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${r.name}, ${routeSummary(r)}`}
+                onPress={() => router.push({ pathname: '/route/[id]', params: { id: r.id } })}
+              >
+                <Card>
+                  <View style={styles.card}>
+                    <Text variant="h3">{r.name}</Text>
+                    <Text variant="caption" color={theme.color.textSecondary}>
+                      {[routeSummary(r), expedition?.title].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                </Card>
+              </Pressable>
+            );
+          })}
+          <Button
+            label="Draw a route"
+            variant="secondary"
+            onPress={() => router.push('/route/new')}
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -102,4 +141,5 @@ const styles = StyleSheet.create({
   card: { gap: theme.space.xs },
   row: { flexDirection: 'row', alignItems: 'baseline', gap: theme.space.sm },
   grow: { flex: 1 },
+  routes: { gap: theme.space.md },
 });

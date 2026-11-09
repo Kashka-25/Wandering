@@ -1,7 +1,15 @@
-import { Camera, Map, ViewAnnotation, type CameraRef } from '@maplibre/maplibre-react-native';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map,
+  ViewAnnotation,
+  type CameraRef,
+} from '@maplibre/maplibre-react-native';
 import type { MapExperience } from '@wandering/geo';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
 import { theme } from '@/ui/theme';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import {
@@ -13,7 +21,23 @@ import {
   type Viewport,
 } from './mapItems';
 import { MapUnavailable } from './MapStatus';
-import { ClusterMarkerView, clusterLabel, PinMarkerView, pinLabel } from './MarkerViews';
+import {
+  ClusterMarkerView,
+  clusterLabel,
+  PinMarkerView,
+  pinLabel,
+  WaypointMarkerView,
+  waypointLabel,
+} from './MarkerViews';
+import {
+  ROUTE_SOURCE_ID,
+  routeFeatures,
+  routeLayers,
+  useDrawnRoutes,
+  useInkFraction,
+  type MapRoute,
+  type MapWaypoint,
+} from './routeLines';
 
 export interface WanderingMapProps {
   experience: MapExperience;
@@ -26,6 +50,20 @@ export interface WanderingMapProps {
   onViewportChange?: (viewport: MapViewport) => void;
   /** Move the camera here. A new `key` moves it again, even to the same spot. */
   focus?: MapFocus;
+  /** Planned routes to draw as ink lines. */
+  routes?: readonly MapRoute[];
+  /** Numbered waypoints of the route being edited. */
+  waypoints?: readonly MapWaypoint[];
+  onSelectWaypoint?: (waypoint: MapWaypoint) => void;
+  /** A new value draws the active routes again with the ink-in animation. */
+  inkKey?: string;
+  /** Fit the camera around these bounds. A new `key` fits again. */
+  fit?: MapFit;
+}
+
+export interface MapFit {
+  key: string;
+  bounds: [west: number, south: number, east: number, north: number];
 }
 
 export interface MapFocus {
@@ -48,6 +86,11 @@ export function WanderingMap({
   onLongPress,
   onViewportChange,
   focus,
+  routes,
+  waypoints,
+  onSelectWaypoint,
+  inkKey,
+  fit,
 }: WanderingMapProps) {
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -58,11 +101,25 @@ export function WanderingMap({
   const camera = useRef<CameraRef>(null);
   const style = mapStyleFor(experience);
   const items = useMapItems(pins, viewport);
+  const drawn = useDrawnRoutes(routes);
+  const ink = useInkFraction(inkKey);
+  const lines = useMemo(() => routeFeatures(drawn, ink), [drawn, ink]);
+
+  // Camera moves asked for before the map has loaded are ignored by MapLibre, so they wait for it.
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    if (focus)
+    if (focus && loaded)
       camera.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom, duration: 1200 });
-  }, [focus]);
+  }, [focus, loaded]);
+
+  useEffect(() => {
+    if (fit && loaded)
+      camera.current?.fitBounds(fit.bounds, {
+        padding: { top: 64, right: 48, bottom: 64, left: 48 },
+        duration: 800,
+      });
+  }, [fit, loaded]);
 
   if (!mapConfig.ok || !style) {
     return (
@@ -75,6 +132,7 @@ export function WanderingMap({
         message="The map tiles couldn’t be reached. Check your connection."
         onRetry={() => {
           setFailed(false);
+          setLoaded(false);
           setAttempt((a) => a + 1);
         }}
       />
@@ -92,6 +150,7 @@ export function WanderingMap({
         compass
         tintColor={experience === 'atlas' ? theme.color.brand : theme.social.accent}
         onDidFailLoadingMap={() => setFailed(true)}
+        onDidFinishLoadingMap={() => setLoaded(true)}
         onLongPress={(e) => {
           const [lng, lat] = e.nativeEvent.lngLat;
           onLongPress?.({ lat, lng });
@@ -107,6 +166,29 @@ export function WanderingMap({
         }}
       >
         <Camera ref={camera} initialViewState={WORLD_VIEW} />
+        {drawn.length > 0 ? (
+          <GeoJSONSource id={ROUTE_SOURCE_ID} data={lines}>
+            <Layer type="line" {...routeLayers.casing} />
+            <Layer type="line" {...routeLayers.solid} />
+            <Layer type="line" {...routeLayers.dashed} />
+          </GeoJSONSource>
+        ) : null}
+        {(waypoints ?? []).map((w) => (
+          <ViewAnnotation
+            key={w.key}
+            id={w.key}
+            lngLat={[nearestCopy(w.lng, viewportCenterLng(viewport.bounds)), w.lat]}
+            onPress={() => onSelectWaypoint?.(w)}
+          >
+            <View
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={waypointLabel(w.number, w.label)}
+            >
+              <WaypointMarkerView number={w.number} />
+            </View>
+          </ViewAnnotation>
+        ))}
         {items.map((item) =>
           item.kind === 'pin' ? (
             <ViewAnnotation

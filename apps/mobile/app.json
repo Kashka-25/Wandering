@@ -15,7 +15,7 @@
     "android": {
       "package": "app.wandering.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#1F3A2C",
+        "backgroundColor": "#F2D7AF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

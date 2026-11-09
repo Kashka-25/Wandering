@@ -62,7 +62,20 @@ Delivered as six reviewable slices:
 | **2c Check-ins, visits and Moments** ✅ | Check in here (one-time foreground location, nearest of your places within 300 m or a new place), `destination_visits`, text Moments (title, entry, date and time, tags, linked place, optional position), Journal with a day-grouped timeline of Moments and visits, a map of Moments, word search and tag filters. Place cards show visits and linked Moments. |
 | **2d Photos** ✅ | Up to 10 photos per Moment from the gallery or camera. Each is shrunk to 2048 px, re-encoded, and byte-checked for EXIF/XMP/IPTC before it is kept, so location is never uploaded. Files stay in the app's private folder, upload to the owner-only `private-media` bucket before their record syncs, and download once on other devices through 10-minute signed links. Deleted photos, deleted Moments and purged accounts have their files removed by the `media-cleanup` Edge Function. **Avatar and place covers move to 2e.** |
 | **2e Expeditions and profile photo** ✅ | Plan tab. Create an expedition, optionally gathering wishlist and saved places in the order ticked; they become Planned. Itinerary reordering, checklist, informational companions (names only), dates, region, budget with currency, intention, preparation notes, and status (planning, completed, set aside). One synced record per expedition (ADR 0013). Profile photo: square crop, processed like every photo, in a private `avatars` bucket readable only by people who can see the profile (blocks and pending deletion hide it), shown in the header. **Place covers and per-place activities move to later.** |
-| 2f Routes | Waypoint editor, geodesic distance, travel modes, route drawing |
+| **2f Routes** ✅ | Route editor: waypoints from your places (tap a pin or pick from a list) or any spot (long-press), reorder and remove, distance per leg and in total (great-circle, as the crow flies), six travel modes, notes. A route can start from an expedition's itinerary, and expeditions list their routes. Lines are drawn in ink with great-circle arcs, dashed for flights and crossings, and ink in when opened (a plain draw with reduced motion). Routes show on the Atlas and the Plan tab. One synced record per route, with the line and distance worked out by the server (ADR 0014). |
+
+**2f notes:**
+- pgTAP suite 011 covers routes: owner only, no links to someone else's place or expedition, waypoint shapes, the server's distance, the export, and account deletion. The end-to-end sync test syncs a place, an expedition and a route made offline, then a reorder from a second device.
+- Distances are geodesic. Road and path routing can come later through a `RoutingProvider` (ADR 0004) without changing the record.
+- The web preview can't store routes (no personal data on web), so routes are made on the phone.
+- **To check on a phone:** the ink-in animation's smoothness, long-press inside the scrolling editor, and routes across the antimeridian.
+
+**First phone run (8 Nov 2026):**
+- The Android dev build ran on Cassidy's Galaxy S23 (SM-S911B) over USB against `wandering-staging`. Cassidy signed up and tried the app and reported it "works a treat". This meets the 1c "done when" (app runs on the Samsung phone).
+- The sign-in screen rendered as designed (Fraunces and Inter, parchment card, brass button) with no errors in the device log.
+- Not yet checked one by one on the phone: photo rotation (2d), marker clustering at low zoom, and offline-then-reconnect sync. These go in a phone test checklist with the refinements.
+- Seen: the strip behind Android's navigation buttons is grey, not parchment.
+- Building on Windows needed long paths, CMake 3.31.6 and a one-chip, low-memory build (see CLAUDE.md, `scripts/android-windows-build.gradle`).
 
 **2a notes:**
 - History is recorded by a server trigger when a change syncs, so several offline changes made before one sync appear as a single step. Visits arrive in 2c.

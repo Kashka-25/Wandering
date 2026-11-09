@@ -1,12 +1,27 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import * as maplibregl from 'maplibre-gl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
+import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import { SHOW_NAMES_FROM_ZOOM, useMapItems, WORLD_BOUNDS, type Viewport } from './mapItems';
 import { MapUnavailable } from './MapStatus';
-import { ClusterMarkerView, clusterLabel, PinMarkerView, pinLabel } from './MarkerViews';
+import {
+  ClusterMarkerView,
+  clusterLabel,
+  PinMarkerView,
+  pinLabel,
+  WaypointMarkerView,
+  waypointLabel,
+} from './MarkerViews';
+import {
+  ROUTE_SOURCE_ID,
+  routeFeatures,
+  routeLayers,
+  useDrawnRoutes,
+  useInkFraction,
+} from './routeLines';
 import type { WanderingMapProps } from './WanderingMap';
 
 // Metro does not bundle web workers, so the worker is served from public/ (scripts/copy-map-worker.mjs).
@@ -29,6 +44,11 @@ export function WanderingMap({
   onLongPress,
   onViewportChange,
   focus,
+  routes,
+  waypoints,
+  onSelectWaypoint,
+  inkKey,
+  fit,
 }: WanderingMapProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -42,6 +62,9 @@ export function WanderingMap({
   });
   const style = mapStyleFor(experience);
   const items = useMapItems(pins, viewport);
+  const drawn = useDrawnRoutes(routes);
+  const ink = useInkFraction(inkKey);
+  const lines = useMemo(() => routeFeatures(drawn, ink), [drawn, ink]);
 
   // Callbacks change on every render; the map listeners read the latest ones through a ref.
   const handlers = useRef({ onLongPress, onViewportChange });
@@ -98,6 +121,33 @@ export function WanderingMap({
       mapRef.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom, duration: 1200 });
   }, [focus, mapGeneration]);
 
+  useEffect(() => {
+    if (fit)
+      mapRef.current?.fitBounds(fit.bounds, {
+        padding: { top: 160, right: 48, bottom: 64, left: 48 },
+        duration: 800,
+      });
+  }, [fit, mapGeneration]);
+
+  // Route lines: one GeoJSON source with a casing and two ink layers (solid, and dashed for flights).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const source = map.getSource(ROUTE_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      if (source) {
+        source.setData(lines);
+        return;
+      }
+      map.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data: lines });
+      for (const layer of [routeLayers.casing, routeLayers.solid, routeLayers.dashed]) {
+        map.addLayer({ ...layer, type: 'line', source: ROUTE_SOURCE_ID });
+      }
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once('load', apply);
+  }, [lines, mapGeneration]);
+
   // One DOM element per marker. React renders into it through a portal below.
   const elementFor = (key: string, lngLat: [number, number]) => {
     let entry = markers.current.get(key);
@@ -118,7 +168,7 @@ export function WanderingMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const keep = new Set(items.map((i) => i.key));
+    const keep = new Set([...items.map((i) => i.key), ...(waypoints ?? []).map((w) => w.key)]);
     markers.current.forEach(({ marker }, key) => {
       if (!keep.has(key)) {
         marker.remove();
@@ -127,7 +177,7 @@ export function WanderingMap({
         marker.addTo(map);
       }
     });
-  }, [items, mapGeneration]);
+  }, [items, waypoints, mapGeneration]);
 
   if (!mapConfig.ok || !style) {
     return (
@@ -177,6 +227,20 @@ export function WanderingMap({
           ),
           elementFor(item.key, item.lngLat),
           item.key,
+        ),
+      )}
+      {(waypoints ?? []).map((w) =>
+        createPortal(
+          <button
+            type="button"
+            aria-label={waypointLabel(w.number, w.label)}
+            onClick={() => onSelectWaypoint?.(w)}
+            style={buttonReset}
+          >
+            <WaypointMarkerView number={w.number} />
+          </button>,
+          elementFor(w.key, [nearestCopy(w.lng, viewportCenterLng(viewport.bounds)), w.lat]),
+          w.key,
         ),
       )}
     </View>

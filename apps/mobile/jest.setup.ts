@@ -18,8 +18,15 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   const { forwardRef, useImperativeHandle } = require('react');
   // The camera is controlled through a ref; the stand-in accepts the same calls and does nothing.
   const Camera = forwardRef((_props: unknown, ref: unknown) => {
-    useImperativeHandle(ref, () => ({ flyTo: jest.fn(), easeTo: jest.fn(), jumpTo: jest.fn() }));
+    useImperativeHandle(ref, () => ({
+      flyTo: jest.fn(),
+      easeTo: jest.fn(),
+      jumpTo: jest.fn(),
+      fitBounds: jest.fn(),
+    }));
     return null;
   });
-  return { Map: View, Camera, ViewAnnotation };
+  // Route lines are drawn natively; in tests the source is a plain View and layers draw nothing.
+  const Layer = () => null;
+  return { Map: View, Camera, ViewAnnotation, GeoJSONSource: View, Layer };
 });

@@ -6,6 +6,7 @@ import { DestinationsRepository } from '../destinations';
 import { ExpeditionsRepository } from '../expeditions';
 import { MomentsRepository } from '../moments';
 import { PHOTO_BUCKET, PhotosRepository, type PhotoFiles } from '../photos';
+import { RoutesRepository } from '../routes';
 import { SYNC_TABLES } from '../tables';
 import { VisitsRepository } from '../visits';
 import { LocalDatabase } from '../driver';
@@ -64,6 +65,7 @@ async function device(client: SupabaseClient, userId: string) {
     visits: new VisitsRepository(deps),
     photos: new PhotosRepository(deps),
     expeditions: new ExpeditionsRepository(deps),
+    routes: new RoutesRepository(deps),
     files: storageFiles(client),
     engine: new SyncEngine({ db, transport, ownerId: userId, tables: SYNC_TABLES }),
     db,
@@ -243,6 +245,40 @@ describe('sync against the local Supabase stack', () => {
     expect(await laptop.engine.sync()).toMatchObject({ pushed: 1, conflicts: 0 });
     await phone.engine.sync();
     expect((await phone.expeditions.get(x.id))?.checklist[0]?.done).toBe(true);
+  });
+
+  it('syncs a route through a place, made offline, and the server measures it', async () => {
+    const phone = await device(a.client, a.userId);
+    const laptop = await device(a.client, a.userId);
+    const lisbon = await phone.repo.create({
+      name: 'Lisbon',
+      location: { lat: 38.7223, lng: -9.1393 },
+    });
+    const x = await phone.expeditions.create({ title: 'Portugal by train' });
+    const r = await phone.routes.create({
+      name: 'Down the coast',
+      travelMode: 'transit',
+      expeditionId: x.id,
+      waypoints: [
+        { lat: 38.7223, lng: -9.1393, label: 'Lisbon', destinationId: lisbon.id },
+        { lat: 41.1579, lng: -8.6291, label: 'Porto' },
+      ],
+    });
+    // Place, expedition and route all go up in one run, in that order.
+    expect(await phone.engine.sync()).toMatchObject({ pushed: 3, conflicts: 0, rejected: 0 });
+
+    const { data } = await a.client.from('routes').select('distance_m').eq('id', r.id).single();
+    expect((data as { distance_m: number }).distance_m / 1000).toBeCloseTo(274, 0);
+
+    await laptop.engine.sync();
+    expect(await laptop.routes.listForExpedition(x.id)).toMatchObject([
+      { id: r.id, travelMode: 'transit', waypoints: r.waypoints, syncState: 'synced' },
+    ]);
+
+    await laptop.routes.update(r.id, (cur) => ({ waypoints: [...cur.waypoints].reverse() }));
+    expect(await laptop.engine.sync()).toMatchObject({ pushed: 1, conflicts: 0 });
+    await phone.engine.sync();
+    expect((await phone.routes.get(r.id))?.waypoints[0]?.label).toBe('Porto');
   });
 
   it('never lets another account read or overwrite those places', async () => {

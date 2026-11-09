@@ -57,6 +57,27 @@ npm run android --workspace @wandering/mobile  # Android dev build
 - Location is foreground-only and asked for on tap; photos are stripped of EXIF before keeping.
   Keep privacy defaults off and server-enforced (see PRIVACY_MODEL).
 
+## Android build on Windows (Galaxy S23 over USB)
+
+The plain `npm run android` build fails on this PC. What works (first done 8 Nov 2026):
+
+- Windows long paths are on (`LongPathsEnabled=1`, set by Cassidy as admin), and CMake 3.31.6 is
+  installed in the Android SDK (`%LOCALAPPDATA%\Android\Sdk\cmake\3.31.6`, from Google's
+  repository). Its ninja 1.12 handles React Native's ~315-character paths; the default 3.22.1 doesn't.
+- Build only the S23's chip, one task at a time (the PC has 14 GB RAM and runs out otherwise):
+
+```bash
+cd apps/mobile && npx expo prebuild --platform android --no-install
+cd android && ./gradlew assembleDebug --max-workers=1 -PreactNativeArchitectures=arm64-v8a --init-script ../../../scripts/android-windows-build.gradle
+```
+
+- Set `ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk` and `JAVA_HOME` to Android Studio's `jbr` first.
+  `adb` is in `%LOCALAPPDATA%\Android\Sdk\platform-tools`.
+- Install with `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`, then
+  `adb reverse tcp:8081 tcp:8081` and `npx expo start apps/mobile` from the repo root.
+- The first full build takes about 15–20 minutes. Later builds only redo what changed.
+  `C:\wb` is the C++ build cache and can be deleted.
+
 ## Where things are documented
 
 - `docs/PRODUCT_SPEC.md` — principles, requirements, open questions (§6)
@@ -64,13 +85,15 @@ npm run android --workspace @wandering/mobile  # Android dev build
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0013 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0014 (add a new ADR for any architectural change)
 
 ## Status
 
 Phase 0 (architecture), Phase 1a–1f (foundation) and Phase 2a–2e (places, search, check-ins and
-Moments, photos, expeditions and profile photo) are done on `feat/phase-1-foundation`.
-Next: 2f Routes. **Nothing has run on a real phone yet.**
+Moments, photos, expeditions and profile photo) are done and merged to `main` (PR #1, 8 Nov 2026).
+The dev build ran on Cassidy's Galaxy S23 on 8 Nov 2026 against `wandering-staging`, and
+Cassidy reported it "works a treat". 2f Routes is built on `feat/phase-2f-routes`, which completes
+Phase 2. Next: refinements and Phase 3.
 
 Open decisions: Q3 automatic-tracking library, Q4 the [Proposed] spec items, Q5 iOS timing,
 production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender

@@ -14,5 +14,7 @@
 | [0010](0010-destinations-unify-saved-places-with-status-history.md) | Destinations unify SavedPlace, with status history | Accepted* |
 | [0011](0011-network-integration-layer.md) | Integration layer for YOU and Kronk | Accepted (structure) |
 | [0012](0012-local-data-layer-and-sync-protocol.md) | Local data layer and sync protocol (amends 0005) | Accepted |
+| [0013](0013-expeditions-as-one-synced-document.md) | An expedition syncs as one record, with its lists inside | Accepted |
+| [0014](0014-routes-as-one-synced-record.md) | A route syncs as one record, with its waypoints inside | Accepted |
 
 \* Accepted pending the owner's review of Phase 0.

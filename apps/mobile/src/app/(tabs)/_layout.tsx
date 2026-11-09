@@ -1,6 +1,10 @@
 import { Tabs, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { AtlasIcon, CompassIcon, JournalIcon, PlanIcon, SocialIcon } from '@/ui/icons';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// The brand compass rose: the app icon without the star above and the globe below.
+import compassEmblem from '../../../assets/compass-emblem.png';
+import { AtlasIcon, JournalIcon, PlanIcon, SocialIcon } from '@/ui/icons';
+
 import { theme } from '@/ui/theme';
 
 /**
@@ -9,6 +13,8 @@ import { theme } from '@/ui/theme';
  */
 export default function TabsLayout() {
   const router = useRouter();
+  // Android draws edge to edge: the tab bar sits above the system navigation bar, not under it.
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -19,8 +25,9 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: theme.palette.parchment[50],
           borderTopColor: theme.hairline,
-          height: 72,
+          height: 72 + insets.bottom,
           paddingTop: 6,
+          paddingBottom: insets.bottom,
         },
       }}
     >
@@ -49,7 +56,11 @@ export default function TabsLayout() {
                 ]}
                 testID="compass-button"
               >
-                <CompassIcon color={theme.palette.parchment[50]} size={30} />
+                <Image
+                  source={compassEmblem}
+                  style={styles.emblem}
+                  accessibilityIgnoresInvertColors
+                />
               </Pressable>
             </View>
           ),
@@ -68,6 +79,7 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
+  emblem: { width: 46, height: 46 },
   compassSlot: { flex: 1, alignItems: 'center' },
   compass: {
     marginTop: -22,

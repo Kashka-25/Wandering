@@ -30,6 +30,17 @@ export const social = {
   freshStale: '#8A8578',
 } as const;
 
+/**
+ * Planned routes (Phase 2f): drawn in ink, like a pen line on an atlas plate, with brass waypoints.
+ * A casing in parchment keeps the line readable where it crosses roads and water.
+ */
+export const route = {
+  ink: palette.earth[700],
+  casing: palette.parchment[50],
+  waypoint: palette.gold[500],
+  waypointText: palette.charcoal[900],
+} as const;
+
 export const semantic = {
   danger: '#A63D2F',
   success: '#3E7A4F',

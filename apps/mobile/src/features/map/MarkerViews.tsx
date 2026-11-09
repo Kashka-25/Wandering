@@ -51,6 +51,21 @@ export function ClusterMarkerView({ count }: { count: number }) {
   );
 }
 
+/** A route waypoint: a brass disc with its number, so order reads without colour. */
+export function WaypointMarkerView({ number }: { number: number }) {
+  return (
+    <View pointerEvents="none" style={styles.waypoint}>
+      <Text variant="label" color={theme.route.waypointText}>
+        {number}
+      </Text>
+    </View>
+  );
+}
+
+export function waypointLabel(number: number, label: string): string {
+  return `Waypoint ${number}: ${label}`;
+}
+
 export function clusterLabel(count: number): string {
   return `${count} here. Zoom in to see them.`;
 }
@@ -78,6 +93,18 @@ const styles = StyleSheet.create({
   },
   momentLine: { height: 2, borderRadius: 1, backgroundColor: theme.palette.terracotta[600] },
   momentLineShort: { width: '60%' },
+  waypoint: {
+    minWidth: 26,
+    height: 26,
+    paddingHorizontal: 4,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.route.waypoint,
+    borderWidth: 2,
+    borderColor: theme.route.ink,
+    ...theme.shadow,
+  },
   cluster: {
     alignItems: 'center',
     justifyContent: 'center',

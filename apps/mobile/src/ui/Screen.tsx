@@ -29,7 +29,14 @@ export function Screen({
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + theme.space.lg }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + theme.space.lg,
+            // Room to scroll the last card clear of Android's navigation bar.
+            paddingBottom: insets.bottom + theme.space['3xl'],
+          },
+        ]}
         contentInsetAdjustmentBehavior="never"
       >
         <View style={styles.header}>
