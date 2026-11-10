@@ -219,6 +219,7 @@ export function createDemoSupabase(): SupabaseClient {
       if (fn === 'post_story') return unavailable('Stories');
 
       if (fn === 'start_sharing') return unavailable('Location sharing');
+      if (fn === 'send_feedback') return unavailable('Sending feedback');
       if (fn === 'find_people' || fn === 'send_friend_request')
         return unavailable('Finding friends');
       if (fn === 'request_account_deletion' || fn === 'cancel_account_deletion')

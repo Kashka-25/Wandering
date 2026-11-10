@@ -114,6 +114,7 @@ export function createFakeSupabase(initial: FakeSession | null) {
     /** Invitations to meet and their answers, as sent. */
     meets: [] as Record<string, unknown>[],
     nearby: [] as Record<string, unknown>[],
+    feedback: [] as Record<string, unknown>[],
   };
   const personJson = (p: (typeof social.people)[number]) => ({
     ...p,
@@ -231,6 +232,9 @@ export function createFakeSupabase(initial: FakeSession | null) {
       case 'answer_meet':
         social.meets.push({ fn, ...args });
         return null;
+      case 'send_feedback':
+        social.feedback.push(args);
+        return 'feedback-1';
       case 'nearby_friends':
         return social.nearby;
       case 'my_blocks':

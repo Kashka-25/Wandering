@@ -10,6 +10,7 @@ import {
   type Person,
 } from '@/features/social/friendsApi';
 import { PersonAvatar } from '@/features/social/PersonAvatar';
+import { inviteFriend } from '@/features/beta/beta';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -67,7 +68,7 @@ function PersonRow({
  */
 export default function FriendsScreen() {
   const router = useRouter();
-  const { client } = useSignedIn();
+  const { client, userId } = useSignedIn();
   const offline = useIsOffline();
   const [list, setList] = useState<FriendsList | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -241,6 +242,7 @@ export default function FriendsScreen() {
 
           <Card>
             <View style={styles.section}>
+              <Button label="Invite a friend" onPress={() => void inviteFriend(client, userId)} />
               <Button
                 label="Groups"
                 variant="secondary"

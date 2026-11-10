@@ -12,6 +12,7 @@ final **name** and a **domain**. Until then the app is called Wandering and runs
 | [PLAY_LISTING.md](PLAY_LISTING.md) | Store listing text: name, short and full description, category, screenshots to take |
 | [DATA_SAFETY.md](DATA_SAFETY.md) | Answers for Google Play's Data safety form |
 | [BACKGROUND_LOCATION.md](BACKGROUND_LOCATION.md) | The background-location declaration and the script for its short video |
+| [FRIENDS_BETA.md](FRIENDS_BETA.md) | Testing with real friends now: how ready it is, giving them the app, what to try |
 | [DECISIONS.md](DECISIONS.md) | Product decisions still open (Q4, Q5 and the name), explained, with what the app does today |
 
 When the name changes, search these files for **Wandering** and **`<domain>`**.
