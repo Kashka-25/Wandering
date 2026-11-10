@@ -46,7 +46,9 @@ describe('friends (Phase 4a)', () => {
     await renderRouter('./src/app', { initialUrl: '/friends' });
     expect(await screen.findByText('No friends here yet')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Find people by name or handle'), '@bea');
-    await fireEvent.press(await screen.findByRole('button', { name: /^Bea Lindqvist, @bea_sails/ }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: /^Bea Lindqvist, @bea_sails/ }),
+    );
     await fireEvent.press(await screen.findByRole('button', { name: 'Add friend' }));
     expect(await screen.findByText('Request sent.')).toBeTruthy();
     expect(mockClient.social.relation.get(BEA)).toBe('requested');
