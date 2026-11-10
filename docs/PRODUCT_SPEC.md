@@ -178,4 +178,4 @@ These are copied from brief §20 and tracked in [DEVELOPMENT_ROADMAP.md](DEVELOP
 | Q2 | Map tile and geocoding provider (ADR 0004) | **Decided 2026-11-05:** OpenFreeMap tiles by default (no key), MapTiler by configuration. Place search through Wandering's `geocode` proxy, using Photon. |
 | Q3 | Automatic-tracking library (ADR 0008) | **Decided 2026-11-09:** Expo-based first (ADR 0015). Re-evaluate the paid plugin after device testing. |
 | Q4 | Accept the **[Proposed]** items above (S-6/7/8, ST-2 max, A-3, A-5, A-6)? | Yes, as specified |
-| Q5 | iOS timing: Apple Developer account and EAS | Android-first through Phase 3. iOS before the social beta. |
+| Q5 | iOS timing: Apple Developer account and EAS | **Decided (owner, 2026-11-10):** iOS once the final name and domain are set. |
