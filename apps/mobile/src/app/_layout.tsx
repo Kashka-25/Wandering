@@ -100,6 +100,7 @@ function AppShell() {
                     <Stack.Screen name="share" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="story/new" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="story/[id]" />
+                    <Stack.Screen name="activity" />
                     <Stack.Screen name="friends/index" />
                     <Stack.Screen name="friends/groups" />
                     <Stack.Screen name="friends/blocked" />

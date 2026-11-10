@@ -110,6 +110,7 @@ export function createFakeSupabase(initial: FakeSession | null) {
     posted: [] as Record<string, unknown>[],
     reactions: [] as Record<string, unknown>[],
     replies: [] as Record<string, unknown>[],
+    notifications: [] as Record<string, unknown>[],
   };
   const personJson = (p: (typeof social.people)[number]) => ({
     ...p,
@@ -208,6 +209,13 @@ export function createFakeSupabase(initial: FakeSession | null) {
         };
       case 'delete_story':
         social.stories = social.stories.filter((s) => s.id !== args.story);
+        return null;
+      case 'unread_notifications':
+        return social.notifications.filter((n) => !n.read).length;
+      case 'my_notifications':
+        return social.notifications.map((n) => ({ ...n }));
+      case 'mark_notifications_read':
+        social.notifications.forEach((n) => (n.read = true));
         return null;
       case 'my_blocks':
         return social.people

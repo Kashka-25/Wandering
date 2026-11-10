@@ -216,6 +216,8 @@ export function createDemoSupabase(): SupabaseClient {
         return { data: { friends: [], incoming: [], outgoing: [] }, error: null };
       if (fn === 'my_sharing') return { data: null, error: null };
       if (fn === 'story_feed') return { data: [], error: null };
+      if (fn === 'unread_notifications') return { data: 0, error: null };
+      if (fn === 'my_notifications') return { data: [], error: null };
       if (fn === 'post_story') return unavailable('Stories');
       if (fn === 'get_friend_locations') return { data: [], error: null };
       if (fn === 'start_sharing') return unavailable('Location sharing');

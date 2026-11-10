@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // The brand compass rose: the app icon without the star above and the globe below.
 import compassEmblem from '../../../assets/compass-emblem.png';
 import { AtlasIcon, JournalIcon, PlanIcon, SocialIcon } from '@/ui/icons';
+import { useUnreadCount } from '@/features/social/notificationsApi';
 import { LivingCompass } from '@/ui/LivingCompass';
 
 import { theme } from '@/ui/theme';
@@ -16,6 +17,8 @@ export default function TabsLayout() {
   const router = useRouter();
   // Android draws edge to edge: the tab bar sits above the system navigation bar, not under it.
   const insets = useSafeAreaInsets();
+  // New friend requests, reactions and replies (Phase 4d).
+  const unread = useUnreadCount();
   // The compass reads the phone's sensors only while the tab bar is on screen.
   const tabsShowing = useSegments()[0] === '(tabs)';
   return (
@@ -40,7 +43,12 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="social"
-        options={{ title: 'Social', tabBarIcon: ({ color }) => <SocialIcon color={color} /> }}
+        options={{
+          title: 'Social',
+          tabBarIcon: ({ color }) => <SocialIcon color={color} />,
+          tabBarBadge: unread > 0 ? (unread > 9 ? '9+' : unread) : undefined,
+          tabBarBadgeStyle: { backgroundColor: theme.social.accent },
+        }}
       />
       <Tabs.Screen
         name="compass"

@@ -84,3 +84,49 @@ describe('friends (Phase 4a)', () => {
     expect(mockClient.social.relation.has(BEA)).toBe(false); // no longer friends
   });
 });
+
+describe('activity (Phase 4d)', () => {
+  it('lists what happened, marks it read, and opens the person', async () => {
+    mockClient.social.notifications = [
+      {
+        id: 'n1',
+        type: 'friend_request',
+        subject_type: 'user',
+        subject_id: CAL,
+        payload: {},
+        read: false,
+        created_at: new Date().toISOString(),
+        actor: {
+          id: CAL,
+          handle: 'cal_rides',
+          display_name: 'Cal Okafor',
+          avatar_updated_at: null,
+        },
+      },
+      {
+        id: 'n2',
+        type: 'story_reaction',
+        subject_type: 'story',
+        subject_id: 'story-1',
+        payload: { emoji: '🧭' },
+        read: true,
+        created_at: new Date().toISOString(),
+        actor: {
+          id: BEA,
+          handle: 'bea_sails',
+          display_name: 'Bea Lindqvist',
+          avatar_updated_at: null,
+        },
+      },
+    ];
+    mockClient.social.relation.set(CAL, 'incoming');
+    await renderRouter('./src/app', { initialUrl: '/social' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Activity · 1 new' }));
+    expect(await screen.findByText('Bea Lindqvist reacted 🧭 to your Story')).toBeTruthy();
+    await waitFor(() => expect(mockClient.social.notifications.every((n) => n.read)).toBe(true));
+    await fireEvent.press(
+      screen.getByRole('button', { name: /^New: Cal Okafor would like to be friends/ }),
+    );
+    expect(await screen.findByRole('button', { name: 'Accept' })).toBeTruthy();
+  });
+});

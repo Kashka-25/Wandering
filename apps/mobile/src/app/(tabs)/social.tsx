@@ -11,6 +11,7 @@ import { useLiveShare } from '@/features/social/LiveShare';
 import { PersonAvatar } from '@/features/social/PersonAvatar';
 import { friendLocations, untilLabel, type FriendLocation } from '@/features/social/sharingApi';
 import { storyFeed, type Story } from '@/features/social/storiesApi';
+import { useUnreadCount } from '@/features/social/notificationsApi';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
 import { MapScreen } from '@/ui/MapScreen';
@@ -110,6 +111,7 @@ export default function SocialScreen() {
     [shown],
   );
 
+  const unread = useUnreadCount();
   const requests = list?.incoming.length ?? 0;
   const friends = list?.friends.length ?? 0;
 
@@ -235,6 +237,13 @@ export default function SocialScreen() {
             <Text variant="caption" color={theme.color.textSecondary}>
               No friends are sharing with you right now.
             </Text>
+          ) : null}
+          {unread > 0 ? (
+            <Button
+              label={`Activity · ${unread} new`}
+              variant="secondary"
+              onPress={() => router.push('/activity')}
+            />
           ) : null}
           <Button
             label={
