@@ -20,6 +20,8 @@ export interface Moment {
   placeName: string | null;
   /** When it happened (ISO 8601). */
   occurredAt: string;
+  /** The IANA time zone it was written in (e.g. "Europe/Lisbon"), so its time reads as it did there. */
+  tz: string | null;
   tags: string[];
   destinationId: string | null;
   createdAt: string;
@@ -33,6 +35,8 @@ export interface NewMoment {
   location?: LatLng | null;
   placeName?: string | null;
   occurredAt?: string;
+  /** Defaults to the phone's current time zone. */
+  tz?: string | null;
   tags?: string[];
   destinationId?: string | null;
 }
@@ -48,6 +52,7 @@ interface MomentRow {
   lng: number | null;
   place_name: string | null;
   occurred_at: string;
+  tz: string | null;
   tags: string;
   destination_id: string | null;
   created_at: string;
@@ -58,6 +63,18 @@ interface MomentRow {
 }
 
 const blank = (s: string | null | undefined) => !s || !s.trim();
+
+const TIME_ZONE = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+){0,2}$/;
+
+/** The phone's current IANA time zone, or null when the platform can't tell. */
+export function deviceTimeZone(): string | null {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return tz && TIME_ZONE.test(tz) ? tz : null;
+  } catch {
+    return null;
+  }
+}
 const clean = (s: string | null | undefined) => (s && s.trim() ? s.trim() : null);
 
 /** Server timestamps arrive as e.g. 2027-05-01T06:30:00+00:00; store one ISO form so text sorting works. */
@@ -75,6 +92,7 @@ function validate(m: Moment): void {
   if (Number.isNaN(Date.parse(m.occurredAt)))
     throw new ValidationError('That date and time is not valid.');
   if (m.tags.length > 50) throw new ValidationError('A Moment can have up to 50 tags.');
+  if (m.tz !== null && !TIME_ZONE.test(m.tz)) throw new ValidationError('Unknown time zone.');
 }
 
 function rowToMoment(r: MomentRow): Moment {
@@ -86,6 +104,7 @@ function rowToMoment(r: MomentRow): Moment {
     location: r.lat === null || r.lng === null ? null : { lat: r.lat, lng: r.lng },
     placeName: r.place_name,
     occurredAt: r.occurred_at,
+    tz: r.tz ?? null,
     tags: JSON.parse(r.tags) as string[],
     destinationId: r.destination_id,
     createdAt: r.created_at,
@@ -103,13 +122,14 @@ function toPayload(m: Moment) {
     lng: m.location?.lng ?? null,
     place_name: m.placeName,
     occurred_at: m.occurredAt,
+    tz: m.tz,
     tags: m.tags,
     destination_id: m.destinationId,
   };
 }
 
 const COLUMNS =
-  'title = ?, body = ?, lat = ?, lng = ?, place_name = ?, occurred_at = ?, tags = ?, destination_id = ?';
+  'title = ?, body = ?, lat = ?, lng = ?, place_name = ?, occurred_at = ?, tz = ?, tags = ?, destination_id = ?';
 const values = (m: Moment) => [
   m.title,
   m.body,
@@ -117,6 +137,7 @@ const values = (m: Moment) => [
   m.location?.lng ?? null,
   m.placeName,
   m.occurredAt,
+  m.tz,
   JSON.stringify(m.tags),
   m.destinationId,
 ];
@@ -179,6 +200,7 @@ export class MomentsRepository {
       location: input.location ?? null,
       placeName: clean(input.placeName),
       occurredAt: input.occurredAt ? new Date(input.occurredAt).toISOString() : ts,
+      tz: input.tz !== undefined ? input.tz : deviceTimeZone(),
       tags: input.tags ?? [],
       destinationId: input.destinationId ?? null,
       createdAt: ts,
@@ -188,9 +210,9 @@ export class MomentsRepository {
     validate(m);
     await this.deps.db.transaction(async (tx) => {
       await tx.run(
-        `INSERT INTO moments (id, owner_id, title, body, lat, lng, place_name, occurred_at, tags, destination_id,
+        `INSERT INTO moments (id, owner_id, title, body, lat, lng, place_name, occurred_at, tz, tags, destination_id,
            created_at, local_updated_at, sync_state)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
         [m.id, m.ownerId, ...values(m), ts, ts],
       );
       await enqueue(tx, {
@@ -219,6 +241,7 @@ export class MomentsRepository {
         ...(patch.occurredAt !== undefined && {
           occurredAt: new Date(patch.occurredAt).toISOString(),
         }),
+        ...(patch.tz !== undefined && { tz: patch.tz }),
         ...(patch.tags !== undefined && { tags: patch.tags }),
         ...(patch.destinationId !== undefined && { destinationId: patch.destinationId }),
         updatedAt: ts,
@@ -285,12 +308,12 @@ export const momentsSpec: SyncTableSpec = {
   async applyServerRow(tx, r, ownerId) {
     const has = r.lat !== null && r.lat !== undefined && r.lng !== null && r.lng !== undefined;
     await tx.run(
-      `INSERT INTO moments (id, owner_id, title, body, lat, lng, place_name, occurred_at, tags, destination_id,
+      `INSERT INTO moments (id, owner_id, title, body, lat, lng, place_name, occurred_at, tz, tags, destination_id,
          created_at, local_updated_at, server_updated_at, deleted_at, sync_state)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
        ON CONFLICT (id) DO UPDATE SET
          title = excluded.title, body = excluded.body, lat = excluded.lat, lng = excluded.lng,
-         place_name = excluded.place_name, occurred_at = excluded.occurred_at, tags = excluded.tags,
+         place_name = excluded.place_name, occurred_at = excluded.occurred_at, tz = excluded.tz, tags = excluded.tags,
          destination_id = excluded.destination_id, local_updated_at = excluded.local_updated_at,
          server_updated_at = excluded.server_updated_at, deleted_at = excluded.deleted_at, sync_state = 'synced'`,
       [
@@ -302,6 +325,7 @@ export const momentsSpec: SyncTableSpec = {
         has ? Number(r.lng) : null,
         (r.place_name as string | null) ?? null,
         isoTime(r.occurred_at),
+        (r.tz as string | null) ?? null,
         JSON.stringify(r.tags ?? []),
         (r.destination_id as string | null) ?? null,
         String(r.created_at ?? r.updated_at),

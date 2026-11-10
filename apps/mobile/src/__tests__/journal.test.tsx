@@ -201,6 +201,25 @@ describe('journal helpers', () => {
     expect(fromLocalParts('May 1', '07:30')).toBeNull();
   });
 
+  it('reads and writes times where they happened, whatever zone the phone is in', () => {
+    // 07:40 in Lisbon in summer (UTC+1) and in winter (UTC+0).
+    expect(fromLocalParts('2026-04-02', '07:40', 'Europe/Lisbon')).toBe('2026-04-02T06:40:00.000Z');
+    expect(fromLocalParts('2026-01-15', '07:40', 'Europe/Lisbon')).toBe('2026-01-15T07:40:00.000Z');
+    expect(toLocalParts('2026-04-02T06:40:00.000Z', 'Europe/Lisbon')).toEqual({
+      date: '2026-04-02',
+      time: '07:40',
+    });
+    // An evening in Vienna is already the next morning in Sydney; the Moment keeps Vienna's day.
+    expect(toLocalParts('2026-11-08T21:40:00.000Z', 'Europe/Vienna')).toEqual({
+      date: '2026-11-08',
+      time: '22:40',
+    });
+    expect(toLocalParts('2026-11-08T21:40:00.000Z', 'Australia/Sydney').date).toBe('2026-11-09');
+    // A round trip in a zone far from UTC.
+    const kyoto = fromLocalParts('2027-04-03', '06:15', 'Asia/Tokyo')!;
+    expect(toLocalParts(kyoto, 'Asia/Tokyo')).toEqual({ date: '2027-04-03', time: '06:15' });
+  });
+
   it('finds places within 300 m, nearest first', () => {
     const at = (id: string, lat: number, lng: number) =>
       ({ id, name: id, location: { lat, lng }, status: 'wishlist' }) as never;

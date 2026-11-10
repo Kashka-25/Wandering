@@ -105,3 +105,30 @@ export function PeopleIcon({ color, size = 18 }: IconProps) {
     </DecorativeSvg>
   );
 }
+
+/** Arrow up: move earlier. */
+export function ArrowUpIcon({ color, size = 20 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M12 19V5M6 11l6-6 6 6" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** Arrow down: move later. */
+export function ArrowDownIcon({ color, size = 20 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M12 5v14M6 13l6 6 6-6" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** A cross: remove from a list. */
+export function RemoveIcon({ color, size = 20 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M6 6l12 12M18 6L6 18" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
