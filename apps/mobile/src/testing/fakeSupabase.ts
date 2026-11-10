@@ -100,6 +100,11 @@ export function createFakeSupabase(initial: FakeSession | null) {
     relation: new Map<string, 'friends' | 'requested' | 'incoming'>(),
     blocked: new Set<string>(),
     reports: [] as Record<string, unknown>[],
+    /** The signed-in person's sharing session, and the positions they've sent. */
+    session: null as Record<string, unknown> | null,
+    sent: [] as Record<string, unknown>[],
+    /** Friends sharing with the signed-in person (as get_friend_locations returns them). */
+    sharingWithMe: [] as Record<string, unknown>[],
   };
   const personJson = (p: (typeof social.people)[number]) => ({
     ...p,
@@ -148,6 +153,31 @@ export function createFakeSupabase(initial: FakeSession | null) {
       case 'report_person':
         social.reports.push(args);
         return 'report-1';
+      case 'start_sharing': {
+        const minutes = { '15m': 15, '1h': 60, '8h': 480 }[String(args.duration)] as
+          number | undefined;
+        social.session = {
+          id: 'session-1',
+          audience: args.audience,
+          precision: args.exactness,
+          started_at: new Date().toISOString(),
+          expires_at: minutes ? new Date(Date.now() + minutes * 60_000).toISOString() : null,
+          members: args.members ?? [],
+          groups: args.groups ?? [],
+        };
+        return social.session;
+      }
+      case 'stop_sharing':
+        social.session = null;
+        return null;
+      case 'my_sharing':
+        return social.session;
+      case 'update_live_location':
+        if (!social.session) return false;
+        social.sent.push(args);
+        return true;
+      case 'get_friend_locations':
+        return social.sharingWithMe;
       case 'my_blocks':
         return social.people
           .filter((p) => social.blocked.has(p.id))

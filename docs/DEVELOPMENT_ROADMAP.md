@@ -161,6 +161,7 @@ Delivered as six reviewable slices:
 | Slice | Scope |
 |---|---|
 | 4a Friends ✅ | Find people by name or @handle (`find_people`, rate-limited, never across a block), requests both ways, the friends list, a person card with add / accept / decline / cancel / remove, block (with confirmation) and report (reasons list, private to the reporter). Owner-only friend groups whose members need a friendship and leave with it. pgTAP 015. |
+| 4b Live sharing ✅ | Share my location: who (all friends, groups, chosen friends), how long (15 min, 1 h, 8 h, until stopped), how precise (exact or about 1 km, snapped on the server before storage). One current position per person, never history; `can_view_live_location` is checked on every read, so stopping, expiry, leaving a group, unfriending and blocking end access at once; a job deletes expired positions every minute. Its own background service, notification and "Sharing location" pill, independent of journey recording; without "Allow all the time" it shares only while the app is open. The Social map shows friends ringed by freshness and never shows a stale position. pgTAP 016. |
 
 
 - Friend requests, groups, block and report

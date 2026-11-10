@@ -3,4 +3,5 @@
 // mid-journey), it runs this file but may never render a screen (ADR 0016).
 import './src/location/backgroundTracker';
 import './src/location/automaticMode';
+import './src/location/liveShare';
 import 'expo-router/entry';

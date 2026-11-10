@@ -50,6 +50,8 @@ export function WanderingMap({
   onSelectWaypoint,
   inkKey,
   fit,
+  people,
+  onSelectPerson,
 }: WanderingMapProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -169,7 +171,11 @@ export function WanderingMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const keep = new Set([...items.map((i) => i.key), ...(waypoints ?? []).map((w) => w.key)]);
+    const keep = new Set([
+      ...items.map((i) => i.key),
+      ...(waypoints ?? []).map((w) => w.key),
+      ...(people ?? []).map((p) => p.key),
+    ]);
     markers.current.forEach(({ marker }, key) => {
       if (!keep.has(key)) {
         marker.remove();
@@ -178,7 +184,7 @@ export function WanderingMap({
         marker.addTo(map);
       }
     });
-  }, [items, waypoints, mapGeneration]);
+  }, [items, waypoints, people, mapGeneration]);
 
   if (!mapConfig.ok || !style) {
     return (
@@ -228,6 +234,20 @@ export function WanderingMap({
           ),
           elementFor(item.key, item.lngLat),
           item.key,
+        ),
+      )}
+      {(people ?? []).map((p) =>
+        createPortal(
+          <button
+            type="button"
+            aria-label={p.label}
+            onClick={() => onSelectPerson?.(p)}
+            style={buttonReset}
+          >
+            {p.marker}
+          </button>,
+          elementFor(p.key, [nearestCopy(p.lng, viewportCenterLng(viewport.bounds)), p.lat]),
+          p.key,
         ),
       )}
       {(waypoints ?? []).map((w) =>
