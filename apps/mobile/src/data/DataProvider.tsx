@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DestinationsRepository,
   ExpeditionsRepository,
+  JourneysRepository,
   MomentsRepository,
   PhotosRepository,
   RoutesRepository,
@@ -41,6 +42,7 @@ export type DataState =
       photos: PhotosRepository;
       expeditions: ExpeditionsRepository;
       routes: RoutesRepository;
+      journeys: JourneysRepository;
       sync: SyncEngine;
     };
 
@@ -120,6 +122,7 @@ export function DataProvider({
           photos: new PhotosRepository(deps),
           expeditions: new ExpeditionsRepository(deps),
           routes: new RoutesRepository(deps),
+          journeys: new JourneysRepository(deps),
           sync: new SyncEngine({
             db,
             ownerId: userId,

@@ -15,7 +15,7 @@ export interface CaptureAction {
   description: string;
   availableIn?: 'Phase 2' | 'Phase 3' | 'Phase 4';
   /** Where the action leads, once built. */
-  href?: '/atlas?add=1' | '/check-in' | '/moment/new';
+  href?: '/atlas?add=1' | '/check-in' | '/moment/new' | '/journey/new';
 }
 
 export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
@@ -23,8 +23,8 @@ export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
     id: 'start-journey',
     audience: 'private',
     title: 'Start a journey',
-    description: 'Record your route while you explore.',
-    availableIn: 'Phase 3',
+    description: 'Record your path while you explore. It stays private.',
+    href: '/journey/new',
   },
   {
     id: 'check-in',

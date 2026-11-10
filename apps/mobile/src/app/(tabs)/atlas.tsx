@@ -36,7 +36,10 @@ export default function AtlasScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ add?: string }>();
   const places = useDestinations();
-  const savedRoutes = useLocalQuery((d) => d.routes.list(), []);
+  const savedRoutes = useLocalQuery(
+    async (d) => ({ routes: await d.routes.list(), journeys: await d.journeys.list() }),
+    [],
+  );
   const [adding, setAdding] = useState(false);
   const [found, setFound] = useState<PlaceResult | null>(null);
   const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
@@ -52,11 +55,24 @@ export default function AtlasScreen() {
   }, [params.add, router]);
 
   const all = places.status === 'ready' ? places.destinations : undefined;
-  // Planned routes are drawn in ink under the markers (PRODUCT_SPEC D-1).
+  // Planned routes in ink and recorded journeys in terracotta, under the markers (PRODUCT_SPEC D-1).
   const routes = useMemo<MapRoute[] | undefined>(
     () =>
       savedRoutes.status === 'ready'
-        ? savedRoutes.data.map((r) => ({ id: r.id, points: r.waypoints, travelMode: r.travelMode }))
+        ? [
+            ...savedRoutes.data.routes.map((r) => ({
+              id: r.id,
+              points: r.waypoints,
+              travelMode: r.travelMode,
+            })),
+            // Journeys you recorded, in terracotta (PRODUCT_SPEC D-1).
+            ...savedRoutes.data.journeys.map((j) => ({
+              id: j.id,
+              points: j.path,
+              travelMode: j.travelMode,
+              kind: 'journey' as const,
+            })),
+          ]
         : undefined,
     [savedRoutes],
   );

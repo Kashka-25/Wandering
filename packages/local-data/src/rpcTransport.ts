@@ -14,6 +14,7 @@ const SYNCED_TABLES = new Set([
   'moment_photos',
   'expeditions',
   'routes',
+  'journeys',
 ]);
 
 function assertTable(table: string): void {

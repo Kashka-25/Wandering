@@ -1,9 +1,10 @@
-import type { Destination, Moment, Visit } from '@wandering/local-data';
+import type { Destination, Journey, Moment, Visit } from '@wandering/local-data';
 import { toLocalParts } from './momentTime';
 
 export type JournalEntry =
   | { kind: 'moment'; id: string; at: string; tz: string | null; moment: Moment }
-  | { kind: 'visit'; id: string; at: string; tz: null; visit: Visit; place: Destination | null };
+  | { kind: 'visit'; id: string; at: string; tz: null; visit: Visit; place: Destination | null }
+  | { kind: 'journey'; id: string; at: string; tz: null; journey: Journey };
 
 export interface JournalDay {
   /** Local date, e.g. 2027-05-01. */
@@ -20,6 +21,7 @@ export function buildTimeline(
   moments: readonly Moment[],
   visits: readonly Visit[],
   places: readonly Destination[],
+  journeys: readonly Journey[] = [],
 ): JournalDay[] {
   const byId = new Map(places.map((p) => [p.id, p]));
   const entries: JournalEntry[] = [
@@ -38,6 +40,14 @@ export function buildTimeline(
       tz: null,
       visit: v,
       place: byId.get(v.destinationId) ?? null,
+    })),
+    // Journeys sit on the day they started, like a visit.
+    ...journeys.map((j) => ({
+      kind: 'journey' as const,
+      id: j.id,
+      at: j.startedAt,
+      tz: null,
+      journey: j,
     })),
   ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? 1 : -1));
 

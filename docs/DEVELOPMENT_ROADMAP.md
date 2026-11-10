@@ -123,6 +123,24 @@ Delivered as six reviewable slices:
 
 ## Phase 3 — Journey tracking
 
+### Phase 3 slices
+
+| Slice | Contents |
+|---|---|
+| **3a Record a journey** ✅ | "Start a journey" from the compass: name (suggested), travel mode, optional planned route. Records while Wandering is open, with fixes filtered and kept privately on the phone. Pause, resume, finish or discard. A "Recording journey" pill on every screen. The saved journey (simplified path, distance, moving time) syncs as one record, can be renamed and annotated, and shows on the Atlas in terracotta and in the Journal. ADR 0015, pgTAP suite 013. |
+| 3b Background recording | Android foreground service with a persistent notification and Stop, "Allow all the time" with in-app disclosure, raw-point upload with the 365-day retention, Play declaration materials |
+| 3c Planned vs recorded | Compare a journey with the route it followed (R-3), journey from an expedition (E-3) |
+| 3d Automatic mode | Detection held for review, never published (J-5) |
+| 3e Device test matrix | On the S23: battery saver, doze, airplane mode mid-journey, app killed |
+
+**3a notes:**
+- Q3 is decided: build on Expo first (ADR 0015). The `LocationTracker` interface lets 3b swap in background recording, or the paid plugin if testing demands it.
+- Filtering (ADR 0008) drops accuracy worse than 50 m, impossible speeds for the travel mode, and jitter under 8 m. Pauses start new segments, so time and distance never bridge them.
+- Nothing leaves the phone while recording. The server accepts only saved journeys, and their recording is fixed once saved. Raw points stay on the phone until 3b.
+- The end-to-end sync test records offline, checks nothing uploads mid-recording, then syncs the saved summary (but not the raw points) to a second device.
+- **To check on a phone:** a real walk with the screen on; what happens when the screen locks (recording pauses in 3a: the reason for 3b).
+
+
 - `LocationTracker`: ACTIVE JOURNEY mode with foreground service, filtering, local storage, batched upload, simplification
 - Permission and disclosure flows (Play background-location requirements)
 - Journey review, edit and complete. Planned vs recorded comparison.

@@ -190,6 +190,48 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
     version: 6,
     sql: `ALTER TABLE moments ADD COLUMN tz TEXT;`,
   },
+  {
+    // Phase 3a: recorded journeys and their raw GPS points (ADR 0008, ADR 0015). Points never sync
+    // in 3a; a journey syncs once it is saved.
+    version: 7,
+    sql: `
+      CREATE TABLE journeys (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        title             TEXT NOT NULL,
+        notes             TEXT,
+        travel_mode       TEXT NOT NULL DEFAULT 'walk'
+                            CHECK (travel_mode IN ('walk','cycle','drive','transit','boat','flight')),
+        status            TEXT NOT NULL CHECK (status IN ('recording','paused','saved')),
+        started_at        TEXT NOT NULL,
+        ended_at          TEXT,
+        distance_m        REAL NOT NULL DEFAULT 0,
+        moving_s          INTEGER NOT NULL DEFAULT 0,
+        path              TEXT NOT NULL DEFAULT '[]',
+        current_segment   INTEGER NOT NULL DEFAULT 0,
+        expedition_id     TEXT,
+        planned_route_id  TEXT,
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX journeys_started ON journeys (started_at) WHERE deleted_at IS NULL;
+      CREATE TABLE track_points (
+        journey_id  TEXT NOT NULL,
+        recorded_at TEXT NOT NULL,
+        segment     INTEGER NOT NULL DEFAULT 0,
+        lat         REAL NOT NULL,
+        lng         REAL NOT NULL,
+        accuracy_m  REAL,
+        altitude_m  REAL,
+        speed_mps   REAL,
+        heading     REAL,
+        PRIMARY KEY (journey_id, recorded_at)
+      );
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

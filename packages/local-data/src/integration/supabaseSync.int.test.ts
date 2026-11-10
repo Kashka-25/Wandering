@@ -7,6 +7,7 @@ import { ExpeditionsRepository } from '../expeditions';
 import { MomentsRepository } from '../moments';
 import { PHOTO_BUCKET, PhotosRepository, type PhotoFiles } from '../photos';
 import { RoutesRepository } from '../routes';
+import { JourneysRepository } from '../journeys';
 import { SYNC_TABLES } from '../tables';
 import { VisitsRepository } from '../visits';
 import { LocalDatabase } from '../driver';
@@ -66,6 +67,7 @@ async function device(client: SupabaseClient, userId: string) {
     photos: new PhotosRepository(deps),
     expeditions: new ExpeditionsRepository(deps),
     routes: new RoutesRepository(deps),
+    journeys: new JourneysRepository(deps),
     files: storageFiles(client),
     engine: new SyncEngine({ db, transport, ownerId: userId, tables: SYNC_TABLES }),
     db,
@@ -279,6 +281,37 @@ describe('sync against the local Supabase stack', () => {
     expect(await laptop.engine.sync()).toMatchObject({ pushed: 1, conflicts: 0 });
     await phone.engine.sync();
     expect((await phone.routes.get(r.id))?.waypoints[0]?.label).toBe('Porto');
+  });
+
+  it('keeps a journey on the phone while recording, then syncs only its saved summary', async () => {
+    const phone = await device(a.client, a.userId);
+    const laptop = await device(a.client, a.userId);
+    const j = await phone.journeys.start({ title: 'Morning walk', travelMode: 'walk' });
+    const t0 = Date.now();
+    await phone.journeys.addPoints(
+      j.id,
+      Array.from({ length: 8 }, (_, i) => ({
+        recordedAt: new Date(t0 + i * 15_000).toISOString(),
+        lat: 38.7101,
+        lng: -9.1366 + (i * 20) / 87_000,
+        accuracyM: 6,
+      })),
+    );
+    // Nothing leaves the phone while recording.
+    expect(await phone.engine.sync()).toMatchObject({ pushed: 0 });
+    const { data: none } = await a.client.from('journeys').select('id');
+    expect(none).toEqual([]);
+
+    await phone.journeys.finish(j.id);
+    expect(await phone.engine.sync()).toMatchObject({ pushed: 1, rejected: 0 });
+
+    await laptop.engine.sync();
+    const there = await laptop.journeys.get(j.id);
+    expect(there).toMatchObject({ title: 'Morning walk', status: 'saved', syncState: 'synced' });
+    expect(there!.path.length).toBeGreaterThanOrEqual(2);
+    expect(there!.distanceM).toBeGreaterThan(130);
+    // Raw GPS points never left the phone that recorded them.
+    expect(await laptop.journeys.points(j.id)).toEqual([]);
   });
 
   it('never lets another account read or overwrite those places', async () => {

@@ -106,7 +106,9 @@ describe('routes on the device', () => {
     expect(await outbox()).toHaveLength(0);
   });
 
-  it('routes sync last, after the places and expeditions they point at', () => {
-    expect(SYNC_TABLES.at(-1)?.table).toBe('routes');
+  it('routes sync after the places and expeditions they point at', () => {
+    const order = SYNC_TABLES.map((t) => t.table);
+    expect(order.indexOf('routes')).toBeGreaterThan(order.indexOf('destinations'));
+    expect(order.indexOf('routes')).toBeGreaterThan(order.indexOf('expeditions'));
   });
 });

@@ -51,7 +51,14 @@ async function rpc(fn, args = {}) {
 const DEMO_USER_ID = '00000000-0000-4000-8000-00000000d3e0';
 
 const tables = {};
-for (const t of ['destinations', 'destination_visits', 'moments', 'expeditions', 'routes']) {
+for (const t of [
+  'destinations',
+  'destination_visits',
+  'moments',
+  'expeditions',
+  'routes',
+  'journeys',
+]) {
   tables[t] = await rpc(`sync_pull_${t}`, { max_rows: 500 });
 }
 const { data: profile } = await client

@@ -19,246 +19,246 @@
   "default_share_duration": "1h",
   "friend_requests_from": "everyone",
   "raw_track_retention": "365d",
-  "created_at": "2026-11-09T15:12:03.516113+00:00",
-  "updated_at": "2026-11-09T15:12:03.516113+00:00"
+  "created_at": "2026-11-09T15:31:39.449048+00:00",
+  "updated_at": "2026-11-09T15:31:39.449048+00:00"
  },
  "history": [
   {
-   "destination_id": "b4bd46a4-0ea3-409c-85a6-91238c9cf948",
+   "destination_id": "166ce4ee-c942-4465-b89a-9907b471ede3",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2024-01-05T22:00:00+00:00"
   },
   {
-   "destination_id": "39e3dd8b-4287-4495-a6ad-5dd1df8cb323",
+   "destination_id": "6ad58531-f0ce-475b-9c76-0b2ca521aca2",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2024-02-11T20:15:00+00:00"
   },
   {
-   "destination_id": "f0ec263b-3ddb-4d40-ab48-32b4e3c45b68",
+   "destination_id": "dead6cdd-ea48-489f-8c5d-548b9a653c56",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2024-03-30T21:05:00+00:00"
   },
   {
-   "destination_id": "39e3dd8b-4287-4495-a6ad-5dd1df8cb323",
+   "destination_id": "6ad58531-f0ce-475b-9c76-0b2ca521aca2",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2024-04-02T18:40:00+00:00"
   },
   {
-   "destination_id": "39e3dd8b-4287-4495-a6ad-5dd1df8cb323",
+   "destination_id": "6ad58531-f0ce-475b-9c76-0b2ca521aca2",
    "from_status": "planned",
    "to_status": "visited",
    "changed_at": "2024-06-14T17:00:00+00:00"
   },
   {
-   "destination_id": "f0ec263b-3ddb-4d40-ab48-32b4e3c45b68",
+   "destination_id": "dead6cdd-ea48-489f-8c5d-548b9a653c56",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2024-07-18T07:30:00+00:00"
   },
   {
-   "destination_id": "f0ec263b-3ddb-4d40-ab48-32b4e3c45b68",
+   "destination_id": "dead6cdd-ea48-489f-8c5d-548b9a653c56",
    "from_status": "planned",
    "to_status": "visited",
    "changed_at": "2024-09-21T09:00:00+00:00"
   },
   {
-   "destination_id": "ebc75980-64b5-4367-9845-cbd2add64afa",
+   "destination_id": "92c02d93-d9d6-4b11-b080-c500dff08615",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2024-10-03T21:10:00+00:00"
   },
   {
-   "destination_id": "5f61dd31-2ea4-47e7-b651-a3eb9338a459",
+   "destination_id": "611f0ae5-863f-4588-9a2f-8d025bb8d4b7",
    "from_status": null,
    "to_status": "saved",
    "changed_at": "2024-11-09T19:00:00+00:00"
   },
   {
-   "destination_id": "ebc75980-64b5-4367-9845-cbd2add64afa",
+   "destination_id": "92c02d93-d9d6-4b11-b080-c500dff08615",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2025-01-12T10:00:00+00:00"
   },
   {
-   "destination_id": "d0d39da2-483b-4966-a188-f38f81964c61",
+   "destination_id": "07007145-2a31-4ad2-b0fa-50290cf5c0e0",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2025-01-30T21:45:00+00:00"
   },
   {
-   "destination_id": "ebc75980-64b5-4367-9845-cbd2add64afa",
+   "destination_id": "92c02d93-d9d6-4b11-b080-c500dff08615",
    "from_status": "planned",
    "to_status": "visited",
    "changed_at": "2025-03-08T23:30:00+00:00"
   },
   {
-   "destination_id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187",
+   "destination_id": "5813cf64-a30a-473c-80fc-c481073dacbd",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2025-05-19T20:00:00+00:00"
   },
   {
-   "destination_id": "e0990ffa-67ff-4c1a-b81b-e9e574c18179",
+   "destination_id": "7c9ddaf8-a586-41b2-a50a-8b6321d95811",
    "from_status": null,
    "to_status": "saved",
    "changed_at": "2025-06-22T20:10:00+00:00"
   },
   {
-   "destination_id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187",
+   "destination_id": "5813cf64-a30a-473c-80fc-c481073dacbd",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2025-08-03T08:15:00+00:00"
   },
   {
-   "destination_id": "303a34a7-3c8a-4bf5-abaf-645a27a54b07",
+   "destination_id": "01050d84-b82c-4aff-a47e-934404adbd18",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2025-08-03T08:20:00+00:00"
   },
   {
-   "destination_id": "303a34a7-3c8a-4bf5-abaf-645a27a54b07",
+   "destination_id": "01050d84-b82c-4aff-a47e-934404adbd18",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2025-08-03T08:20:00+00:00"
   },
   {
-   "destination_id": "064cfc54-fd06-4a22-a809-ed68bbc5b4d5",
+   "destination_id": "48b47b54-a138-47bf-94be-4fc93103b2c1",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2025-08-03T08:25:00+00:00"
   },
   {
-   "destination_id": "064cfc54-fd06-4a22-a809-ed68bbc5b4d5",
+   "destination_id": "48b47b54-a138-47bf-94be-4fc93103b2c1",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2025-08-03T08:25:00+00:00"
   },
   {
-   "destination_id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187",
+   "destination_id": "5813cf64-a30a-473c-80fc-c481073dacbd",
    "from_status": "planned",
    "to_status": "visited",
    "changed_at": "2025-11-08T14:00:00+00:00"
   },
   {
-   "destination_id": "303a34a7-3c8a-4bf5-abaf-645a27a54b07",
+   "destination_id": "01050d84-b82c-4aff-a47e-934404adbd18",
    "from_status": "planned",
    "to_status": "visited",
    "changed_at": "2025-11-12T09:00:00+00:00"
   },
   {
-   "destination_id": "064cfc54-fd06-4a22-a809-ed68bbc5b4d5",
+   "destination_id": "48b47b54-a138-47bf-94be-4fc93103b2c1",
    "from_status": "planned",
    "to_status": "visited",
    "changed_at": "2025-11-15T11:00:00+00:00"
   },
   {
-   "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb",
+   "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2025-12-01T20:30:00+00:00"
   },
   {
-   "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb",
+   "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2026-01-20T19:00:00+00:00"
   },
   {
-   "destination_id": "856597f9-35ba-482c-b45d-62d52be985ab",
+   "destination_id": "29bd2430-4c73-4b6a-8288-ebcf69bc074a",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2026-01-20T19:05:00+00:00"
   },
   {
-   "destination_id": "856597f9-35ba-482c-b45d-62d52be985ab",
+   "destination_id": "29bd2430-4c73-4b6a-8288-ebcf69bc074a",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2026-01-20T19:05:00+00:00"
   },
   {
-   "destination_id": "830e01e9-b271-4bf2-8d9a-7d6566e86a81",
+   "destination_id": "1a8d98d0-2ba5-4b61-a56b-2baff32d8d99",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2026-02-17T20:20:00+00:00"
   },
   {
-   "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb",
+   "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4",
    "from_status": "planned",
    "to_status": "visited",
    "changed_at": "2026-04-02T09:00:00+00:00"
   },
   {
-   "destination_id": "856597f9-35ba-482c-b45d-62d52be985ab",
+   "destination_id": "29bd2430-4c73-4b6a-8288-ebcf69bc074a",
    "from_status": "planned",
    "to_status": "visited",
    "changed_at": "2026-04-04T08:30:00+00:00"
   },
   {
-   "destination_id": "a387b305-7d63-4085-88e9-d8a47a7d8061",
+   "destination_id": "4aa7b399-c55c-4e96-a736-4d8e500e56c7",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2026-04-05T20:00:00+00:00"
   },
   {
-   "destination_id": "875b2e6a-6067-4a86-8aba-186b763629a5",
+   "destination_id": "f2b98ed8-cacd-45ac-85ea-722c9c6110aa",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2026-04-05T20:02:00+00:00"
   },
   {
-   "destination_id": "931e2098-a68e-43d7-b25f-2f90f7830036",
+   "destination_id": "0dedde95-150b-4a2e-b495-ea18bed730f0",
    "from_status": null,
    "to_status": "saved",
    "changed_at": "2026-04-06T17:00:00+00:00"
   },
   {
-   "destination_id": "5315f889-094e-4041-8460-78e789336ed2",
+   "destination_id": "df969af9-5433-43d4-8934-5540d9eacca4",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2026-06-01T21:00:00+00:00"
   },
   {
-   "destination_id": "7a105a5c-2c73-4944-8771-9401012c4a7f",
+   "destination_id": "3b7c7fa4-eddb-44b9-b72b-317c639c39a1",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2026-07-14T19:40:00+00:00"
   },
   {
-   "destination_id": "7a105a5c-2c73-4944-8771-9401012c4a7f",
+   "destination_id": "3b7c7fa4-eddb-44b9-b72b-317c639c39a1",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2026-09-02T06:10:00+00:00"
   },
   {
-   "destination_id": "1874bfc8-a8bd-4f7c-a20a-0d5d53fd8132",
+   "destination_id": "0c1fe505-da4d-41a1-b52e-e07f231d0d96",
    "from_status": null,
    "to_status": "wishlist",
    "changed_at": "2026-10-11T19:25:00+00:00"
   },
   {
-   "destination_id": "875b2e6a-6067-4a86-8aba-186b763629a5",
+   "destination_id": "f2b98ed8-cacd-45ac-85ea-722c9c6110aa",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2026-10-11T19:30:00+00:00"
   },
   {
-   "destination_id": "a387b305-7d63-4085-88e9-d8a47a7d8061",
+   "destination_id": "4aa7b399-c55c-4e96-a736-4d8e500e56c7",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2026-10-11T19:30:00+00:00"
   },
   {
-   "destination_id": "1874bfc8-a8bd-4f7c-a20a-0d5d53fd8132",
+   "destination_id": "0c1fe505-da4d-41a1-b52e-e07f231d0d96",
    "from_status": "wishlist",
    "to_status": "planned",
    "changed_at": "2026-10-11T19:31:00+00:00"
   },
   {
-   "destination_id": "7a105a5c-2c73-4944-8771-9401012c4a7f",
+   "destination_id": "3b7c7fa4-eddb-44b9-b72b-317c639c39a1",
    "from_status": "planned",
    "to_status": "in_progress",
    "changed_at": "2026-11-06T14:20:00+00:00"
@@ -267,7 +267,7 @@
  "tables": {
   "destinations": [
    {
-    "id": "b4bd46a4-0ea3-409c-85a6-91238c9cf948",
+    "id": "166ce4ee-c942-4465-b89a-9907b471ede3",
     "lat": 35.0116,
     "lng": 135.7681,
     "name": "Kyoto",
@@ -287,7 +287,7 @@
     "description": "Cherry blossom along the Philosopher's Path."
    },
    {
-    "id": "39e3dd8b-4287-4495-a6ad-5dd1df8cb323",
+    "id": "6ad58531-f0ce-475b-9c76-0b2ca521aca2",
     "lat": 55.9533,
     "lng": -3.1883,
     "name": "Edinburgh",
@@ -307,7 +307,7 @@
     "description": "Old Town closes and a volcano in the middle of the city."
    },
    {
-    "id": "f0ec263b-3ddb-4d40-ab48-32b4e3c45b68",
+    "id": "dead6cdd-ea48-489f-8c5d-548b9a653c56",
     "lat": 41.0082,
     "lng": 28.9784,
     "name": "Istanbul",
@@ -328,7 +328,7 @@
     "description": "Two continents, one ferry ticket."
    },
    {
-    "id": "5f61dd31-2ea4-47e7-b651-a3eb9338a459",
+    "id": "611f0ae5-863f-4588-9a2f-8d025bb8d4b7",
     "lat": 48.8526,
     "lng": 2.3471,
     "name": "Shakespeare and Company, Paris",
@@ -347,7 +347,7 @@
     "description": "The bookshop across the river from Notre-Dame."
    },
    {
-    "id": "d0d39da2-483b-4966-a188-f38f81964c61",
+    "id": "07007145-2a31-4ad2-b0fa-50290cf5c0e0",
     "lat": -50.9423,
     "lng": -73.4068,
     "name": "Torres del Paine",
@@ -367,7 +367,7 @@
     "description": "The W Trek, five days of granite towers."
    },
    {
-    "id": "ebc75980-64b5-4367-9845-cbd2add64afa",
+    "id": "92c02d93-d9d6-4b11-b080-c500dff08615",
     "lat": 64.1466,
     "lng": -21.9426,
     "name": "Reykjavík",
@@ -387,7 +387,7 @@
     "description": "Harbour town at the edge of the aurora."
    },
    {
-    "id": "e0990ffa-67ff-4c1a-b81b-e9e574c18179",
+    "id": "7c9ddaf8-a586-41b2-a50a-8b6321d95811",
     "lat": 21.0278,
     "lng": 105.8342,
     "name": "Hanoi",
@@ -407,7 +407,7 @@
     "description": "Street food in the Old Quarter."
    },
    {
-    "id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187",
+    "id": "5813cf64-a30a-473c-80fc-c481073dacbd",
     "lat": -33.9249,
     "lng": 18.4241,
     "name": "Cape Town",
@@ -427,7 +427,7 @@
     "description": "Table Mountain over a working harbour."
    },
    {
-    "id": "303a34a7-3c8a-4bf5-abaf-645a27a54b07",
+    "id": "01050d84-b82c-4aff-a47e-934404adbd18",
     "lat": -34.4187,
     "lng": 19.2345,
     "name": "Hermanus",
@@ -447,7 +447,7 @@
     "description": "Cliff path above Walker Bay."
    },
    {
-    "id": "064cfc54-fd06-4a22-a809-ed68bbc5b4d5",
+    "id": "48b47b54-a138-47bf-94be-4fc93103b2c1",
     "lat": -34.0363,
     "lng": 23.0471,
     "name": "Knysna",
@@ -467,7 +467,7 @@
     "description": "A lagoon between two sandstone heads."
    },
    {
-    "id": "830e01e9-b271-4bf2-8d9a-7d6566e86a81",
+    "id": "1a8d98d0-2ba5-4b61-a56b-2baff32d8d99",
     "lat": 51.1784,
     "lng": -115.5708,
     "name": "Banff",
@@ -487,7 +487,7 @@
     "description": "Turquoise lakes under the Rockies."
    },
    {
-    "id": "18938f58-437c-4721-8709-1b3e6bb988cb",
+    "id": "5f747ef6-71e6-4ede-a7a4-f383093455a4",
     "lat": 38.7223,
     "lng": -9.1393,
     "name": "Lisbon",
@@ -508,7 +508,7 @@
     "description": "Seven hills, one slow tram."
    },
    {
-    "id": "856597f9-35ba-482c-b45d-62d52be985ab",
+    "id": "29bd2430-4c73-4b6a-8288-ebcf69bc074a",
     "lat": 38.7978,
     "lng": -9.3906,
     "name": "Sintra",
@@ -528,7 +528,7 @@
     "description": "Mist in the hills above the coast."
    },
    {
-    "id": "931e2098-a68e-43d7-b25f-2f90f7830036",
+    "id": "0dedde95-150b-4a2e-b495-ea18bed730f0",
     "lat": 31.6295,
     "lng": -7.9811,
     "name": "Marrakesh",
@@ -548,7 +548,7 @@
     "description": "A riad recommended by a friend."
    },
    {
-    "id": "5315f889-094e-4041-8460-78e789336ed2",
+    "id": "df969af9-5433-43d4-8934-5540d9eacca4",
     "lat": 30.3285,
     "lng": 35.4444,
     "name": "Petra",
@@ -568,27 +568,7 @@
     "description": "The Siq at first light."
    },
    {
-    "id": "875b2e6a-6067-4a86-8aba-186b763629a5",
-    "lat": 41.1579,
-    "lng": -8.6291,
-    "name": "Porto",
-    "tags": [
-     "city",
-     "river"
-    ],
-    "notes": null,
-    "status": "planned",
-    "est_end": null,
-    "est_start": null,
-    "intention": null,
-    "place_ref": null,
-    "created_at": "2026-04-05T20:02:00+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-10-11T19:30:00+00:00",
-    "description": "Bridges over the Douro."
-   },
-   {
-    "id": "a387b305-7d63-4085-88e9-d8a47a7d8061",
+    "id": "4aa7b399-c55c-4e96-a736-4d8e500e56c7",
     "lat": 40.2033,
     "lng": -8.4103,
     "name": "Coimbra",
@@ -608,7 +588,27 @@
     "description": "The old university library above the Mondego."
    },
    {
-    "id": "1874bfc8-a8bd-4f7c-a20a-0d5d53fd8132",
+    "id": "f2b98ed8-cacd-45ac-85ea-722c9c6110aa",
+    "lat": 41.1579,
+    "lng": -8.6291,
+    "name": "Porto",
+    "tags": [
+     "city",
+     "river"
+    ],
+    "notes": null,
+    "status": "planned",
+    "est_end": null,
+    "est_start": null,
+    "intention": null,
+    "place_ref": null,
+    "created_at": "2026-04-05T20:02:00+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-10-11T19:30:00+00:00",
+    "description": "Bridges over the Douro."
+   },
+   {
+    "id": "0c1fe505-da4d-41a1-b52e-e07f231d0d96",
     "lat": 41.5454,
     "lng": -8.4265,
     "name": "Braga",
@@ -628,7 +628,7 @@
     "description": null
    },
    {
-    "id": "7a105a5c-2c73-4944-8771-9401012c4a7f",
+    "id": "3b7c7fa4-eddb-44b9-b72b-317c639c39a1",
     "lat": 48.2082,
     "lng": 16.3738,
     "name": "Vienna",
@@ -651,109 +651,109 @@
   ],
   "destination_visits": [
    {
-    "id": "068ad6ff-9a1c-432b-a4aa-fedd6bcf34c4",
-    "notes": null,
-    "left_at": "2026-04-04T07:30:00+00:00",
-    "arrived_at": "2026-04-02T09:00:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb"
-   },
-   {
-    "id": "1d7e3e38-c11b-456f-8ed9-6c5e6e4723df",
-    "notes": "Aurora on the third night.",
-    "left_at": "2025-03-11T08:00:00+00:00",
-    "arrived_at": "2025-03-07T14:00:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "ebc75980-64b5-4367-9845-cbd2add64afa"
-   },
-   {
-    "id": "2a23b6d5-40bb-40ad-bc97-39bbccad4a2c",
-    "notes": null,
-    "left_at": "2025-11-12T07:00:00+00:00",
-    "arrived_at": "2025-11-08T14:00:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187"
-   },
-   {
-    "id": "68369b96-e923-41f4-a8ee-07c8ecbc7b9e",
-    "notes": null,
-    "left_at": null,
-    "arrived_at": "2026-11-06T14:20:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "7a105a5c-2c73-4944-8771-9401012c4a7f"
-   },
-   {
-    "id": "75e901b7-e96e-4d0d-b551-4f91ca894fcc",
-    "notes": null,
-    "left_at": "2025-11-14T08:00:00+00:00",
-    "arrived_at": "2025-11-12T09:00:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "303a34a7-3c8a-4bf5-abaf-645a27a54b07"
-   },
-   {
-    "id": "a63d55db-c91b-446b-82d4-72c12b7e7eac",
-    "notes": "Day trip by train.",
-    "left_at": "2026-04-04T17:30:00+00:00",
-    "arrived_at": "2026-04-04T08:30:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "856597f9-35ba-482c-b45d-62d52be985ab"
-   },
-   {
-    "id": "b4fc2c63-6191-4b05-8ddd-e5a3fd4850de",
-    "notes": null,
-    "left_at": "2025-11-17T09:00:00+00:00",
-    "arrived_at": "2025-11-15T11:00:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "064cfc54-fd06-4a22-a809-ed68bbc5b4d5"
-   },
-   {
-    "id": "b5cee0c6-1089-48f5-a5da-842e7cf72117",
-    "notes": null,
-    "left_at": "2026-04-07T10:00:00+00:00",
-    "arrived_at": "2026-04-04T18:00:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb"
-   },
-   {
-    "id": "d503639e-6a92-49c6-8061-f175fb99c148",
-    "notes": "Four days, mostly on foot.",
-    "left_at": "2024-06-18T09:00:00+00:00",
-    "arrived_at": "2024-06-14T17:00:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
-    "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "39e3dd8b-4287-4495-a6ad-5dd1df8cb323"
-   },
-   {
-    "id": "dcabab7d-6f93-4565-81e4-d94b47aaafeb",
+    "id": "0e780048-4849-4bca-962e-acfc13a3a9c2",
     "notes": null,
     "left_at": "2024-09-26T06:00:00+00:00",
     "arrived_at": "2024-09-21T09:00:00+00:00",
-    "created_at": "2026-11-09T15:12:03.839865+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
     "deleted_at": null,
-    "updated_at": "2026-11-09T15:12:03.839865+00:00",
-    "destination_id": "f0ec263b-3ddb-4d40-ab48-32b4e3c45b68"
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "dead6cdd-ea48-489f-8c5d-548b9a653c56"
+   },
+   {
+    "id": "12797e02-fc06-4895-bffa-3585410eb6bc",
+    "notes": null,
+    "left_at": "2026-04-04T07:30:00+00:00",
+    "arrived_at": "2026-04-02T09:00:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4"
+   },
+   {
+    "id": "1af8244d-999d-46a0-9a7f-ac4d7fab2ec0",
+    "notes": "Four days, mostly on foot.",
+    "left_at": "2024-06-18T09:00:00+00:00",
+    "arrived_at": "2024-06-14T17:00:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "6ad58531-f0ce-475b-9c76-0b2ca521aca2"
+   },
+   {
+    "id": "3c3f755d-8a24-418c-8cd0-d6f7b937b5bc",
+    "notes": null,
+    "left_at": null,
+    "arrived_at": "2026-11-06T14:20:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "3b7c7fa4-eddb-44b9-b72b-317c639c39a1"
+   },
+   {
+    "id": "4e1c07df-9972-4a41-b6fe-76f3c9b2da8c",
+    "notes": null,
+    "left_at": "2025-11-17T09:00:00+00:00",
+    "arrived_at": "2025-11-15T11:00:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "48b47b54-a138-47bf-94be-4fc93103b2c1"
+   },
+   {
+    "id": "502ac417-c363-48b5-ac2a-911eaa15aacc",
+    "notes": null,
+    "left_at": "2025-11-12T07:00:00+00:00",
+    "arrived_at": "2025-11-08T14:00:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "5813cf64-a30a-473c-80fc-c481073dacbd"
+   },
+   {
+    "id": "a5f17535-7a11-4362-92c0-479dc63bb1c4",
+    "notes": "Day trip by train.",
+    "left_at": "2026-04-04T17:30:00+00:00",
+    "arrived_at": "2026-04-04T08:30:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "29bd2430-4c73-4b6a-8288-ebcf69bc074a"
+   },
+   {
+    "id": "ca968d06-2562-4f24-802f-c9a4a4012c0c",
+    "notes": "Aurora on the third night.",
+    "left_at": "2025-03-11T08:00:00+00:00",
+    "arrived_at": "2025-03-07T14:00:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "92c02d93-d9d6-4b11-b080-c500dff08615"
+   },
+   {
+    "id": "dccc67f9-1440-4429-bd20-0271e52fd281",
+    "notes": null,
+    "left_at": "2025-11-14T08:00:00+00:00",
+    "arrived_at": "2025-11-12T09:00:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "01050d84-b82c-4aff-a47e-934404adbd18"
+   },
+   {
+    "id": "f4851edd-c18b-4ab3-b2a0-abb0c3e06c1b",
+    "notes": null,
+    "left_at": "2026-04-07T10:00:00+00:00",
+    "arrived_at": "2026-04-04T18:00:00+00:00",
+    "created_at": "2026-11-09T15:31:40.163052+00:00",
+    "deleted_at": null,
+    "updated_at": "2026-11-09T15:31:40.163052+00:00",
+    "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4"
    }
   ],
   "moments": [
    {
-    "id": "22a86781-9dbc-4b59-b796-e4aa95023232",
+    "id": "e35d22a1-ffaf-4dee-acfa-1cb013e0e92d",
     "tz": "Europe/London",
     "lat": 55.9441,
     "lng": -3.1618,
@@ -768,10 +768,10 @@
     "place_name": "Arthur's Seat",
     "updated_at": "2024-06-15T06:40:00+00:00",
     "occurred_at": "2024-06-15T06:40:00+00:00",
-    "destination_id": "39e3dd8b-4287-4495-a6ad-5dd1df8cb323"
+    "destination_id": "6ad58531-f0ce-475b-9c76-0b2ca521aca2"
    },
    {
-    "id": "c6c422dc-a5af-4034-add2-7e1f9de974bc",
+    "id": "fc6d9bf2-893a-403b-a367-ee85f7c8b98d",
     "tz": "Europe/London",
     "lat": 55.9533,
     "lng": -3.1883,
@@ -785,10 +785,10 @@
     "place_name": "Edinburgh",
     "updated_at": "2024-06-16T19:30:00+00:00",
     "occurred_at": "2024-06-16T19:30:00+00:00",
-    "destination_id": "39e3dd8b-4287-4495-a6ad-5dd1df8cb323"
+    "destination_id": "6ad58531-f0ce-475b-9c76-0b2ca521aca2"
    },
    {
-    "id": "c532fcd3-49e0-4883-8b33-e73f4095e6db",
+    "id": "6beb3013-e0d1-490c-8359-0f63c9b4f688",
     "tz": "Europe/Istanbul",
     "lat": 41.017,
     "lng": 28.976,
@@ -803,10 +803,10 @@
     "place_name": "Eminönü ferry",
     "updated_at": "2024-09-22T14:45:00+00:00",
     "occurred_at": "2024-09-22T14:45:00+00:00",
-    "destination_id": "f0ec263b-3ddb-4d40-ab48-32b4e3c45b68"
+    "destination_id": "dead6cdd-ea48-489f-8c5d-548b9a653c56"
    },
    {
-    "id": "f076bca9-dd82-49fc-ac97-20bbb1fad26a",
+    "id": "2440bef8-d42b-4bfd-9761-3a31782c94f2",
     "tz": "Europe/Istanbul",
     "lat": 41.0082,
     "lng": 28.9784,
@@ -821,10 +821,10 @@
     "place_name": "Istanbul",
     "updated_at": "2024-09-24T08:10:00+00:00",
     "occurred_at": "2024-09-24T08:10:00+00:00",
-    "destination_id": "f0ec263b-3ddb-4d40-ab48-32b4e3c45b68"
+    "destination_id": "dead6cdd-ea48-489f-8c5d-548b9a653c56"
    },
    {
-    "id": "5d945685-bcf4-4fee-9e18-0cd512668674",
+    "id": "11ccc46e-c847-469f-a241-4cc8d9fd9b23",
     "tz": "Atlantic/Reykjavik",
     "lat": 64.1505,
     "lng": -21.9358,
@@ -839,10 +839,10 @@
     "place_name": "Old Harbour",
     "updated_at": "2025-03-09T23:20:00+00:00",
     "occurred_at": "2025-03-09T23:20:00+00:00",
-    "destination_id": "ebc75980-64b5-4367-9845-cbd2add64afa"
+    "destination_id": "92c02d93-d9d6-4b11-b080-c500dff08615"
    },
    {
-    "id": "03fcb0a4-3618-4334-9bf0-5eb36b2885cd",
+    "id": "7b923514-7c64-4251-b8eb-ff0972b883ae",
     "tz": "Atlantic/Reykjavik",
     "lat": 64.1466,
     "lng": -21.9426,
@@ -857,10 +857,10 @@
     "place_name": "Reykjavík",
     "updated_at": "2025-03-10T08:05:00+00:00",
     "occurred_at": "2025-03-10T08:05:00+00:00",
-    "destination_id": "ebc75980-64b5-4367-9845-cbd2add64afa"
+    "destination_id": "92c02d93-d9d6-4b11-b080-c500dff08615"
    },
    {
-    "id": "dd1709be-8c49-4f58-92d7-1850ffaba9f0",
+    "id": "c50501b7-8074-459d-bf4e-3b586240bf1e",
     "tz": "Africa/Johannesburg",
     "lat": -33.9628,
     "lng": 18.4098,
@@ -874,10 +874,10 @@
     "place_name": "Table Mountain",
     "updated_at": "2025-11-09T13:20:00+00:00",
     "occurred_at": "2025-11-09T13:20:00+00:00",
-    "destination_id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187"
+    "destination_id": "5813cf64-a30a-473c-80fc-c481073dacbd"
    },
    {
-    "id": "5233f880-79eb-4e73-bd73-e999699c3342",
+    "id": "de155832-a99d-46ea-a07b-a2f262e4ec78",
     "tz": "Africa/Johannesburg",
     "lat": -33.9249,
     "lng": 18.4241,
@@ -892,10 +892,10 @@
     "place_name": "Cape Town",
     "updated_at": "2025-11-10T08:40:00+00:00",
     "occurred_at": "2025-11-10T08:40:00+00:00",
-    "destination_id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187"
+    "destination_id": "5813cf64-a30a-473c-80fc-c481073dacbd"
    },
    {
-    "id": "0bb8721f-4d0d-4832-ac72-d9b42db397fa",
+    "id": "5e595a49-78c7-4df3-97eb-2df50c304afb",
     "tz": "Africa/Johannesburg",
     "lat": -34.4187,
     "lng": 19.2345,
@@ -910,10 +910,10 @@
     "place_name": "Hermanus",
     "updated_at": "2025-11-13T07:15:00+00:00",
     "occurred_at": "2025-11-13T07:15:00+00:00",
-    "destination_id": "303a34a7-3c8a-4bf5-abaf-645a27a54b07"
+    "destination_id": "01050d84-b82c-4aff-a47e-934404adbd18"
    },
    {
-    "id": "87bcddfa-be54-4598-a0d6-c3cc7fdff1aa",
+    "id": "a7d01467-63ae-4c37-b19c-3cf5c628124d",
     "tz": "Africa/Johannesburg",
     "lat": -34.0828,
     "lng": 23.0603,
@@ -927,10 +927,10 @@
     "place_name": "Knysna Heads",
     "updated_at": "2025-11-16T11:30:00+00:00",
     "occurred_at": "2025-11-16T11:30:00+00:00",
-    "destination_id": "064cfc54-fd06-4a22-a809-ed68bbc5b4d5"
+    "destination_id": "48b47b54-a138-47bf-94be-4fc93103b2c1"
    },
    {
-    "id": "18fbdca4-aacd-42e7-91ba-1e032f95ffa7",
+    "id": "d94c555e-a274-4765-88f9-1446a7a47bf8",
     "tz": "Europe/Lisbon",
     "lat": 38.7223,
     "lng": -9.1393,
@@ -945,10 +945,10 @@
     "place_name": "Lisbon",
     "updated_at": "2026-04-02T06:40:00+00:00",
     "occurred_at": "2026-04-02T06:40:00+00:00",
-    "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb"
+    "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4"
    },
    {
-    "id": "06ab4765-602d-49a6-af52-9d14e348440f",
+    "id": "1ad3edd6-8480-4b86-8df9-467807755ce8",
     "tz": "Europe/Lisbon",
     "lat": 38.7155,
     "lng": -9.1305,
@@ -963,10 +963,10 @@
     "place_name": "Miradouro da Graça",
     "updated_at": "2026-04-03T18:55:00+00:00",
     "occurred_at": "2026-04-03T18:55:00+00:00",
-    "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb"
+    "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4"
    },
    {
-    "id": "299841cc-aa5d-48ae-b638-4824a2641267",
+    "id": "3dc8b954-430c-4dd5-942d-fd79fa27348b",
     "tz": "Europe/Lisbon",
     "lat": 38.7876,
     "lng": -9.3906,
@@ -980,10 +980,10 @@
     "place_name": "Pena Palace",
     "updated_at": "2026-04-04T10:15:00+00:00",
     "occurred_at": "2026-04-04T10:15:00+00:00",
-    "destination_id": "856597f9-35ba-482c-b45d-62d52be985ab"
+    "destination_id": "29bd2430-4c73-4b6a-8288-ebcf69bc074a"
    },
    {
-    "id": "1fe085f4-e76a-4a2c-89ec-afb9d7dfc093",
+    "id": "f47ed9f5-a110-47ed-ae44-f75be277727b",
     "tz": "Europe/Vienna",
     "lat": 48.2104,
     "lng": 16.3655,
@@ -998,10 +998,10 @@
     "place_name": "Café Central",
     "updated_at": "2026-11-07T09:30:00+00:00",
     "occurred_at": "2026-11-07T09:30:00+00:00",
-    "destination_id": "7a105a5c-2c73-4944-8771-9401012c4a7f"
+    "destination_id": "3b7c7fa4-eddb-44b9-b72b-317c639c39a1"
    },
    {
-    "id": "4521cf6a-9da9-4e46-9d4d-7f7acfbd1cbc",
+    "id": "98b31d71-ebbf-47b9-9536-e24de446b0c8",
     "tz": "Europe/Vienna",
     "lat": 48.203,
     "lng": 16.3691,
@@ -1016,12 +1016,12 @@
     "place_name": "Vienna State Opera",
     "updated_at": "2026-11-08T21:40:00+00:00",
     "occurred_at": "2026-11-08T21:40:00+00:00",
-    "destination_id": "7a105a5c-2c73-4944-8771-9401012c4a7f"
+    "destination_id": "3b7c7fa4-eddb-44b9-b72b-317c639c39a1"
    }
   ],
   "expeditions": [
    {
-    "id": "c11b244c-828d-44c9-a21f-e385f49ba547",
+    "id": "ec83dd42-3859-4f18-b80c-452531e61684",
     "title": "The W Trek",
     "status": "abandoned",
     "end_date": "2026-02-15",
@@ -1040,7 +1040,7 @@
     "intention": "Granite towers and glacier lakes.",
     "itinerary": [
      {
-      "destination_id": "d0d39da2-483b-4966-a188-f38f81964c61"
+      "destination_id": "07007145-2a31-4ad2-b0fa-50290cf5c0e0"
      }
     ],
     "companions": [],
@@ -1055,7 +1055,7 @@
     "budget_currency": "USD"
    },
    {
-    "id": "87ee396b-83fc-4626-815f-36b838fe8c79",
+    "id": "dde57b35-23fd-428a-ba44-863a85a736d4",
     "title": "Cape Town and the Garden Route",
     "status": "completed",
     "end_date": "2025-11-17",
@@ -1081,18 +1081,18 @@
      {
       "arrive": "2025-11-08",
       "depart": "2025-11-12",
-      "destination_id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187"
+      "destination_id": "5813cf64-a30a-473c-80fc-c481073dacbd"
      },
      {
       "notes": "Whale season: walk the cliff path early",
       "arrive": "2025-11-12",
       "depart": "2025-11-14",
-      "destination_id": "303a34a7-3c8a-4bf5-abaf-645a27a54b07"
+      "destination_id": "01050d84-b82c-4aff-a47e-934404adbd18"
      },
      {
       "arrive": "2025-11-15",
       "depart": "2025-11-17",
-      "destination_id": "064cfc54-fd06-4a22-a809-ed68bbc5b4d5"
+      "destination_id": "48b47b54-a138-47bf-94be-4fc93103b2c1"
      }
     ],
     "companions": [
@@ -1111,7 +1111,7 @@
     "budget_currency": "ZAR"
    },
    {
-    "id": "67c41edd-a66f-474f-8778-5d58c0942dd3",
+    "id": "062d48c8-7b80-4eda-b483-19259c7905df",
     "title": "Portugal by train",
     "status": "planning",
     "end_date": "2027-05-14",
@@ -1142,23 +1142,23 @@
      {
       "arrive": "2027-05-01",
       "depart": "2027-05-04",
-      "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb"
+      "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4"
      },
      {
       "notes": "Joanina Library, morning slot",
       "arrive": "2027-05-04",
       "depart": "2027-05-07",
-      "destination_id": "a387b305-7d63-4085-88e9-d8a47a7d8061"
+      "destination_id": "4aa7b399-c55c-4e96-a736-4d8e500e56c7"
      },
      {
       "arrive": "2027-05-07",
       "depart": "2027-05-11",
-      "destination_id": "875b2e6a-6067-4a86-8aba-186b763629a5"
+      "destination_id": "f2b98ed8-cacd-45ac-85ea-722c9c6110aa"
      },
      {
       "arrive": "2027-05-11",
       "depart": "2027-05-14",
-      "destination_id": "1874bfc8-a8bd-4f7c-a20a-0d5d53fd8132"
+      "destination_id": "0c1fe505-da4d-41a1-b52e-e07f231d0d96"
      }
     ],
     "companions": [
@@ -1179,7 +1179,7 @@
   ],
   "routes": [
    {
-    "id": "74fb671a-9d4e-4561-9a8a-8785601e31f4",
+    "id": "f5a0595c-e0c9-4273-a80e-c7ef841e3ecd",
     "name": "The Garden Route drive",
     "notes": "Stop at Sir Lowry's Pass for the view back over False Bay.",
     "waypoints": [
@@ -1187,7 +1187,7 @@
       "lat": -33.9249,
       "lng": 18.4241,
       "label": "Cape Town",
-      "destination_id": "48c624ed-ef6a-4ca2-a2f6-7b3e902f9187"
+      "destination_id": "5813cf64-a30a-473c-80fc-c481073dacbd"
      },
      {
       "lat": -34.1532,
@@ -1198,7 +1198,7 @@
       "lat": -34.4187,
       "lng": 19.2345,
       "label": "Hermanus",
-      "destination_id": "303a34a7-3c8a-4bf5-abaf-645a27a54b07"
+      "destination_id": "01050d84-b82c-4aff-a47e-934404adbd18"
      },
      {
       "lat": -34.4252,
@@ -1209,7 +1209,7 @@
       "lat": -34.0363,
       "lng": 23.0471,
       "label": "Knysna",
-      "destination_id": "064cfc54-fd06-4a22-a809-ed68bbc5b4d5"
+      "destination_id": "48b47b54-a138-47bf-94be-4fc93103b2c1"
      }
     ],
     "created_at": "2025-08-04T19:00:00+00:00",
@@ -1217,10 +1217,10 @@
     "distance_m": 449615.3,
     "updated_at": "2025-11-05T17:00:00+00:00",
     "travel_mode": "drive",
-    "expedition_id": "87ee396b-83fc-4626-815f-36b838fe8c79"
+    "expedition_id": "dde57b35-23fd-428a-ba44-863a85a736d4"
    },
    {
-    "id": "1476839b-7ae1-4c9d-8e82-0ce01daa971c",
+    "id": "8b951048-551b-4f86-a1ef-dfae744def58",
     "name": "Alfama on foot",
     "notes": "Start early, before the tour groups.",
     "waypoints": [
@@ -1258,7 +1258,7 @@
     "expedition_id": null
    },
    {
-    "id": "26990eee-844f-45c1-99d0-002c89f8dc96",
+    "id": "12beabd1-c537-4028-a445-89b99d94b2d8",
     "name": "The long way to Kyoto",
     "notes": "Stopover in Reykjavík on the way out.",
     "waypoints": [
@@ -1266,19 +1266,19 @@
       "lat": 38.7223,
       "lng": -9.1393,
       "label": "Lisbon",
-      "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb"
+      "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4"
      },
      {
       "lat": 64.1466,
       "lng": -21.9426,
       "label": "Reykjavík",
-      "destination_id": "ebc75980-64b5-4367-9845-cbd2add64afa"
+      "destination_id": "92c02d93-d9d6-4b11-b080-c500dff08615"
      },
      {
       "lat": 35.0116,
       "lng": 135.7681,
       "label": "Kyoto",
-      "destination_id": "b4bd46a4-0ea3-409c-85a6-91238c9cf948"
+      "destination_id": "166ce4ee-c942-4465-b89a-9907b471ede3"
      }
     ],
     "created_at": "2026-06-20T21:00:00+00:00",
@@ -1289,7 +1289,7 @@
     "expedition_id": null
    },
    {
-    "id": "e7a8f05e-4687-4698-ba0d-f602eadd648e",
+    "id": "82f15f3c-ec1e-4c3b-bbe9-5f47f3733f0c",
     "name": "Up the coast by rail",
     "notes": "Window seat on the left for the Mondego.",
     "waypoints": [
@@ -1297,25 +1297,25 @@
       "lat": 38.7223,
       "lng": -9.1393,
       "label": "Lisbon",
-      "destination_id": "18938f58-437c-4721-8709-1b3e6bb988cb"
+      "destination_id": "5f747ef6-71e6-4ede-a7a4-f383093455a4"
      },
      {
       "lat": 40.2033,
       "lng": -8.4103,
       "label": "Coimbra",
-      "destination_id": "a387b305-7d63-4085-88e9-d8a47a7d8061"
+      "destination_id": "4aa7b399-c55c-4e96-a736-4d8e500e56c7"
      },
      {
       "lat": 41.1579,
       "lng": -8.6291,
       "label": "Porto",
-      "destination_id": "875b2e6a-6067-4a86-8aba-186b763629a5"
+      "destination_id": "f2b98ed8-cacd-45ac-85ea-722c9c6110aa"
      },
      {
       "lat": 41.5454,
       "lng": -8.4265,
       "label": "Braga",
-      "destination_id": "1874bfc8-a8bd-4f7c-a20a-0d5d53fd8132"
+      "destination_id": "0c1fe505-da4d-41a1-b52e-e07f231d0d96"
      }
     ],
     "created_at": "2026-10-12T18:00:00+00:00",
@@ -1323,7 +1323,80 @@
     "distance_m": 330194.6,
     "updated_at": "2026-10-30T21:20:00+00:00",
     "travel_mode": "transit",
-    "expedition_id": "67c41edd-a66f-474f-8778-5d58c0942dd3"
+    "expedition_id": "062d48c8-7b80-4eda-b483-19259c7905df"
+   }
+  ],
+  "journeys": [
+   {
+    "id": "e0d77387-be52-4a14-a8b1-533c45b7f25e",
+    "path": [
+     [
+      -9.1366,
+      38.7101
+     ],
+     [
+      -9.1352,
+      38.7096
+     ],
+     [
+      -9.1338,
+      38.7097
+     ],
+     [
+      -9.1325,
+      38.7098
+     ],
+     [
+      -9.1314,
+      38.7104
+     ],
+     [
+      -9.1306,
+      38.7111
+     ],
+     [
+      -9.1301,
+      38.7118
+     ],
+     [
+      -9.1311,
+      38.7124
+     ],
+     [
+      -9.1323,
+      38.7131
+     ],
+     [
+      -9.1335,
+      38.7139
+     ],
+     [
+      -9.1327,
+      38.7146
+     ],
+     [
+      -9.1316,
+      38.7151
+     ],
+     [
+      -9.1305,
+      38.7155
+     ]
+    ],
+    "notes": "Took the long way up to the castle. The city was still asleep.",
+    "title": "Alfama before breakfast",
+    "source": "manual",
+    "status": "saved",
+    "ended_at": "2026-04-03T07:20:00+00:00",
+    "moving_s": 3480,
+    "created_at": "2026-04-03T07:21:00+00:00",
+    "deleted_at": null,
+    "distance_m": 2140,
+    "started_at": "2026-04-03T06:05:00+00:00",
+    "updated_at": "2026-04-03T07:21:00+00:00",
+    "travel_mode": "walk",
+    "expedition_id": null,
+    "planned_route_id": "8b951048-551b-4f86-a1ef-dfae744def58"
    }
   ]
  }
