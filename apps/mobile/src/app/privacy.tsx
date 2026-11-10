@@ -256,11 +256,35 @@ export default function PrivacyScreen() {
                 </View>
               </Pressable>
             ) : null}
-            <FixedSetting
-              label="Nearby discovery"
-              value={settings.nearby_discovery_enabled ? 'On' : 'Off'}
-              note="Friends nearby arrives in Phase 4. It stays off until you turn it on then."
+            {/* Nearby friends (S-5): both people must turn it on; only rough distances are shown. */}
+            <ChoiceGroup
+              label="Let friends see I’m nearby"
+              hint="Only friends you share your location with, who have this on too, see roughly how far away you are (e.g. under 1 km). Never where."
+              value={settings.nearby_discovery_enabled ? 'on' : 'off'}
+              options={[
+                { value: 'off', label: 'Off' },
+                { value: 'on', label: 'On' },
+              ]}
+              onChange={(v) => void change({ nearby_discovery_enabled: v === 'on' })}
+              disabled={editingBlocked || saving}
             />
+            {settings.nearby_discovery_enabled ? (
+              <ChoiceGroup
+                label="Nearby means within"
+                value={
+                  String(settings.nearby_radius_m) as '1000' | '2000' | '5000' | '10000' | '20000'
+                }
+                options={[
+                  { value: '1000', label: '1 km' },
+                  { value: '2000', label: '2 km' },
+                  { value: '5000', label: '5 km' },
+                  { value: '10000', label: '10 km' },
+                  { value: '20000', label: '20 km' },
+                ]}
+                onChange={(v) => void change({ nearby_radius_m: Number(v) })}
+                disabled={editingBlocked || saving}
+              />
+            ) : null}
             <ChoiceGroup
               label="Keep raw journey tracks"
               hint="The full GPS detail of saved journeys is backed up privately and kept this long. Journeys always keep their simplified path."

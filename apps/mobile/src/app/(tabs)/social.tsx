@@ -1,7 +1,7 @@
 import { freshnessLabel, locationFreshness, type LocationFreshness } from '@wandering/domain';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import { MapOfflineNote } from '@/features/map/MapStatus';
 import {
@@ -14,7 +14,17 @@ import { ProfileButton } from '@/features/profile/ProfileButton';
 import { myFriends, type FriendsList } from '@/features/social/friendsApi';
 import { useLiveShare } from '@/features/social/LiveShare';
 import { PersonAvatar } from '@/features/social/PersonAvatar';
-import { friendLocations, untilLabel, type FriendLocation } from '@/features/social/sharingApi';
+import {
+  friendLocations,
+  nearbyFriends,
+  untilLabel,
+  type FriendLocation,
+  type NearbyFriend,
+} from '@/features/social/sharingApi';
+import { FriendCard } from '@/features/social/FriendCard';
+import { useData } from '@/data/DataProvider';
+import { readCachedSettings } from '@/features/privacy/privacyApi';
+import * as Location from 'expo-location';
 import { storyFeed, type Story } from '@/features/social/storiesApi';
 import { useUnreadCount } from '@/features/social/notificationsApi';
 import { useIsOffline } from '@/lib/useIsOffline';
@@ -132,162 +142,213 @@ export default function SocialScreen() {
   }, [shown]);
 
   const unread = useUnreadCount();
+  const [selected, setSelected] = useState<string | null>(null);
+  const selectedFriend = shown.find((x) => x.f.friend_id === selected);
+
+  // Nearby friends (S-5): only when you've turned it on in Privacy, and only with location you've
+  // already allowed. Your position is compared on the server and never stored.
+  const [nearby, setNearby] = useState<NearbyFriend[]>([]);
+  const { state: data } = useData();
+  const db = data.status === 'ready' ? data.db : null;
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      const check = async () => {
+        const settings = await readCachedSettings(db);
+        if (!settings?.nearby_discovery_enabled || Platform.OS === 'web') return setNearby([]);
+        const perm = await Location.getForegroundPermissionsAsync().catch(() => null);
+        if (perm?.status !== 'granted') return;
+        const here = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (!here) return;
+        const found = await nearbyFriends(client, {
+          lat: here.coords.latitude,
+          lng: here.coords.longitude,
+        }).catch(() => null);
+        if (alive && found) setNearby(found);
+      };
+      void check();
+      const t = setInterval(() => void check(), 3 * 60_000);
+      return () => {
+        alive = false;
+        clearInterval(t);
+      };
+    }, [client, db]),
+  );
   const requests = list?.incoming.length ?? 0;
   const friends = list?.friends.length ?? 0;
 
   return (
-    <MapScreen
-      expression="social"
-      eyebrow="Social Wandering"
-      title="Social"
-      accessory={<ProfileButton />}
-      map={
-        <WanderingMap
-          experience="social"
-          accessibilityLabel={
-            people.length
-              ? `Social map, ${people.length} ${people.length === 1 ? 'friend' : 'friends'} sharing`
-              : 'Social map'
-          }
-          people={people}
-          onSelectPerson={(p) =>
-            router.push({ pathname: '/person/[id]', params: { id: p.key.replace('friend-', '') } })
-          }
-          focus={focus}
-          fit={fit}
-        />
-      }
-      overlay={offline ? <MapOfflineNote /> : null}
-      footer={
-        <View style={styles.footer}>
-          {friends > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.stories}
-              accessibilityLabel="Stories"
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="New Story"
-                onPress={() => router.push('/story/new')}
-                style={styles.story}
+    <>
+      <MapScreen
+        expression="social"
+        eyebrow="Social Wandering"
+        title="Social"
+        accessory={<ProfileButton />}
+        map={
+          <WanderingMap
+            experience="social"
+            accessibilityLabel={
+              people.length
+                ? `Social map, ${people.length} ${people.length === 1 ? 'friend' : 'friends'} sharing`
+                : 'Social map'
+            }
+            people={people}
+            onSelectPerson={(p) => setSelected(p.key.replace('friend-', ''))}
+            focus={focus}
+            fit={fit}
+          />
+        }
+        overlay={offline ? <MapOfflineNote /> : null}
+        footer={
+          <View style={styles.footer}>
+            {friends > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.stories}
+                accessibilityLabel="Stories"
               >
-                <View style={styles.newStory}>
-                  <Text variant="h3" color={theme.social.accent}>
-                    +
-                  </Text>
-                </View>
-                <Text variant="caption" numberOfLines={1}>
-                  New Story
-                </Text>
-              </Pressable>
-              {stories.map((s) => (
                 <Pressable
-                  key={s.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${s.mine ? 'Your Story' : `Story by ${s.author.display_name}`}${s.place_label ? `, ${s.place_label}` : ''}`}
-                  onPress={() => router.push({ pathname: '/story/[id]', params: { id: s.id } })}
+                  accessibilityLabel="New Story"
+                  onPress={() => router.push('/story/new')}
                   style={styles.story}
                 >
-                  <PersonAvatar
-                    id={s.author.id}
-                    name={s.author.display_name}
-                    photoAt={s.author.avatar_updated_at}
-                    size={52}
-                    ring={s.my_reaction || s.mine ? theme.social.freshStale : theme.social.accent}
-                  />
+                  <View style={styles.newStory}>
+                    <Text variant="h3" color={theme.social.accent}>
+                      +
+                    </Text>
+                  </View>
                   <Text variant="caption" numberOfLines={1}>
-                    {s.mine ? 'You' : s.author.display_name.split(' ')[0]}
+                    New Story
                   </Text>
                 </Pressable>
-              ))}
-            </ScrollView>
-          ) : null}
-          <View style={styles.statusRow}>
-            <View style={styles.grow}>
-              <Text variant="label" color={live.session ? theme.social.accent : undefined}>
-                {live.session ? 'You’re sharing your location' : 'Your location isn’t shared'}
-              </Text>
-              <Text variant="caption" color={theme.color.textSecondary}>
-                {live.session
-                  ? `${untilLabel(live.session.expires_at)}${live.mode === 'foreground' ? ' · while Wandering is open' : ''}`
-                  : 'Off until you choose who, and for how long.'}
-              </Text>
-            </View>
-            {live.session || friends > 0 ? (
-              <Button
-                label={live.session ? 'Options' : 'Share'}
-                size="compact"
-                variant={live.session ? 'secondary' : 'primary'}
-                onPress={() => router.push('/share')}
-                accessibilityHint={live.session ? 'Change or stop sharing' : 'Share my location'}
-              />
+                {stories.map((s) => (
+                  <Pressable
+                    key={s.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${s.mine ? 'Your Story' : `Story by ${s.author.display_name}`}${s.place_label ? `, ${s.place_label}` : ''}`}
+                    onPress={() => router.push({ pathname: '/story/[id]', params: { id: s.id } })}
+                    style={styles.story}
+                  >
+                    <PersonAvatar
+                      id={s.author.id}
+                      name={s.author.display_name}
+                      photoAt={s.author.avatar_updated_at}
+                      size={52}
+                      ring={s.my_reaction || s.mine ? theme.social.freshStale : theme.social.accent}
+                    />
+                    <Text variant="caption" numberOfLines={1}>
+                      {s.mine ? 'You' : s.author.display_name.split(' ')[0]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
             ) : null}
-          </View>
-          {shown.length ? (
-            <View style={styles.list}>
-              {shown.slice(0, 3).map(({ f, label, freshness }) => (
-                <Pressable
-                  key={f.friend_id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${f.display_name}, ${label}. Show on the map`}
-                  onPress={() =>
-                    setFocus({
-                      key: `${f.friend_id}-${Date.now()}`,
-                      lat: f.lat,
-                      lng: f.lng,
-                      zoom: 14,
-                    })
-                  }
-                  style={styles.friend}
-                >
-                  <View style={[styles.fresh, { backgroundColor: RING[freshness] }]} />
-                  <Text variant="label" style={styles.grow} numberOfLines={1}>
-                    {f.display_name}
-                  </Text>
-                  <Text variant="caption" color={theme.color.textSecondary}>
-                    {label}
-                    {f.precision === 'approximate' ? ' · ~1 km' : ''}
-                  </Text>
-                </Pressable>
-              ))}
+            <View style={styles.statusRow}>
+              <View style={styles.grow}>
+                <Text variant="label" color={live.session ? theme.social.accent : undefined}>
+                  {live.session ? 'You’re sharing your location' : 'Your location isn’t shared'}
+                </Text>
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  {live.session
+                    ? `${untilLabel(live.session.expires_at)}${live.mode === 'foreground' ? ' · while Wandering is open' : ''}`
+                    : 'Off until you choose who, and for how long.'}
+                </Text>
+              </View>
+              {live.session || friends > 0 ? (
+                <Button
+                  label={live.session ? 'Options' : 'Share'}
+                  size="compact"
+                  variant={live.session ? 'secondary' : 'primary'}
+                  onPress={() => router.push('/share')}
+                  accessibilityHint={live.session ? 'Change or stop sharing' : 'Share my location'}
+                />
+              ) : null}
             </View>
-          ) : friends > 0 ? (
-            <Text variant="caption" color={theme.color.textSecondary}>
-              No friends are sharing with you right now.
-            </Text>
-          ) : null}
-          <View style={styles.actions}>
-            {unread > 0 ? (
+            {shown.length ? (
+              <View style={styles.list}>
+                {shown.slice(0, 3).map(({ f, label, freshness }) => (
+                  <Pressable
+                    key={f.friend_id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${f.display_name}, ${label}${f.status_text ? `, “${f.status_text}”` : ''}. Open`}
+                    onPress={() => {
+                      setFocus({
+                        key: `${f.friend_id}-${Date.now()}`,
+                        lat: f.lat,
+                        lng: f.lng,
+                        zoom: 14,
+                      });
+                      setSelected(f.friend_id);
+                    }}
+                    style={styles.friend}
+                  >
+                    <View style={[styles.fresh, { backgroundColor: RING[freshness] }]} />
+                    <View style={styles.grow}>
+                      <Text variant="label" numberOfLines={1}>
+                        {f.display_name}
+                      </Text>
+                      {f.status_text ? (
+                        <Text variant="caption" numberOfLines={1} style={styles.statusText}>
+                          “{f.status_text}”
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text variant="caption" color={theme.color.textSecondary}>
+                      {label}
+                      {f.precision === 'approximate' ? ' · ~1 km' : ''}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : friends > 0 ? (
+              <Text variant="caption" color={theme.color.textSecondary}>
+                No friends are sharing with you right now.
+              </Text>
+            ) : null}
+            {nearby.length ? (
+              <Text variant="caption" color={theme.social.accent} accessibilityLiveRegion="polite">
+                Nearby:{' '}
+                {nearby.map((n) => `${n.display_name.split(' ')[0]} (${n.distance})`).join(', ')}
+              </Text>
+            ) : null}
+            <View style={styles.actions}>
+              {unread > 0 ? (
+                <View style={styles.grow}>
+                  <Button
+                    label={`Activity · ${unread}`}
+                    size="compact"
+                    variant="secondary"
+                    onPress={() => router.push('/activity')}
+                    accessibilityHint={`${unread} new`}
+                  />
+                </View>
+              ) : null}
               <View style={styles.grow}>
                 <Button
-                  label={`Activity · ${unread}`}
+                  label={
+                    requests
+                      ? `Friends · ${requests} ${requests === 1 ? 'request' : 'requests'}`
+                      : friends
+                        ? `Friends (${friends})`
+                        : 'Find friends'
+                  }
                   size="compact"
-                  variant="secondary"
-                  onPress={() => router.push('/activity')}
-                  accessibilityHint={`${unread} new`}
+                  variant={requests || !friends ? 'primary' : 'secondary'}
+                  onPress={() => router.push('/friends')}
                 />
               </View>
-            ) : null}
-            <View style={styles.grow}>
-              <Button
-                label={
-                  requests
-                    ? `Friends · ${requests} ${requests === 1 ? 'request' : 'requests'}`
-                    : friends
-                      ? `Friends (${friends})`
-                      : 'Find friends'
-                }
-                size="compact"
-                variant={requests || !friends ? 'primary' : 'secondary'}
-                onPress={() => router.push('/friends')}
-              />
             </View>
           </View>
-        </View>
-      }
-    />
+        }
+      />
+      <FriendCard
+        friend={selectedFriend?.f ?? null}
+        freshness={selectedFriend?.label ?? ''}
+        onClose={() => setSelected(null)}
+      />
+    </>
   );
 }
 
@@ -305,6 +366,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   actions: { flexDirection: 'row', gap: theme.space.sm },
+  statusText: { fontStyle: 'italic', color: theme.color.textSecondary },
   fresh: { width: 10, height: 10, borderRadius: 5 },
   stories: { gap: theme.space.md, paddingBottom: theme.space.xs },
   story: { width: 64, alignItems: 'center', gap: 4 },

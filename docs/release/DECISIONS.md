@@ -9,14 +9,14 @@ Q4 asks whether you're happy with them. Here they are in plain words, with what 
 | Item | What it means | Built? | Recommendation |
 |---|---|---|---|
 | **S-6** Approximate sharing | When sharing your location, you can choose "About 1 km" instead of exactly. Your position is rounded on the server before it's stored, so friends only see roughly where you are. | Yes | Keep. Good for "I'm in town" without pinpointing your home. |
-| **S-7** Status message | A short line on your sharing, like "At the beach till 5". It ends with the sharing. | Not yet | Small to add if you'd like it. |
-| **S-8** "Ask to meet" | A button on a friend's position that sends them "Want to meet?" without revealing anything new. Directions open in Google Maps. | Not yet | Worth adding before launch: it's the point of the social map. About a day's work. |
+| **S-7** Status message | A short line on your sharing, like "At the beach till 5". It ends with the sharing. | Yes (10 Nov 2026) | Built. |
+| **S-8** "Ask to meet" | A button on a friend's position that sends them "Want to meet?" without revealing anything new. Directions open in Google Maps. | Yes (10 Nov 2026) | Built, with Directions and quick answers. |
 | **ST-2** Story length | Stories last 24 hours by default, and at most 7 days. | Yes (1, 3 or 7 days) | Keep. |
 | **A-3** App lock | An optional fingerprint or face lock when opening Wandering. | Not yet | Nice for privacy if someone borrows your phone. Small to add. |
 | **A-5** Deletion grace period | "Delete my account" waits 7 days so you can change your mind, then deletes everything. | Yes | Keep. |
 | **A-6** GPS detail kept 365 days | The full GPS detail of saved journeys is backed up for a year by default (30 days or forever if you choose), then only the simpler path is kept. | Yes | Keep. |
 
-If you're happy, say "Q4: yes" and they become decided. If you'd like S-7, S-8 or A-3 built, say which.
+If you're happy, say "Q4: yes" and they become decided. If you'd like the app lock (A-3) built, say so.
 
 ## Q5: iOS
 

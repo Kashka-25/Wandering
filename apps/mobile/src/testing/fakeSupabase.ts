@@ -111,6 +111,9 @@ export function createFakeSupabase(initial: FakeSession | null) {
     reactions: [] as Record<string, unknown>[],
     replies: [] as Record<string, unknown>[],
     notifications: [] as Record<string, unknown>[],
+    /** Invitations to meet and their answers, as sent. */
+    meets: [] as Record<string, unknown>[],
+    nearby: [] as Record<string, unknown>[],
   };
   const personJson = (p: (typeof social.people)[number]) => ({
     ...p,
@@ -217,6 +220,19 @@ export function createFakeSupabase(initial: FakeSession | null) {
       case 'mark_notifications_read':
         social.notifications.forEach((n) => (n.read = true));
         return null;
+      case 'set_sharing_status':
+        if (!social.session) return undefined;
+        social.session = {
+          ...social.session,
+          status_text: String(args.status_text ?? '').trim() || null,
+        };
+        return social.session;
+      case 'ask_to_meet':
+      case 'answer_meet':
+        social.meets.push({ fn, ...args });
+        return null;
+      case 'nearby_friends':
+        return social.nearby;
       case 'my_blocks':
         return social.people
           .filter((p) => social.blocked.has(p.id))

@@ -51,6 +51,7 @@ export function demoSocial(fn: string, args: Record<string, unknown>): { data: u
             recorded_at: ago(1),
             precision: 'precise',
             expires_at: ahead(45),
+            status_text: 'Up at the castle till 5',
           },
           {
             friend_id: TOMAS,
@@ -120,6 +121,11 @@ export function demoSocial(fn: string, args: Record<string, unknown>): { data: u
       return { data: null };
     case 'my_sharing':
       return { data: null };
+    case 'ask_to_meet':
+    case 'answer_meet':
+      return { data: null }; // made-up friends: nothing is sent anywhere
+    case 'nearby_friends':
+      return { data: [] };
     case 'my_groups':
       return { data: [] };
     default:

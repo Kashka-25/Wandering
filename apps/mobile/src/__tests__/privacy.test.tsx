@@ -59,7 +59,11 @@ describe('privacy & data', () => {
       (await screen.findByRole('switch', { name: 'Notice my journeys automatically' })).props
         .accessibilityState,
     ).toMatchObject({ checked: false });
-    expect(screen.getByLabelText(/^Nearby discovery: Off\./)).toBeTruthy();
+    // Nearby friends is off until chosen, and its radius appears only once it's on.
+    expect(screen.getAllByRole('radio', { name: 'Off' })[0]!.props.accessibilityState.checked).toBe(
+      true,
+    );
+    expect(screen.queryByText('Nearby means within')).toBeNull();
     expect(screen.getByRole('radio', { name: '1 year' }).props.accessibilityState.checked).toBe(
       true,
     );

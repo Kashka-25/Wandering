@@ -155,9 +155,85 @@ describe('live location sharing (Phase 4b)', () => {
     ];
     await renderRouter('./src/app', { initialUrl: '/social' });
     expect(
-      await screen.findByRole('button', { name: /^Bea Lindqvist, Live\. Show on the map$/ }),
+      await screen.findByRole('button', { name: /^Bea Lindqvist, Live\. Open$/ }),
     ).toBeTruthy();
     expect(screen.queryByText('Cal Okafor')).toBeNull();
     expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+  });
+});
+
+describe('meeting up (Phase 4e)', () => {
+  const bea = () => ({
+    friend_id: BEA,
+    handle: 'bea_sails',
+    display_name: 'Bea Lindqvist',
+    avatar_updated_at: null,
+    lat: 38.71,
+    lng: -9.13,
+    accuracy_m: 8,
+    recorded_at: new Date(Date.now() - 30_000).toISOString(),
+    precision: 'precise',
+    expires_at: null,
+    status_text: 'At the kiosk till 5',
+  });
+
+  it('shows a friend’s status, and asks them to meet with nothing but a message', async () => {
+    mockClient.social.relation.set(BEA, 'friends');
+    mockClient.social.sharingWithMe = [bea()];
+    await renderRouter('./src/app', { initialUrl: '/social' });
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: /^Bea Lindqvist, Live, “At the kiosk till 5”\. Open$/,
+      }),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ask to meet' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Coffee?' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Send to Bea' }));
+    expect(await screen.findByText(/Sent to Bea/)).toBeTruthy();
+    expect(mockClient.social.meets[0]).toEqual({
+      fn: 'ask_to_meet',
+      friend: BEA,
+      message: 'Coffee?',
+    });
+  });
+
+  it('sets a status while sharing', async () => {
+    mockClient.social.relation.set(BEA, 'friends');
+    await renderRouter('./src/app', { initialUrl: '/share' });
+    await fireEvent.changeText(await screen.findByLabelText('Status (optional)'), 'Beach till 5');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start sharing' }));
+    expect(await screen.findByText('You’re sharing your location')).toBeTruthy();
+    expect(mockClient.social.session).toMatchObject({ status_text: 'Beach till 5' });
+  });
+
+  it('answers an invitation from Activity', async () => {
+    mockClient.social.relation.set(BEA, 'friends');
+    mockClient.social.notifications = [
+      {
+        id: 'n1',
+        type: 'meet_request',
+        subject_type: 'user',
+        subject_id: BEA,
+        payload: { message: 'Coffee?' },
+        read: false,
+        created_at: new Date().toISOString(),
+        actor: {
+          id: BEA,
+          handle: 'bea_sails',
+          display_name: 'Bea Lindqvist',
+          avatar_updated_at: null,
+        },
+      },
+    ];
+    await renderRouter('./src/app', { initialUrl: '/activity' });
+    expect(await screen.findByText('Bea Lindqvist would like to meet: “Coffee?”')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'On my way' }));
+    await waitFor(() =>
+      expect(mockClient.social.meets[0]).toEqual({
+        fn: 'answer_meet',
+        friend: BEA,
+        answer: 'on_my_way',
+      }),
+    );
   });
 });

@@ -18,6 +18,7 @@ import { ActivityPill } from '@/ui/ActivityPill';
 import {
   mySharing,
   sendPosition,
+  setSharingStatus,
   startSharing,
   stopSharing,
   type Audience,
@@ -38,7 +39,11 @@ interface LiveShareValue {
     groups?: string[];
     /** Keep sharing with the screen off (needs "Allow all the time"). */
     screenOff?: boolean;
+    /** A short line friends see with your position (S-7). */
+    status?: string;
   }): Promise<void>;
+  /** Changes or clears the status line while sharing. */
+  setStatus(text: string): Promise<void>;
   stop(): Promise<void>;
   refresh(): Promise<void>;
 }
@@ -157,8 +162,14 @@ export function LiveShareProvider({ children }: { children: ReactNode }) {
       mode,
       async start(choice) {
         if (!client) throw new Error('Sign in to share your location.');
-        const s = await startSharing(client, choice);
+        let s = await startSharing(client, choice);
+        if (choice.status?.trim()) s = await setSharingStatus(client, choice.status);
         await begin(s, choice.screenOff ?? false);
+      },
+      async setStatus(text) {
+        if (!client) return;
+        const s = await setSharingStatus(client, text);
+        setSession(s);
       },
       async stop() {
         if (client) await stopSharing(client);

@@ -16,7 +16,12 @@ export interface UserSettings {
 /** Settings a user can change today. The rest change only with their feature and its disclosure. */
 export type EditableSettings = Pick<
   UserSettings,
-  'friend_requests_from' | 'default_share_duration' | 'raw_track_retention' | 'tracking_mode'
+  | 'friend_requests_from'
+  | 'default_share_duration'
+  | 'raw_track_retention'
+  | 'tracking_mode'
+  | 'nearby_discovery_enabled'
+  | 'nearby_radius_m'
 >;
 
 const COLUMNS =

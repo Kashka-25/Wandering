@@ -7,10 +7,16 @@ import { useAuth } from '@/features/auth/AuthProvider';
 /** In-app notifications (Phase 4d). Written by the server's triggers; never a location in them. */
 export interface AppNotification {
   id: string;
-  type: 'friend_request' | 'friend_accepted' | 'story_reaction' | 'story_reply';
+  type:
+    | 'friend_request'
+    | 'friend_accepted'
+    | 'story_reaction'
+    | 'story_reply'
+    | 'meet_request'
+    | 'meet_reply';
   subject_type: 'user' | 'story' | null;
   subject_id: string | null;
-  payload: { emoji?: string; preview?: string };
+  payload: { emoji?: string; preview?: string; message?: string | null; answer?: string };
   read: boolean;
   created_at: string;
   actor: {
@@ -43,6 +49,16 @@ export function notificationText(n: AppNotification): string {
       return `${who} reacted ${n.payload.emoji ?? ''} to your Story`.replace('  ', ' ');
     case 'story_reply':
       return `${who} replied to your Story${n.payload.preview ? `: “${n.payload.preview}”` : ''}`;
+    case 'meet_request':
+      return `${who} would like to meet${n.payload.message ? `: “${n.payload.message}”` : ''}`;
+    case 'meet_reply':
+      return `${who}: ${
+        n.payload.answer === 'on_my_way'
+          ? 'on my way!'
+          : n.payload.answer === 'later'
+            ? 'later today'
+            : 'not now'
+      }`;
   }
 }
 

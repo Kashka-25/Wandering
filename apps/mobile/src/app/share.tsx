@@ -23,6 +23,7 @@ import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
 
 function Pick({
@@ -78,6 +79,8 @@ export default function ShareScreen() {
   const [duration, setDuration] = useState<ShareDuration>('1h');
   const [precision, setPrecision] = useState<Precision>('precise');
   const [screenOff, setScreenOff] = useState(false);
+  const [status, setStatus] = useState(live.session?.status_text ?? '');
+  const [statusNote, setStatusNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -115,6 +118,7 @@ export default function ShareScreen() {
         members: audience === 'individuals' ? chosen : [],
         groups: audience === 'groups' ? chosenGroups : [],
         screenOff,
+        status,
       });
     } catch (e) {
       setError((e as Error).message);
@@ -155,6 +159,34 @@ export default function ShareScreen() {
                 ? 'Also with the screen off. A notification shows while you share.'
                 : 'Only while Wandering is open on this phone.'}
             </Text>
+            <TextField
+              label="Status (optional)"
+              value={status}
+              onChangeText={setStatus}
+              maxLength={80}
+              placeholder="At the beach till 5"
+              hint="Friends who see you see this too. It ends when sharing ends."
+            />
+            <Button
+              label={status.trim() ? 'Update status' : 'Clear status'}
+              variant="secondary"
+              onPress={() =>
+                void live.setStatus(status).then(
+                  () => setStatusNote(status.trim() ? 'Status updated.' : 'Status cleared.'),
+                  (e: Error) => setStatusNote(e.message),
+                )
+              }
+              disabled={(s.status_text ?? '') === status.trim()}
+            />
+            {statusNote ? (
+              <Text
+                variant="caption"
+                color={theme.color.textSecondary}
+                accessibilityLiveRegion="polite"
+              >
+                {statusNote}
+              </Text>
+            ) : null}
             <Button
               label="Stop sharing"
               variant="destructive"
@@ -243,6 +275,14 @@ export default function ShareScreen() {
               { value: 'approximate', label: 'About 1 km' },
             ]}
             onChange={setPrecision}
+          />
+          <TextField
+            label="Status (optional)"
+            value={status}
+            onChangeText={setStatus}
+            maxLength={80}
+            placeholder="At the beach till 5"
+            hint="A short line friends see with you. It ends when sharing ends."
           />
           {Platform.OS !== 'web' ? (
             <Pick

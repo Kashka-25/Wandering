@@ -10,6 +10,7 @@ import {
   type AppNotification,
 } from '@/features/social/notificationsApi';
 import { PersonAvatar } from '@/features/social/PersonAvatar';
+import { answerMeet, MEET_ANSWER_LABEL, type MeetAnswer } from '@/features/social/sharingApi';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
@@ -39,6 +40,17 @@ export default function ActivityScreen() {
       void load();
     }, [load]),
   );
+
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const answer = async (n: AppNotification, a: MeetAnswer) => {
+    if (!n.actor) return;
+    try {
+      await answerMeet(client, n.actor.id, a);
+      setAnswered(new Set([...answered, n.id]));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
 
   const open = (n: AppNotification) => {
     if (n.subject_type === 'story' && n.subject_id)
@@ -98,6 +110,26 @@ export default function ActivityScreen() {
                 {n.read ? null : <View style={styles.dot} />}
               </Pressable>
             ))}
+            {/* The newest invitation to meet can be answered right here (S-8). */}
+            {items
+              .filter((n) => n.type === 'meet_request' && n.actor && !answered.has(n.id))
+              .slice(0, 1)
+              .map((n) => (
+                <View key={`answer-${n.id}`} style={styles.answers}>
+                  <Text variant="label">Answer {n.actor?.display_name.split(' ')[0]}</Text>
+                  <View style={styles.answerRow}>
+                    {(Object.keys(MEET_ANSWER_LABEL) as MeetAnswer[]).map((a) => (
+                      <Button
+                        key={a}
+                        label={MEET_ANSWER_LABEL[a]}
+                        size="compact"
+                        variant={a === 'on_my_way' ? 'primary' : 'secondary'}
+                        onPress={() => void answer(n, a)}
+                      />
+                    ))}
+                  </View>
+                </View>
+              ))}
           </View>
         )}
       </Card>
@@ -109,5 +141,7 @@ const styles = StyleSheet.create({
   section: { gap: theme.space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, minHeight: 52 },
   grow: { flex: 1, gap: 2 },
+  answers: { gap: theme.space.xs, paddingVertical: theme.space.xs },
+  answerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.xs },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.social.accent },
 });
