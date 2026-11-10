@@ -105,6 +105,11 @@ export function createFakeSupabase(initial: FakeSession | null) {
     sent: [] as Record<string, unknown>[],
     /** Friends sharing with the signed-in person (as get_friend_locations returns them). */
     sharingWithMe: [] as Record<string, unknown>[],
+    /** Stories, as story_feed returns them, and what was posted, reacted and replied. */
+    stories: [] as Record<string, unknown>[],
+    posted: [] as Record<string, unknown>[],
+    reactions: [] as Record<string, unknown>[],
+    replies: [] as Record<string, unknown>[],
   };
   const personJson = (p: (typeof social.people)[number]) => ({
     ...p,
@@ -178,6 +183,32 @@ export function createFakeSupabase(initial: FakeSession | null) {
         return true;
       case 'get_friend_locations':
         return social.sharingWithMe;
+      case 'story_feed':
+        return social.stories;
+      case 'post_story':
+        social.posted.push(args);
+        return { id: `story-${social.posted.length}`, photo_path: null, expires_at: null };
+      case 'react_to_story':
+        social.reactions.push(args);
+        return null;
+      case 'reply_to_story':
+        social.replies.push(args);
+        return 'reply-1';
+      case 'story_activity':
+        return {
+          reactions: [],
+          replies: social.replies
+            .filter((r) => r.story === args.story)
+            .map((r, i) => ({
+              id: `r${i}`,
+              body: r.body,
+              created_at: '',
+              who: { id: 'me', display_name: 'You' },
+            })),
+        };
+      case 'delete_story':
+        social.stories = social.stories.filter((s) => s.id !== args.story);
+        return null;
       case 'my_blocks':
         return social.people
           .filter((p) => social.blocked.has(p.id))

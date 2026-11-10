@@ -1,7 +1,7 @@
 import { freshnessLabel, locationFreshness, type LocationFreshness } from '@wandering/domain';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import { MapOfflineNote } from '@/features/map/MapStatus';
 import { WanderingMap, type MapFocus, type MapPerson } from '@/features/map/WanderingMap';
@@ -10,6 +10,7 @@ import { myFriends, type FriendsList } from '@/features/social/friendsApi';
 import { useLiveShare } from '@/features/social/LiveShare';
 import { PersonAvatar } from '@/features/social/PersonAvatar';
 import { friendLocations, untilLabel, type FriendLocation } from '@/features/social/sharingApi';
+import { storyFeed, type Story } from '@/features/social/storiesApi';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
 import { MapScreen } from '@/ui/MapScreen';
@@ -37,6 +38,7 @@ export default function SocialScreen() {
   const live = useLiveShare();
   const [list, setList] = useState<FriendsList | null>(null);
   const [located, setLocated] = useState<FriendLocation[]>([]);
+  const [stories, setStories] = useState<Story[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
 
@@ -46,6 +48,10 @@ export default function SocialScreen() {
       const load = () => {
         myFriends(client).then(
           (l) => alive && setList(l),
+          () => undefined,
+        );
+        storyFeed(client).then(
+          (s) => alive && setStories(s),
           () => undefined,
         );
         friendLocations(client).then(
@@ -131,6 +137,50 @@ export default function SocialScreen() {
       overlay={offline ? <MapOfflineNote /> : null}
       footer={
         <View style={styles.footer}>
+          {friends > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.stories}
+              accessibilityLabel="Stories"
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="New Story"
+                onPress={() => router.push('/story/new')}
+                style={styles.story}
+              >
+                <View style={styles.newStory}>
+                  <Text variant="h3" color={theme.social.accent}>
+                    +
+                  </Text>
+                </View>
+                <Text variant="caption" numberOfLines={1}>
+                  New Story
+                </Text>
+              </Pressable>
+              {stories.map((s) => (
+                <Pressable
+                  key={s.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${s.mine ? 'Your Story' : `Story by ${s.author.display_name}`}${s.place_label ? `, ${s.place_label}` : ''}`}
+                  onPress={() => router.push({ pathname: '/story/[id]', params: { id: s.id } })}
+                  style={styles.story}
+                >
+                  <PersonAvatar
+                    id={s.author.id}
+                    name={s.author.display_name}
+                    photoAt={s.author.avatar_updated_at}
+                    size={52}
+                    ring={s.my_reaction || s.mine ? theme.social.freshStale : theme.social.accent}
+                  />
+                  <Text variant="caption" numberOfLines={1}>
+                    {s.mine ? 'You' : s.author.display_name.split(' ')[0]}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
           {live.session ? (
             <>
               <Text variant="h3">You’re sharing your location</Text>
@@ -214,5 +264,17 @@ const styles = StyleSheet.create({
     ...theme.shadow,
   },
   list: { gap: theme.space.xs },
+  stories: { gap: theme.space.md, paddingBottom: theme.space.xs },
+  story: { width: 64, alignItems: 'center', gap: 4 },
+  newStory: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: theme.social.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   friend: { minHeight: 44, justifyContent: 'center' },
 });
