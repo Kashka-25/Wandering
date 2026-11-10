@@ -88,15 +88,17 @@ describe('Moments and the Journal', () => {
     expect(screen.getByRole('button', { name: /^Moment: Tram 28/ })).toBeTruthy();
   });
 
-  it('refuses an empty Moment and an impossible date', async () => {
+  it('refuses an empty Moment, and picks its date on a calendar', async () => {
     await renderRouter('./src/app', { initialUrl: '/moment/new' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Save Moment' }));
     expect(await screen.findByText('Write a title or a few words.')).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Leap day');
-    await fireEvent.changeText(screen.getByLabelText('Date'), '2027-02-30');
+    await fireEvent.press(screen.getByRole('button', { name: /^Date: / }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: / 1 [A-Z][a-z]+ \d{4}$/ })[0]!);
     await fireEvent.press(screen.getByRole('button', { name: 'Save Moment' }));
-    expect(await screen.findByText(/Use a real date and time/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Moment: Leap day/ })).toBeTruthy();
   });
 
   it('edits and deletes a Moment', async () => {

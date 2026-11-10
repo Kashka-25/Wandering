@@ -12,6 +12,7 @@ import { currentLocation } from '@/lib/currentLocation';
 import { Button } from '@/ui/Button';
 import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
+import { DateField, TimeField } from '@/ui/DateField';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
 import { fromLocalParts, toLocalParts } from './momentTime';
@@ -163,22 +164,10 @@ export function MomentEditor({
       />
       <View style={styles.row}>
         <View style={styles.grow}>
-          <TextField
-            label="Date"
-            value={date}
-            onChangeText={setDate}
-            autoCapitalize="none"
-            inputMode="numeric"
-          />
+          <DateField label="Date" value={date} onChange={setDate} />
         </View>
         <View style={styles.grow}>
-          <TextField
-            label="Time"
-            value={time}
-            onChangeText={setTime}
-            autoCapitalize="none"
-            inputMode="numeric"
-          />
+          <TimeField label="Time" value={time} onChange={setTime} />
         </View>
       </View>
       <TextField

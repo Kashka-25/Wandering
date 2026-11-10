@@ -28,6 +28,7 @@ import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/StateViews';
 import { StatusMarker } from '@/ui/StatusBadge';
+import { DateField } from '@/ui/DateField';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
@@ -501,23 +502,20 @@ export default function ExpeditionScreen() {
           />
           <View style={styles.row}>
             <View style={styles.grow}>
-              <TextField
+              <DateField
                 label="Start"
                 value={draft.startDate}
-                onChangeText={(v) => setDraft({ ...draft, startDate: v })}
-                placeholder="2027-05-01"
-                autoCapitalize="none"
-                inputMode="numeric"
+                onChange={(v) => setDraft({ ...draft, startDate: v })}
+                optional
               />
             </View>
             <View style={styles.grow}>
-              <TextField
+              <DateField
                 label="End"
                 value={draft.endDate}
-                onChangeText={(v) => setDraft({ ...draft, endDate: v })}
-                placeholder="2027-05-14"
-                autoCapitalize="none"
-                inputMode="numeric"
+                onChange={(v) => setDraft({ ...draft, endDate: v })}
+                optional
+                min={draft.startDate}
               />
             </View>
           </View>
