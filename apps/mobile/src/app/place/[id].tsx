@@ -334,7 +334,14 @@ export default function PlaceScreen() {
               <DateField
                 label="From (approx.)"
                 value={draft.estStart}
-                onChange={(v) => setDraft({ ...draft, estStart: v })}
+                // A new start after the end clears the end, so the two always make sense.
+                onChange={(v) =>
+                  setDraft({
+                    ...draft,
+                    estStart: v,
+                    estEnd: v && draft.estEnd && draft.estEnd < v ? '' : draft.estEnd,
+                  })
+                }
                 optional
               />
             </View>

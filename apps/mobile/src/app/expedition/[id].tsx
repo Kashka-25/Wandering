@@ -505,7 +505,13 @@ export default function ExpeditionScreen() {
               <DateField
                 label="Start"
                 value={draft.startDate}
-                onChange={(v) => setDraft({ ...draft, startDate: v })}
+                onChange={(v) =>
+                  setDraft({
+                    ...draft,
+                    startDate: v,
+                    endDate: v && draft.endDate && draft.endDate < v ? '' : draft.endDate,
+                  })
+                }
                 optional
               />
             </View>

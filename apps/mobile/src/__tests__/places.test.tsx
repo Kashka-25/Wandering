@@ -103,6 +103,25 @@ describe('places on the Atlas', () => {
     expect(screen.getByLabelText('Tags').props.value).toBe('Food, coast , food');
   });
 
+  it('saves a stay picked in either order: a later start clears an earlier end', async () => {
+    await addPlace('Terra Sangha', 'Wishlist', -28.64, 153.56);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Terra Sangha, Wishlist' }));
+    // To first: tomorrow-ish (next month's 1st), then From: a month later.
+    await fireEvent.press(await screen.findByRole('button', { name: 'To (approx.): not set' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: / 1 [A-Z][a-z]+ \d{4}$/ })[0]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'From (approx.): not set' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: / 1 [A-Z][a-z]+ \d{4}$/ })[0]!);
+    expect(screen.getByRole('button', { name: 'To (approx.): not set' })).toBeTruthy();
+    // Pick the end again, after the start, and save.
+    await fireEvent.press(screen.getByRole('button', { name: 'To (approx.): not set' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: / 15 [A-Z][a-z]+ \d{4}$/ })[0]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
+    expect(await screen.findByText('Details saved.')).toBeTruthy();
+  });
+
   it('removes a place only after confirmation', async () => {
     await addPlace('Oslo', 'Saved', 59.91, 10.75);
     await fireEvent.press(await screen.findByRole('button', { name: 'Oslo, Saved' }));
