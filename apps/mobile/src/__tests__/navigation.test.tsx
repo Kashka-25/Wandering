@@ -43,7 +43,7 @@ describe('signed in', () => {
     expect(screen.getAllByLabelText(/^Atlas, tab/)).toHaveLength(1);
 
     await fireEvent.press(tab('Social'));
-    expect(await screen.findByText('Your location is not shared')).toBeTruthy();
+    expect(await screen.findByText('Your location isn’t shared')).toBeTruthy();
 
     await fireEvent.press(tab('Plan'));
     expect(await screen.findByText('No expeditions yet')).toBeTruthy();
