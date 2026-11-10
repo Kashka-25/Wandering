@@ -79,6 +79,21 @@ interface JourneyRow {
   sync_state: SyncState;
 }
 
+/** Points per call to the server's upload_track_points. */
+export const POINTS_PER_UPLOAD = 500;
+
+/** One raw point as the server's upload_track_points takes it. */
+export interface UploadTrackPoint {
+  recorded_at: string;
+  segment: number;
+  lat: number;
+  lng: number;
+  accuracy_m: number | null;
+  altitude_m: number | null;
+  speed_mps: number | null;
+  heading: number | null;
+}
+
 interface PointRow {
   recorded_at: string;
   segment: number;
@@ -505,6 +520,67 @@ export class JourneysRepository {
           now: ts,
         });
       }
+    });
+  }
+
+  /**
+   * Backs up the raw points of saved journeys the server already has (DATABASE_SCHEMA §3), in
+   * batches of up to 500. Retries are safe: the server ignores points it already holds. A journey
+   * is marked done only once every batch is accepted, so an interrupted backup starts again.
+   */
+  async backUpPoints(
+    upload: (journeyId: string, points: UploadTrackPoint[]) => Promise<void>,
+  ): Promise<{ backedUp: number }> {
+    const due = await this.deps.db.all<{ id: string }>(
+      `SELECT id FROM journeys WHERE owner_id = ? AND status = 'saved' AND deleted_at IS NULL
+         AND server_updated_at IS NOT NULL AND points_backed_up_at IS NULL ORDER BY started_at`,
+      [this.deps.ownerId],
+    );
+    let backedUp = 0;
+    for (const { id } of due) {
+      const rows = await this.deps.db.all<PointRow>(
+        'SELECT * FROM track_points WHERE journey_id = ? ORDER BY recorded_at',
+        [id],
+      );
+      for (let i = 0; i < rows.length; i += POINTS_PER_UPLOAD) {
+        await upload(
+          id,
+          rows.slice(i, i + POINTS_PER_UPLOAD).map((r) => ({
+            recorded_at: r.recorded_at,
+            segment: r.segment,
+            lat: r.lat,
+            lng: r.lng,
+            accuracy_m: r.accuracy_m,
+            altitude_m: r.altitude_m,
+            speed_mps: r.speed_mps,
+            heading: r.heading,
+          })),
+        );
+      }
+      const ts = this.now().toISOString();
+      await this.deps.db.transaction((tx) =>
+        tx.run('UPDATE journeys SET points_backed_up_at = ? WHERE id = ?', [ts, id]),
+      );
+      backedUp += 1;
+    }
+    return { backedUp };
+  }
+
+  /**
+   * Applies the owner's retention choice on this phone too: raw points of journeys saved longer
+   * ago than `days` are removed (the simplified path stays). `null` keeps them forever.
+   */
+  async purgeOldPoints(days: number | null): Promise<number> {
+    if (days === null) return 0;
+    const cutoff = new Date(this.now().getTime() - days * 86_400_000).toISOString();
+    return this.deps.db.transaction(async (tx) => {
+      const old = await tx.all<{ id: string }>(
+        `SELECT id FROM journeys WHERE owner_id = ? AND status = 'saved' AND ended_at < ?
+           AND points_backed_up_at IS NOT NULL`,
+        [this.deps.ownerId, cutoff],
+      );
+      for (const { id } of old) await tx.run('DELETE FROM track_points WHERE journey_id = ?', [id]);
+      return old.length;
     });
   }
 

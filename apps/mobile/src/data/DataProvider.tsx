@@ -26,6 +26,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { removeLocalFile, storageFiles } from '@/features/photos/storageFiles';
+import { readCachedSettings } from '@/features/privacy/privacyApi';
 import { LocalStorageUnavailableError, openLocalDatabase, randomBytes } from './openLocalDatabase';
 
 export type DataState =
@@ -79,6 +80,9 @@ export type OpenDatabase = (userId: string) => Promise<LocalDatabase>;
  * Sync runs on open, when the app returns to the foreground, when the
  * connection comes back, and shortly after local changes.
  */
+/** user_settings.raw_track_retention in days; null keeps full detail forever. */
+const RETENTION_DAYS = { '30d': 30, '365d': 365, forever: null } as const;
+
 export function DataProvider({
   userId,
   client,
@@ -158,6 +162,13 @@ export function DataProvider({
       await ready.sync.sync();
       // Photos deleted and confirmed by the server: their files no longer need to be on this phone.
       for (const f of await ready.photos.forgettableFiles()) removeLocalFile(f.localUri);
+      // Saved journeys' full GPS detail is backed up privately, then kept only as long as chosen.
+      await ready.journeys.backUpPoints(async (journey, points) => {
+        const { error } = await client.rpc('upload_track_points', { journey, points });
+        if (error) throw error;
+      });
+      const retention = (await readCachedSettings(ready.db))?.raw_track_retention ?? '365d';
+      await ready.journeys.purgeOldPoints(RETENTION_DAYS[retention]);
     } catch {
       // Offline or the server is unreachable. Nothing is lost, and the status shows the pending count.
     } finally {

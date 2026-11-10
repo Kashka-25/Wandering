@@ -232,6 +232,11 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       );
     `,
   },
+  {
+    // Phase 3b: raw points are backed up once their journey is saved and synced (DATABASE_SCHEMA §3).
+    version: 8,
+    sql: `ALTER TABLE journeys ADD COLUMN points_backed_up_at TEXT;`,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

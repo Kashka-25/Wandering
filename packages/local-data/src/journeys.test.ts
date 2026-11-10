@@ -159,3 +159,65 @@ describe('recording a journey', () => {
     expect(SYNC_TABLES.at(-1)?.table).toBe('journeys');
   });
 });
+
+describe('backing up raw points (3b)', () => {
+  it('uploads a saved, synced journey in batches of 500, once', async () => {
+    const { db, repo } = await setup();
+    const j = await repo.start({ title: 'Long walk' });
+    await repo.addPoints(j.id, walk(0, 1200));
+    await repo.finish(j.id);
+    const calls: { id: string; n: number }[] = [];
+    const upload = async (id: string, pts: { lat: number }[]) =>
+      void calls.push({ id, n: pts.length });
+
+    // Not yet on the server: nothing to back up into.
+    expect(await repo.backUpPoints(upload)).toEqual({ backedUp: 0 });
+    await db.transaction((tx) =>
+      tx.run("UPDATE journeys SET server_updated_at = '2026-04-03T08:00:00Z' WHERE id = ?", [j.id]),
+    );
+    const kept = (await repo.points(j.id)).length;
+    expect(await repo.backUpPoints(upload)).toEqual({ backedUp: 1 });
+    expect(calls.map((c) => c.n)).toEqual(
+      [500, 500, kept - 1000].filter((n) => n > 0).slice(0, Math.ceil(kept / 500)),
+    );
+    expect(calls.reduce((s, c) => s + c.n, 0)).toBe(kept);
+    // Done once: the next sync sends nothing.
+    expect(await repo.backUpPoints(upload)).toEqual({ backedUp: 0 });
+  });
+
+  it('starts again if a batch fails', async () => {
+    const { db, repo } = await setup();
+    const j = await repo.start({ title: 'Walk' });
+    await repo.addPoints(j.id, walk(0, 20));
+    await repo.finish(j.id);
+    await db.transaction((tx) =>
+      tx.run("UPDATE journeys SET server_updated_at = '2026-04-03T08:00:00Z' WHERE id = ?", [j.id]),
+    );
+    await expect(
+      repo.backUpPoints(async () => {
+        throw new Error('offline');
+      }),
+    ).rejects.toThrow('offline');
+    expect(await repo.backUpPoints(async () => undefined)).toEqual({ backedUp: 1 });
+  });
+
+  it('applies the retention choice on the phone, only to backed-up detail', async () => {
+    const { db, repo } = await setup();
+    const j = await repo.start({ title: 'Walk' });
+    await repo.addPoints(j.id, walk(0, 20));
+    await repo.finish(j.id);
+    expect(await repo.purgeOldPoints(-1)).toBe(0); // not backed up yet: kept
+    await db.transaction((tx) =>
+      tx.run("UPDATE journeys SET server_updated_at = '2026-04-03T08:00:00Z' WHERE id = ?", [j.id]),
+    );
+    await repo.backUpPoints(async () => undefined);
+    expect(await repo.purgeOldPoints(30)).toBe(0); // saved moments ago
+    await db.transaction((tx) =>
+      tx.run("UPDATE journeys SET ended_at = '2026-01-10T08:00:00Z' WHERE id = ?", [j.id]),
+    );
+    expect(await repo.purgeOldPoints(null)).toBe(0); // forever
+    expect(await repo.purgeOldPoints(30)).toBe(1); // ended months ago
+    expect(await repo.points(j.id)).toHaveLength(0);
+    expect((await repo.get(j.id))?.distanceM).toBeGreaterThan(0); // the journey itself stays
+  });
+});

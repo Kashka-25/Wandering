@@ -73,14 +73,14 @@ job_status           : requested | processing | ready | failed | expired | cance
 
 | Table | Columns | Sens. | Notes |
 |---|---|---|---|
-| `journeys` | `id`, `owner_id`, `expedition_id`, `planned_route_id` (both checked, not foreign keys), `title`, `notes`, `travel_mode`, `source journey_source`, `status journey_status` (server accepts only `saved`), `started_at`, `ended_at`, `distance_m`, `moving_s`, `path` (simplified `[[lng, lat], ...]`, up to 5,000) and the generated `path_simplified geography(LineString)` (built 3a, ADR 0015; `bbox` and `raw_points_purge_after` with 3b) | 🔴 | Only saved journeys are uploaded. `pending_review` and recording journeys exist only on the phone. The recording is fixed once saved. Synced by `sync_push/pull_journeys`. Included in the export. |
-| `journey_track_points` | `journey_id`, `owner_id`, `recorded_at`, `location geography(Point)`, `accuracy_m real`, `altitude_m real`, `speed_mps real`, `heading real`; PK (`journey_id`, `recorded_at`) | 🔴🔴 | Most sensitive table. BRIN on `recorded_at`, btree on `journey_id`. See retention below. **In 3a the points live only on the phone** (local `track_points`, with a `segment` per pause); the server table and upload arrive in 3b. |
+| `journeys` | `id`, `owner_id`, `expedition_id`, `planned_route_id` (both checked, not foreign keys), `title`, `notes`, `travel_mode`, `source journey_source`, `status journey_status` (server accepts only `saved`), `started_at`, `ended_at`, `distance_m`, `moving_s`, `path` (simplified `[[lng, lat], ...]`, up to 5,000) and the generated `path_simplified geography(LineString)` (built 3a, ADR 0015) | 🔴 | Only saved journeys are uploaded. `pending_review` and recording journeys exist only on the phone. The recording is fixed once saved. Synced by `sync_push/pull_journeys`. Included in the export. |
+| `journey_track_points` | `journey_id`, `owner_id`, `recorded_at`, `location geography(Point)`, `accuracy_m real`, `altitude_m real`, `speed_mps real`, `heading real`; PK (`journey_id`, `recorded_at`) | 🔴🔴 | Most sensitive table. BRIN on `recorded_at`, btree on `journey_id`. Also `segment` (one per pause). **Built 3b:** owner-only select; written only through `upload_track_points`, which checks ownership and the journey's time window. Not synced to other devices. In the export, grouped by journey. See retention below. |
 | `location_check_ins` | `id`, `owner_id`, `location`, `place_name`, `destination_id`, `journey_id`, `note`, `checked_in_at` | 🔴 | Private. A check-in is **not** a social post. |
 
 ### Track-point storage and retention
 
 - **Sampling.** Distance filter of 10 m (walk) to 50 m (drive), minimum interval 5 s, and accuracy filter ≤ 50 m. A typical 3-hour hike produces about 1–2k points, roughly 100 KB on the server.
-- **Upload.** `upload_track_points(journey_id, points jsonb)` is an RPC that takes batches of up to 500 points. It is idempotent on the PK.
+- **Upload.** `upload_track_points(journey, points jsonb)` takes batches of up to 500 points, idempotent on the PK. The phone uploads a journey's points once the journey itself is on the server (local `journeys.points_backed_up_at`).
 - **Simplification.** On save, `path_simplified` is computed with `ST_SimplifyPreserveTopology` at about 5 m tolerance. It powers the Atlas and Journal.
 - **Retention (proposed default, user-configurable).**
   - Raw points are kept for **365 days** after a journey is saved. After that a nightly job deletes them and keeps `path_simplified`.
