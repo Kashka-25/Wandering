@@ -128,10 +128,17 @@ Delivered as six reviewable slices:
 | Slice | Contents |
 |---|---|
 | **3a Record a journey** ✅ | "Start a journey" from the compass: name (suggested), travel mode, optional planned route. Records while Wandering is open, with fixes filtered and kept privately on the phone. Pause, resume, finish or discard. A "Recording journey" pill on every screen. The saved journey (simplified path, distance, moving time) syncs as one record, can be renamed and annotated, and shows on the Atlas in terracotta and in the Journal. ADR 0015, pgTAP suite 013. |
-| 3b Background recording | Android foreground service with a persistent notification and Stop, "Allow all the time" with in-app disclosure, raw-point upload with the 365-day retention, Play declaration materials |
+| 3b Background recording (in progress) | **Done:** "Keep recording with the screen off" for each journey, off by default. An in-app disclosure comes before "Allow all the time" (and notifications on Android 13+). Android's recording service shows a persistent notification and keeps recording when the app is closed, with fixes saved straight to the encrypted database (ADR 0016). **Still to do:** raw-point upload with the 365-day retention, and the Play declaration video. |
 | 3c Planned vs recorded | Compare a journey with the route it followed (R-3), journey from an expedition (E-3) |
 | 3d Automatic mode | Detection held for review, never published (J-5) |
 | 3e Device test matrix | On the S23: battery saver, doze, airplane mode mid-journey, app killed |
+
+**3b notes (so far):**
+- The task is defined in the app's entry file (`apps/mobile/index.ts`), so Android finds it when it wakes the app headlessly.
+- Pausing, finishing or discarding stops the service and its notification. Closing the app does not (`killServiceOnDestroy: false`).
+- The gold compass on the Capture button turns with the phone so its north keeps to magnetic north, easing into place like a card floating in liquid. It reads the motion sensors (`expo-sensors` DeviceMotion), which need no permission and never use location, and only while the app is open and the tab bar shows. Without a sensor (and on the web) it drifts and settles gently instead. It stays still with reduced motion. The step-counter permission that `expo-sensors` brings is blocked.
+- Opening the app: when the still native splash hides, an identical in-app screen takes over and the rose swings, settles on north and fades into the app (`LaunchCompass`, about two seconds, nothing waits on it). Android launcher icons can't animate, so the home-screen icon stays still.
+- **To check on a phone:** the permission flow, the notification, recording with the screen locked, and the app closed mid-journey. Samsung battery settings may need "Unrestricted".
 
 **3a notes:**
 - Q3 is decided: build on Expo first (ADR 0015). The `LocationTracker` interface lets 3b swap in background recording, or the paid plugin if testing demands it.

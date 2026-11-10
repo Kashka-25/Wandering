@@ -23,7 +23,8 @@
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.ACTIVITY_RECOGNITION"
       ]
     },
     "web": {
@@ -52,10 +53,12 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Wandering uses your location only when you check in or add your position to a Moment. It is never tracked in the background or shared.",
-          "isAndroidBackgroundLocationEnabled": false,
+          "locationWhenInUsePermission": "Wandering uses your location when you check in, add your position to a Moment, or record a journey. Nothing is shared.",
+          "isAndroidBackgroundLocationEnabled": true,
           "isIosBackgroundLocationEnabled": false,
-          "isAndroidForegroundServiceEnabled": false
+          "isAndroidForegroundServiceEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "While you record a journey with the screen off, Wandering keeps drawing its path. Only you can see it, and recording stops when you finish.",
+          "androidForegroundServiceIcon": "./assets/notification-icon.png"
         }
       ],
       [

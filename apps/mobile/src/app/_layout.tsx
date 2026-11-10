@@ -21,6 +21,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { supabase, supabaseConfigError } from '@/lib/supabase';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { OfflineBanner } from '@/ui/OfflineBanner';
+import { LaunchCompass } from '@/ui/LaunchCompass';
 import { ErrorState } from '@/ui/StateViews';
 import { theme } from '@/ui/theme';
 
@@ -92,6 +93,7 @@ function AppShell() {
                   <Stack.Screen name="route/[id]" />
                   <Stack.Screen name="journey/new" options={{ presentation: 'modal' }} />
                   <Stack.Screen name="journey/[id]" />
+                  <Stack.Screen name="journey/background" options={{ presentation: 'modal' }} />
                   <Stack.Screen name="demo" />
                 </Stack.Protected>
                 <Stack.Protected guard={!signedIn} redirectTo="/atlas">
@@ -109,6 +111,8 @@ function AppShell() {
               </SafeAreaView>
               {/* While a journey records, every screen says so (DESIGN_SYSTEM §8). */}
               <RecordingPill />
+              {/* The still splash comes alive: the rose finds north, then fades into the app. */}
+              <LaunchCompass />
             </View>
           </JourneyRecorderProvider>
         </AvatarProvider>

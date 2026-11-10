@@ -189,7 +189,10 @@ function LiveJourney({
             <Stat label="Moving" value={formatDuration(journey.movingS)} />
           </View>
           <Text variant="caption" color={theme.color.textSecondary}>
-            Keep Wandering open while you record. Your path stays on this phone until you finish.
+            {recorder.background
+              ? 'Recording with the screen off: a notification shows until you pause or finish.'
+              : 'Keep Wandering open while you record.'}{' '}
+            Your path stays on this phone until you finish.
           </Text>
         </View>
       </Card>

@@ -64,8 +64,10 @@ signed in, data lives in an in-memory sql.js database in the browser, and nothin
 - If workspace imports (`@wandering/*`) suddenly fail to resolve, the `node_modules/@wandering`
   junctions may point at an old folder (the repo moved from `C:\Users\cassi\Wandering`); re-run
   `npm install` or recreate the junctions.
-- Location is foreground-only and asked for on tap; photos are stripped of EXIF before keeping.
-  Keep privacy defaults off and server-enforced (see PRIVACY_MODEL).
+- Location is asked for on tap. Background location is used only while a journey records with "screen off"
+  chosen, after the disclosure screen (ADR 0016). The recording task is defined in `apps/mobile/index.ts`
+  (the entry file), not in a screen. Photos are stripped of EXIF before keeping. Keep privacy defaults off
+  and server-enforced (see PRIVACY_MODEL).
 
 ## Android build on Windows (Galaxy S23 over USB)
 
@@ -95,7 +97,7 @@ cd android && ./gradlew assembleDebug --max-workers=1 -PreactNativeArchitectures
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0015 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0016 (add a new ADR for any architectural change)
 
 ## Status
 
@@ -103,7 +105,8 @@ Phase 0 (architecture), Phase 1a–1f (foundation) and Phase 2a–2e (places, se
 Moments, photos, expeditions and profile photo) are done and merged to `main` (PR #1, 8 Nov 2026).
 The dev build ran on Cassidy's Galaxy S23 on 8 Nov 2026 against `wandering-staging`, and
 Cassidy reported it "works a treat". 2f Routes completes Phase 2 (PR #2). Refinements are in PR #6, and Phase 3a (record a journey while the app
-is open) is in PR #7. These PRs are stacked; none are merged yet. Next: 3b background recording.
+is open) is in PR #7, and 3b background recording is in PR #8. These PRs are stacked; none are merged yet.
+Next: the rest of 3b (raw-point upload with retention).
 
 Open decisions: Q4 the [Proposed] spec items (Q3 is decided: Expo first, ADR 0015), Q5 iOS timing,
 production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender

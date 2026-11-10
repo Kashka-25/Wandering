@@ -154,7 +154,7 @@ Shared elements:
 ```
 
 - **Four destinations** (Atlas, Social, Plan, Journal) as bottom tabs. The two map experiences sit side by side as the first two tabs, so either is one tap away.
-- **Compass (centre)** is a capture action, not a tab. It opens a sheet split into two clearly labelled sections:
+- **Compass (centre)** is a capture action, not a tab. Its gold rose turns with the phone to keep north (motion sensors only, no location; still with reduced motion). It opens a sheet split into two clearly labelled sections:
   - **Private:** Start journey · Check in · New Moment · Save a place
   - **Share with friends:** New Story · Share location
 

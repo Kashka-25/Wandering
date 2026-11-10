@@ -1,10 +1,11 @@
 import { ValidationError, type TravelMode } from '@wandering/local-data';
-import { Redirect, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { defaultJourneyTitle } from '@/features/journeys/journeyCopy';
 import { useJourneyRecorder } from '@/features/journeys/JourneyRecorder';
+import { hasBackgroundLocation } from '@/location/backgroundTracker';
 import { routeSummary, TRAVEL_MODE_CHOICES } from '@/features/routes/routeCopy';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -24,6 +25,25 @@ export default function NewJourneyScreen() {
   const [routeId, setRouteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Recording with the screen off is a choice for each journey, off unless chosen (privacy first).
+  const [screenOff, setScreenOff] = useState(false);
+  const askedForBackground = useRef(false);
+
+  // Back from the explanation: switch it on only if Android now allows it.
+  useFocusEffect(
+    useCallback(() => {
+      if (!askedForBackground.current) return;
+      askedForBackground.current = false;
+      void hasBackgroundLocation().then(setScreenOff);
+    }, []),
+  );
+
+  const toggleScreenOff = async () => {
+    if (screenOff) return setScreenOff(false);
+    if (await hasBackgroundLocation()) return setScreenOff(true);
+    askedForBackground.current = true;
+    router.push('/journey/background');
+  };
 
   // Only one journey at a time: go to the one being recorded.
   if (recorder.active)
@@ -37,11 +57,10 @@ export default function NewJourneyScreen() {
     setBusy(true);
     setError(null);
     try {
-      const r = await recorder.start({
-        title: title.trim() || suggested,
-        travelMode: mode,
-        plannedRouteId: routeId,
-      });
+      const r = await recorder.start(
+        { title: title.trim() || suggested, travelMode: mode, plannedRouteId: routeId },
+        { background: screenOff },
+      );
       if (!r.ok) {
         setError(r.message);
         setBusy(false);
@@ -96,6 +115,28 @@ export default function NewJourneyScreen() {
               ))}
             </View>
           ) : null}
+          {Platform.OS !== 'web' ? (
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: screenOff }}
+              accessibilityLabel="Keep recording with the screen off"
+              accessibilityHint="Uses your location in the background while this journey records, with a notification"
+              onPress={() => void toggleScreenOff()}
+              style={[styles.option, styles.toggle, screenOff && styles.selected]}
+            >
+              <View style={styles.grow}>
+                <Text variant="body">Keep recording with the screen off</Text>
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  {screenOff
+                    ? 'A notification shows while it records.'
+                    : 'Off: recording pauses when the screen locks.'}
+                </Text>
+              </View>
+              <View style={[styles.track, screenOff && styles.trackOn]}>
+                <View style={[styles.knob, screenOff && styles.knobOn]} />
+              </View>
+            </Pressable>
+          ) : null}
           <Button label="Start recording" onPress={() => void start()} loading={busy} />
         </View>
       </Card>
@@ -107,8 +148,8 @@ export default function NewJourneyScreen() {
             finish, the journey is saved to your atlas. Nothing is shared with anyone.
           </Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            For now, recording works while Wandering is open. Recording with the screen off comes
-            next, with a notification while it runs.
+            With the screen off, Android shows a notification for as long as Wandering records, and
+            recording stops the moment you pause or finish.
           </Text>
         </View>
       </Card>
@@ -128,4 +169,16 @@ const styles = StyleSheet.create({
     borderColor: theme.hairline,
   },
   selected: { borderColor: theme.color.brand, borderWidth: 2 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
+  grow: { flex: 1, gap: 2 },
+  track: {
+    width: 44,
+    height: 26,
+    borderRadius: 13,
+    padding: 3,
+    backgroundColor: theme.palette.sandstone[300],
+  },
+  trackOn: { backgroundColor: theme.color.brand },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: theme.palette.parchment[50] },
+  knobOn: { transform: [{ translateX: 18 }] },
 });

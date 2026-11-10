@@ -17,5 +17,6 @@
 | [0013](0013-expeditions-as-one-synced-document.md) | An expedition syncs as one record, with its lists inside | Accepted |
 | [0014](0014-routes-as-one-synced-record.md) | A route syncs as one record, with its waypoints inside | Accepted |
 | [0015](0015-journeys-saved-summary-sync.md) | A journey records on the phone and syncs as one saved summary (decides Q3) | Accepted |
+| [0016](0016-background-journey-recording.md) | Recording a journey with the screen off | Accepted |
 
 \* Accepted pending the owner's review of Phase 0.
