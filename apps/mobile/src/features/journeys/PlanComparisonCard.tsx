@@ -67,7 +67,8 @@ export function PlanComparisonCard({
         </Text>
         <View style={styles.stops}>
           {c.stops.map((s) => {
-            const w = planned.waypoints[s.index]!;
+            const w = planned.waypoints[s.index];
+            if (!w) return null;
             const name = waypointName(
               w,
               w.destinationId ? placeNames.get(w.destinationId) : undefined,

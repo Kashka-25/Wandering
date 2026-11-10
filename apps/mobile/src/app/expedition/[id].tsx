@@ -363,7 +363,7 @@ export default function ExpeditionScreen() {
                 pathname: '/journey/new',
                 params: {
                   expeditionId: x.id,
-                  ...(routes.length === 1 ? { routeId: routes[0]!.id } : {}),
+                  ...(routes.length === 1 && routes[0] ? { routeId: routes[0].id } : {}),
                 },
               })
             }

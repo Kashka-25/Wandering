@@ -50,10 +50,10 @@ export function distanceToSegmentM(p: LatLng, a: LatLng, b: LatLng): number {
 
 function distanceToLineM(p: LatLng, line: readonly LatLng[]): number {
   if (line.length === 0) return Infinity;
-  if (line.length === 1) return haversineDistanceM(p, line[0]!);
+  if (line.length === 1) return haversineDistanceM(p, line[0] as LatLng);
   let best = Infinity;
   for (let i = 1; i < line.length; i++) {
-    best = Math.min(best, distanceToSegmentM(p, line[i - 1]!, line[i]!));
+    best = Math.min(best, distanceToSegmentM(p, line[i - 1] as LatLng, line[i] as LatLng));
   }
   return best;
 }
@@ -64,7 +64,7 @@ export function comparePlan(
   travelMode = 'walk',
   recordedM?: number,
 ): PlanComparison {
-  const nearM = NEAR_M[travelMode] ?? NEAR_M.walk!;
+  const nearM = NEAR_M[travelMode] ?? 150;
   const plannedM = legDistancesM(planned).reduce((s, d) => s + d, 0);
   const recM = recordedM ?? legDistancesM(recorded).reduce((s, d) => s + d, 0);
   // Long legs follow the great circle, as the map draws them.
