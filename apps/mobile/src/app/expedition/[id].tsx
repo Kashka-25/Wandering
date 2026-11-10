@@ -18,7 +18,8 @@ import {
   parseAmount,
   STATUS_LABEL,
 } from '@/features/expeditions/expeditionCopy';
-import { routeSummary } from '@/features/routes/routeCopy';
+import { dayLabel } from '@/features/journal/momentTime';
+import { formatDistance, routeSummary } from '@/features/routes/routeCopy';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { IconButton } from '@/ui/IconButton';
@@ -73,6 +74,7 @@ export default function ExpeditionScreen() {
       expedition: await d.expeditions.get(String(id)),
       places: await d.destinations.list(),
       routes: await d.routes.listForExpedition(String(id)),
+      journeys: (await d.journeys.list()).filter((j) => j.expeditionId === String(id)),
     }),
     [id],
   );
@@ -86,6 +88,7 @@ export default function ExpeditionScreen() {
   const x = q.status === 'ready' ? q.data.expedition : null;
   const places = q.status === 'ready' ? q.data.places : [];
   const routes = q.status === 'ready' ? q.data.routes : [];
+  const journeys = q.status === 'ready' ? q.data.journeys : [];
   useEffect(() => {
     if (x) setDraft((d) => d ?? toDraft(x));
   }, [x]);
@@ -324,6 +327,46 @@ export default function ExpeditionScreen() {
             label="Draw a route"
             variant="secondary"
             onPress={() => router.push({ pathname: '/route/new', params: { expeditionId: x.id } })}
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          <Text variant="h3">Journeys</Text>
+          {journeys.length === 0 ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              Record the way you actually travel. It stays private, like everything here.
+            </Text>
+          ) : null}
+          {journeys.map((j) => (
+            <Pressable
+              key={j.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${j.title}, ${dayLabel(j.startedAt)}, ${formatDistance(j.distanceM)}`}
+              onPress={() => router.push({ pathname: '/journey/[id]', params: { id: j.id } })}
+              style={styles.pick}
+            >
+              <View style={styles.grow}>
+                <Text variant="body">{j.title}</Text>
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  {dayLabel(j.startedAt)} · {formatDistance(j.distanceM)}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+          <Button
+            label="Record a journey"
+            variant="secondary"
+            onPress={() =>
+              router.push({
+                pathname: '/journey/new',
+                params: {
+                  expeditionId: x.id,
+                  ...(routes.length === 1 ? { routeId: routes[0]!.id } : {}),
+                },
+              })
+            }
           />
         </View>
       </Card>

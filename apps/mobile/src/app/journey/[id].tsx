@@ -7,6 +7,7 @@ import { useLocalQuery } from '@/data/useLocalQuery';
 import { dayLabel, timeLabel } from '@/features/journal/momentTime';
 import { formatDuration } from '@/features/journeys/journeyCopy';
 import { useJourneyRecorder } from '@/features/journeys/JourneyRecorder';
+import { PlanComparisonCard } from '@/features/journeys/PlanComparisonCard';
 import type { MapRoute } from '@/features/map/routeLines';
 import { WanderingMap, type MapFit, type MapFocus } from '@/features/map/WanderingMap';
 import {
@@ -57,7 +58,10 @@ export default function JourneyScreen() {
     async (d) => {
       const journey = live ?? (await d.journeys.get(String(id)));
       const planned = journey?.plannedRouteId ? await d.routes.get(journey.plannedRouteId) : null;
-      return { journey, planned };
+      const placeNames = new Map(
+        planned ? (await d.destinations.list()).map((p) => [p.id, p.name] as const) : [],
+      );
+      return { journey, planned, placeNames };
     },
     [id, live?.status],
   );
@@ -86,10 +90,11 @@ export default function JourneyScreen() {
       </Screen>
     );
   const planned = q.status === 'ready' ? q.data.planned : null;
+  const placeNames = q.status === 'ready' ? q.data.placeNames : new Map<string, string>();
   return live ? (
     <LiveJourney journey={live} planned={planned} close={close} />
   ) : (
-    <SavedJourney journey={journey} planned={planned} close={close} />
+    <SavedJourney journey={journey} planned={planned} placeNames={placeNames} close={close} />
   );
 }
 
@@ -214,10 +219,12 @@ function LiveJourney({
 function SavedJourney({
   journey,
   planned,
+  placeNames,
   close,
 }: {
   journey: Journey;
   planned: Route | null;
+  placeNames: ReadonlyMap<string, string>;
   close: () => void;
 }) {
   const { state, notifyLocalChange } = useData();
@@ -315,6 +322,10 @@ function SavedJourney({
           ) : null}
         </View>
       </Card>
+
+      {planned && journey.path.length > 1 ? (
+        <PlanComparisonCard journey={journey} planned={planned} placeNames={placeNames} />
+      ) : null}
 
       {note ? (
         <Text

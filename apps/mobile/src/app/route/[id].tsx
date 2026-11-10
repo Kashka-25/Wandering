@@ -13,6 +13,7 @@ import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import type { MapPin } from '@/features/destinations/clusters';
+import { dayLabel } from '@/features/journal/momentTime';
 import type { MapRoute, MapWaypoint } from '@/features/map/routeLines';
 import { WanderingMap, type MapFit } from '@/features/map/WanderingMap';
 import {
@@ -55,7 +56,8 @@ export default function RouteScreen() {
     async (d) => {
       const route = await d.routes.get(String(id));
       const expedition = route?.expeditionId ? await d.expeditions.get(route.expeditionId) : null;
-      return { route, expedition, places: await d.destinations.list() };
+      const followed = (await d.journeys.list()).filter((j) => j.plannedRouteId === String(id));
+      return { route, expedition, places: await d.destinations.list(), followed };
     },
     [id],
   );
@@ -182,6 +184,7 @@ export default function RouteScreen() {
     );
   }
 
+  const followed = q.status === 'ready' ? q.data.followed : [];
   const legs = legDistancesM(r.waypoints);
   const notYet = places.filter((p) => !r.waypoints.some((w) => w.destinationId === p.id));
 
@@ -366,6 +369,48 @@ export default function RouteScreen() {
             variant="secondary"
             onPress={() => setAdding((a) => !a)}
           />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          <Text variant="h3">Journeys along it</Text>
+          {followed.length === 0 ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              Record this route as you travel it, then see how the day compared with the plan.
+            </Text>
+          ) : null}
+          {followed.map((j) => (
+            <Pressable
+              key={j.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${j.title}, ${dayLabel(j.startedAt)}, ${formatDistance(j.distanceM)}`}
+              onPress={() => router.push({ pathname: '/journey/[id]', params: { id: j.id } })}
+              style={styles.pick}
+            >
+              <View style={styles.grow}>
+                <Text variant="body">{j.title}</Text>
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  {dayLabel(j.startedAt)} · {formatDistance(j.distanceM)}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+          {r.waypoints.length >= 2 ? (
+            <Button
+              label="Record this route"
+              variant="secondary"
+              onPress={() =>
+                router.push({
+                  pathname: '/journey/new',
+                  params: {
+                    routeId: r.id,
+                    ...(r.expeditionId ? { expeditionId: r.expeditionId } : {}),
+                  },
+                })
+              }
+            />
+          ) : null}
         </View>
       </Card>
 
