@@ -11,7 +11,7 @@ import {
 } from '@/features/journal/timeline';
 import { dayLabel, timeLabel } from '@/features/journal/momentTime';
 import { formatDuration } from '@/features/journeys/journeyCopy';
-import { formatDistance } from '@/features/routes/routeCopy';
+import { formatDistance, TRAVEL_MODE_LABEL } from '@/features/routes/routeCopy';
 import type { MapPin } from '@/features/map/mapItems';
 import { WanderingMap } from '@/features/map/WanderingMap';
 import { ProfileButton } from '@/features/profile/ProfileButton';
@@ -151,7 +151,9 @@ export default function JournalScreen() {
         d.photos.counts(),
       ]);
       const journeys = await d.journeys.list();
-      return { moments, allMoments, visits, places, photoCounts, journeys };
+      // Noticed by automatic mode, waiting for their owner (J-5).
+      const toReview = await d.journeys.pendingReview();
+      return { moments, allMoments, visits, places, photoCounts, journeys, toReview };
     },
     [text, tag],
   );
@@ -203,7 +205,8 @@ export default function JournalScreen() {
     ready &&
     ready.allMoments.length === 0 &&
     ready.visits.length === 0 &&
-    ready.journeys.length === 0;
+    ready.journeys.length === 0 &&
+    ready.toReview.length === 0;
 
   return (
     <Screen
@@ -239,6 +242,39 @@ export default function JournalScreen() {
         </Card>
       ) : (
         <>
+          {ready && ready.toReview.length > 0 ? (
+            <Card tone="parchment">
+              <View style={styles.gap}>
+                <Text variant="h3">To review</Text>
+                <Text variant="bodySm" color={theme.color.textSecondary}>
+                  Journeys Wandering noticed. Only you can see them, and nothing is kept until you
+                  say so.
+                </Text>
+                {ready.toReview.map((j) => (
+                  <Pressable
+                    key={j.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Review: ${TRAVEL_MODE_LABEL[j.travelMode]}, ${dayLabel(j.startedAt)}, ${timeLabel(j.startedAt)}, ${formatDistance(j.distanceM)}`}
+                    onPress={() => router.push({ pathname: '/journey/[id]', params: { id: j.id } })}
+                    style={styles.reviewRow}
+                  >
+                    <View style={styles.journeyMark} />
+                    <View style={styles.grow}>
+                      <Text variant="body">
+                        {TRAVEL_MODE_LABEL[j.travelMode]} · {formatDistance(j.distanceM)}
+                      </Text>
+                      <Text variant="caption" color={theme.color.textSecondary}>
+                        {dayLabel(j.startedAt)}, {timeLabel(j.startedAt)}
+                      </Text>
+                    </View>
+                    <Text variant="label" color={theme.color.brand}>
+                      Review
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Card>
+          ) : null}
           <View style={styles.actions}>
             <View style={styles.grow}>
               <Button label="New Moment" onPress={() => router.push('/moment/new')} />
@@ -358,6 +394,7 @@ const styles = StyleSheet.create({
   },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   // A short terracotta stroke: the mark of a recorded journey, as on the map.
+  reviewRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, minHeight: 48 },
   journeyMark: { width: 16, height: 4, borderRadius: 2, backgroundColor: theme.route.journey },
   moreTags: { minHeight: 36, justifyContent: 'center', paddingHorizontal: theme.space.sm },
   tag: {

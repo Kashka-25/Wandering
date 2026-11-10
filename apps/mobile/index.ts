@@ -2,4 +2,5 @@
 // Android wakes Wandering in the background to deliver a location (screen off, or the app closed
 // mid-journey), it runs this file but may never render a screen (ADR 0016).
 import './src/location/backgroundTracker';
+import './src/location/automaticMode';
 import 'expo-router/entry';

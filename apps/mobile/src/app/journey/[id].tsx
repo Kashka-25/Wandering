@@ -5,7 +5,7 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { dayLabel, timeLabel } from '@/features/journal/momentTime';
-import { formatDuration } from '@/features/journeys/journeyCopy';
+import { defaultJourneyTitle, formatDuration } from '@/features/journeys/journeyCopy';
 import { useJourneyRecorder } from '@/features/journeys/JourneyRecorder';
 import { PlanComparisonCard } from '@/features/journeys/PlanComparisonCard';
 import type { MapRoute } from '@/features/map/routeLines';
@@ -91,6 +91,8 @@ export default function JourneyScreen() {
     );
   const planned = q.status === 'ready' ? q.data.planned : null;
   const placeNames = q.status === 'ready' ? q.data.placeNames : new Map<string, string>();
+  if (!live && journey.status === 'pending_review')
+    return <ReviewJourney journey={journey} close={close} />;
   return live ? (
     <LiveJourney journey={live} planned={planned} close={close} />
   ) : (
@@ -210,6 +212,98 @@ function LiveJourney({
             <Button label="Resume" variant="secondary" onPress={() => void recorder.resume()} />
           )}
           <Button label="Discard journey" variant="ghost" onPress={() => void discard()} />
+        </View>
+      </Card>
+    </Screen>
+  );
+}
+
+/**
+ * A journey automatic mode noticed (J-5): shown only to its owner, on this phone, until they keep
+ * it (it then saves and syncs like any journey) or dismiss it (it is gone, never having left).
+ */
+function ReviewJourney({ journey, close }: { journey: Journey; close: () => void }) {
+  const { state, notifyLocalChange } = useData();
+  const journeys = state.status === 'ready' ? state.journeys : null;
+  const [title, setTitle] = useState(
+    defaultJourneyTitle(new Date(journey.startedAt), journey.travelMode),
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fit, setFit] = useState<MapFit | undefined>(undefined);
+  useEffect(() => {
+    const b = routeBounds(journey.path);
+    if (b) setFit({ key: journey.id, bounds: b });
+  }, [journey.id, journey.path]);
+  const routes = useMemo<MapRoute[]>(
+    () => [
+      { id: journey.id, points: journey.path, travelMode: journey.travelMode, kind: 'journey' },
+    ],
+    [journey],
+  );
+  const lasted = journey.endedAt
+    ? (Date.parse(journey.endedAt) - Date.parse(journey.startedAt)) / 1000
+    : 0;
+
+  const keep = async () => {
+    if (!journeys) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await journeys.keep(journey.id, { title });
+      notifyLocalChange();
+    } catch (e) {
+      setError(e instanceof ValidationError ? e.message : 'It could not be kept on this phone.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const dismiss = async () => {
+    if (!journeys) return;
+    await journeys.dismiss(journey.id);
+    notifyLocalChange();
+    close();
+  };
+
+  return (
+    <Screen
+      eyebrow="Noticed journey"
+      title="Keep this journey?"
+      subtitle={`${dayLabel(journey.startedAt)}, ${timeLabel(journey.startedAt)} · ${TRAVEL_MODE_LABEL[journey.travelMode]}`}
+      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+    >
+      <Card tone="parchment">
+        <View style={styles.section}>
+          <View style={styles.map}>
+            <WanderingMap
+              experience="atlas"
+              accessibilityLabel="Map of the noticed journey"
+              routes={routes}
+              fit={fit}
+            />
+          </View>
+          <View style={styles.stats}>
+            <Stat label="Distance" value={formatDistance(journey.distanceM)} />
+            <Stat label="Moving" value={formatDuration(journey.movingS)} />
+            <Stat label="In all" value={formatDuration(lasted)} />
+          </View>
+          <Text variant="bodySm" color={theme.color.textSecondary}>
+            Wandering noticed this while automatic journeys were on. Only you can see it, on this
+            phone. Nothing has been sent anywhere.
+          </Text>
+        </View>
+      </Card>
+      <Card>
+        <View style={styles.section}>
+          <TextField
+            label="Name"
+            value={title}
+            onChangeText={setTitle}
+            maxLength={200}
+            error={error ?? undefined}
+          />
+          <Button label="Keep journey" onPress={() => void keep()} loading={busy} />
+          <Button label="Dismiss" variant="ghost" onPress={() => void dismiss()} />
         </View>
       </Card>
     </Screen>

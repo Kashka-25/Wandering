@@ -54,13 +54,17 @@ describe('privacy & data', () => {
 
   it('shows the server’s privacy-first defaults, with location features fixed to off', async () => {
     await renderRouter('./src/app', { initialUrl: '/privacy' });
-    expect(await screen.findByLabelText(/^Journey tracking: Off\./)).toBeTruthy();
+    // Automatic journeys are off until chosen (and explained) on this phone.
+    expect(
+      (await screen.findByRole('switch', { name: 'Notice my journeys automatically' })).props
+        .accessibilityState,
+    ).toMatchObject({ checked: false });
     expect(screen.getByLabelText(/^Nearby discovery: Off\./)).toBeTruthy();
     expect(screen.getByRole('radio', { name: '1 year' }).props.accessibilityState.checked).toBe(
       true,
     );
-    // Location features cannot be switched on here.
-    expect(screen.queryByRole('switch')).toBeNull();
+    // The only location switch is automatic journeys, which explains itself before anything is asked.
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
   });
 
   it('saves a change on the server', async () => {

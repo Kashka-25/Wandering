@@ -27,6 +27,7 @@ import {
 import { AppState } from 'react-native';
 import { removeLocalFile, storageFiles } from '@/features/photos/storageFiles';
 import { readCachedSettings } from '@/features/privacy/privacyApi';
+import { resumeAutomatic, setAutomaticListener } from '@/location/automaticMode';
 import { LocalStorageUnavailableError, openLocalDatabase, randomBytes } from './openLocalDatabase';
 
 export type DataState =
@@ -202,6 +203,29 @@ export function DataProvider({
     void refreshStatus();
     requestSync();
   }, [refreshStatus, requestSync]);
+
+  // Automatic journeys (ADR 0017): while the app runs, detection uses this connection; on opening,
+  // a journey that went quiet while Android had closed the app is ended and held for review.
+  useEffect(() => {
+    if (!ready || !userId) return;
+    const journeys = ready.journeys;
+    setAutomaticListener(async (fixes) => {
+      const found = await journeys.detect(fixes);
+      if (found.some((a) => a.type === 'end')) notifyLocalChange();
+    });
+    const wake = async () => {
+      await resumeAutomatic(userId).catch(() => false);
+      if (await journeys.detectStill()) notifyLocalChange();
+    };
+    void wake();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void wake();
+    });
+    return () => {
+      setAutomaticListener(null);
+      sub.remove();
+    };
+  }, [ready, userId, notifyLocalChange]);
 
   const value = useMemo(
     () => ({ state, syncStatus, requestSync, refreshStatus, dataVersion, notifyLocalChange }),
