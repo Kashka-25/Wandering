@@ -134,12 +134,16 @@ function EntryRow({
   );
 }
 
+/** Days of the journal shown at once; more on request. */
+const DAYS_PER_PAGE = 30;
 export default function JournalScreen() {
   const router = useRouter();
   const [view, setView] = useState<View_>('list');
   const [text, setText] = useState('');
   const [tag, setTag] = useState<string | null>(null);
   const [allTags, setAllTags] = useState(false);
+  // A long journal is shown a month of days at a time, so it opens quickly.
+  const [shownDays, setShownDays] = useState(DAYS_PER_PAGE);
 
   const data = useLocalQuery(
     async (d) => {
@@ -353,7 +357,7 @@ export default function JournalScreen() {
               </Text>
             </Card>
           ) : (
-            days.map((d) => (
+            days.slice(0, shownDays).map((d) => (
               <Card key={d.day} tone="parchment">
                 <View style={styles.gap}>
                   <Text variant="h3" color={theme.color.brand}>
@@ -371,6 +375,14 @@ export default function JournalScreen() {
               </Card>
             ))
           )}
+          {days.length > shownDays ? (
+            <Button
+              label="Show earlier days"
+              variant="secondary"
+              onPress={() => setShownDays((n) => n + DAYS_PER_PAGE)}
+              accessibilityHint={`${days.length - shownDays} more days`}
+            />
+          ) : null}
         </>
       )}
     </Screen>

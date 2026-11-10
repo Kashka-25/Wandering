@@ -7,6 +7,24 @@ import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 
 /**
+ * Signed links last an hour; reuse one for 50 minutes so lists, the map and Stories don't ask the
+ * server again for the same face. A new photo (`photoAt`) gets a new link.
+ */
+const links = new Map<string, { url: string | null; until: number }>();
+async function cachedAvatarUrl(
+  client: Parameters<typeof avatarUrl>[0],
+  id: string,
+  photoAt: string,
+): Promise<string | null> {
+  const key = `${id}:${photoAt}`;
+  const hit = links.get(key);
+  if (hit && hit.until > Date.now()) return hit.url;
+  const url = await avatarUrl(client, id);
+  links.set(key, { url, until: Date.now() + (url ? 50 : 2) * 60_000 });
+  return url;
+}
+
+/**
  * Someone's profile photo, or their initials. The photo link comes from the server only if the
  * viewer may see their profile (never across a block), and lasts an hour.
  */
@@ -26,14 +44,17 @@ export function PersonAvatar({
   ring?: string;
 }) {
   const { client } = useSignedIn();
-  const [url, setUrl] = useState<string | null>(null);
+  const cached = photoAt ? links.get(`${id}:${photoAt}`) : undefined;
+  const [url, setUrl] = useState<string | null>(
+    cached && cached.until > Date.now() ? cached.url : null,
+  );
   useEffect(() => {
     let alive = true;
     if (!photoAt) {
       setUrl(null);
       return;
     }
-    void avatarUrl(client, id).then((u) => {
+    void cachedAvatarUrl(client, id, photoAt).then((u) => {
       if (alive) setUrl(u);
     });
     return () => {
