@@ -25,9 +25,12 @@
     "test:unit": "vitest run",
     "env:local": "node scripts/write-local-env.mjs",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "postinstall": "node scripts/copy-map-worker.mjs",
+    "postinstall": "node scripts/copy-web-assets.mjs",
     "env:staging": "node scripts/write-staging-env.mjs",
-    "demo:seed": "node scripts/seed-demo.mjs"
+    "demo:seed": "node scripts/seed-demo.mjs",
+    "demo:fixture": "node scripts/export-demo-fixture.mjs",
+    "demo:web": "node scripts/build-web-demo.mjs",
+    "demo:serve": "node scripts/serve-web-demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

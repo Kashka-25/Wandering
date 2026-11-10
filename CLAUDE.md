@@ -39,6 +39,9 @@ npm run test:integration # end-to-end sync against the local stack (needs Docker
 npm run env:local        # point the app at local Supabase (writes apps/mobile/.env.local)
 npm run env:staging      # point the app at wandering-staging
 npm run demo:seed        # reset the fictional demo traveller Rowan Avery on the LOCAL stack
+npm run demo:fixture     # export Rowan's data for the web demo (src/demo/rowanAvery.json)
+npm run demo:web         # build the web demo → apps/mobile/dist-demo/demos/wandering (no backend)
+npm run demo:serve       # preview it at http://localhost:4321/demos/wandering/
 npx expo start apps/mobile               # start Metro (always from the repo root)
 npm run web --workspace @wandering/mobile      # browser preview
 npm run android --workspace @wandering/mobile  # Android dev build
@@ -49,6 +52,8 @@ npm run android --workspace @wandering/mobile  # Android dev build
 Demo data (Creative Universe previews, a future web demo) lives in
 `supabase/seed-demo/rowan-avery.sql`: a fictional traveller with consistent trips from 2024 to 2027.
 `npm run demo:seed` refuses any non-local stack; sign-in details go to `supabase/.temp/demo-account.txt`.
+The web demo (`EXPO_PUBLIC_DEMO=1`) runs the real app with a stand-in backend (`src/demo`): Rowan is
+signed in, data lives in an in-memory sql.js database in the browser, and nothing is sent anywhere.
 
 ## Gotchas
 

@@ -4,10 +4,40 @@
     {
       "name": "mobile-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--web", "--port", "8081", "--clear"],
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8081",
+        "--clear"
+      ],
       "cwd": "apps/mobile",
-      "env": { "BROWSER": "none", "CI": "1" },
+      "env": {
+        "BROWSER": "none",
+        "CI": "1"
+      },
       "port": 8081
+    },
+    {
+      "name": "wandering-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/serve-web-demo.mjs"
+      ],
+      "port": 4321
+    },
+    {
+      "name": "wandering-demo-pages",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/serve-web-demo.mjs"
+      ],
+      "env": {
+        "DEMO_BASE_URL": "/creative-universe/demos/wandering",
+        "PORT": "4322"
+      },
+      "port": 4322
     }
   ]
 }
