@@ -46,7 +46,7 @@ export interface StoryActivity {
 }
 
 function words(error: { message?: string; code?: string }, fallback: string): Error {
-  if (['22023', '42501', 'P0001', '23514'].includes(error.code ?? ''))
+  if (['22023', '42501', 'P0001', '23514', 'demo'].includes(error.code ?? ''))
     return new Error(error.code === '23514' ? fallback : error.message);
   return new Error(
     /fetch|network/i.test(error.message ?? '')

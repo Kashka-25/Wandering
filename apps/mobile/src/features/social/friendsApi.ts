@@ -42,7 +42,7 @@ export type ReportReason = (typeof REPORT_REASONS)[number]['value'];
 function fail(error: { message?: string; code?: string } | null, fallback: string): never {
   const msg = error?.message ?? '';
   throw new Error(
-    error?.code === 'P0001' || error?.code === 'P0002'
+    error?.code === 'P0001' || error?.code === 'P0002' || error?.code === 'demo'
       ? msg
       : msg && !/fetch|network/i.test(msg)
         ? fallback

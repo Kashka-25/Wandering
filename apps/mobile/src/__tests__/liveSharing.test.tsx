@@ -158,6 +158,6 @@ describe('live location sharing (Phase 4b)', () => {
       await screen.findByRole('button', { name: /^Bea Lindqvist, Live\. Show on the map$/ }),
     ).toBeTruthy();
     expect(screen.queryByText('Cal Okafor')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Share my location' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
   });
 });

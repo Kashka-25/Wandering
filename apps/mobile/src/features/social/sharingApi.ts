@@ -40,7 +40,9 @@ export const DURATION_LABEL: Record<ShareDuration, string> = {
 };
 
 function words(error: { message?: string; code?: string }, fallback: string): Error {
-  if (['22023', '42501', 'P0001'].includes(error.code ?? '')) return new Error(error.message);
+  // The server's own messages are written for people (and the web demo explains itself).
+  if (['22023', '42501', 'P0001', 'demo'].includes(error.code ?? ''))
+    return new Error(error.message);
   return new Error(
     /fetch|network/i.test(error.message ?? '')
       ? 'You’re offline. Connect and try again.'

@@ -121,7 +121,7 @@ describe('activity (Phase 4d)', () => {
     ];
     mockClient.social.relation.set(CAL, 'incoming');
     await renderRouter('./src/app', { initialUrl: '/social' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Activity · 1 new' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Activity · 1' }));
     expect(await screen.findByText('Bea Lindqvist reacted 🧭 to your Story')).toBeTruthy();
     await waitFor(() => expect(mockClient.social.notifications.every((n) => n.read)).toBe(true));
     await fireEvent.press(

@@ -1,10 +1,15 @@
 import { freshnessLabel, locationFreshness, type LocationFreshness } from '@wandering/domain';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import { MapOfflineNote } from '@/features/map/MapStatus';
-import { WanderingMap, type MapFocus, type MapPerson } from '@/features/map/WanderingMap';
+import {
+  WanderingMap,
+  type MapFit,
+  type MapFocus,
+  type MapPerson,
+} from '@/features/map/WanderingMap';
 import { ProfileButton } from '@/features/profile/ProfileButton';
 import { myFriends, type FriendsList } from '@/features/social/friendsApi';
 import { useLiveShare } from '@/features/social/LiveShare';
@@ -111,6 +116,21 @@ export default function SocialScreen() {
     [shown],
   );
 
+  // Frame the friends who share, the first time they appear. The bounds reach further south than
+  // they are, so the friends sit in the open map above the panel.
+  const [fit, setFit] = useState<MapFit | undefined>(undefined);
+  const framed = useRef(false);
+  useEffect(() => {
+    if (framed.current || shown.length === 0) return;
+    framed.current = true;
+    const lats = shown.map((x) => x.f.lat);
+    const lngs = shown.map((x) => x.f.lng);
+    const pad = 0.02;
+    const [south, north] = [Math.min(...lats) - pad, Math.max(...lats) + pad];
+    const [west, east] = [Math.min(...lngs) - pad, Math.max(...lngs) + pad];
+    setFit({ key: 'friends', bounds: [west, south - (north - south) * 1.4, east, north] });
+  }, [shown]);
+
   const unread = useUnreadCount();
   const requests = list?.incoming.length ?? 0;
   const friends = list?.friends.length ?? 0;
@@ -134,6 +154,7 @@ export default function SocialScreen() {
             router.push({ pathname: '/person/[id]', params: { id: p.key.replace('friend-', '') } })
           }
           focus={focus}
+          fit={fit}
         />
       }
       overlay={offline ? <MapOfflineNote /> : null}
@@ -183,34 +204,30 @@ export default function SocialScreen() {
               ))}
             </ScrollView>
           ) : null}
-          {live.session ? (
-            <>
-              <Text variant="h3">You’re sharing your location</Text>
-              <Text variant="bodySm" color={theme.color.textSecondary}>
-                {untilLabel(live.session.expires_at)}
-                {live.mode === 'foreground' ? ' · only while Wandering is open' : ''}
+          <View style={styles.statusRow}>
+            <View style={styles.grow}>
+              <Text variant="label" color={live.session ? theme.social.accent : undefined}>
+                {live.session ? 'You’re sharing your location' : 'Your location isn’t shared'}
               </Text>
+              <Text variant="caption" color={theme.color.textSecondary}>
+                {live.session
+                  ? `${untilLabel(live.session.expires_at)}${live.mode === 'foreground' ? ' · while Wandering is open' : ''}`
+                  : 'Off until you choose who, and for how long.'}
+              </Text>
+            </View>
+            {live.session || friends > 0 ? (
               <Button
-                label="Sharing options"
-                variant="secondary"
+                label={live.session ? 'Options' : 'Share'}
+                size="compact"
+                variant={live.session ? 'secondary' : 'primary'}
                 onPress={() => router.push('/share')}
+                accessibilityHint={live.session ? 'Change or stop sharing' : 'Share my location'}
               />
-            </>
-          ) : (
-            <>
-              <Text variant="h3">Your location is not shared</Text>
-              <Text variant="bodySm" color={theme.color.textSecondary}>
-                Sharing is always off until you turn it on, choose who can see you, and set how
-                long.
-              </Text>
-              {friends > 0 ? (
-                <Button label="Share my location" onPress={() => router.push('/share')} />
-              ) : null}
-            </>
-          )}
+            ) : null}
+          </View>
           {shown.length ? (
             <View style={styles.list}>
-              {shown.map(({ f, label }) => (
+              {shown.slice(0, 3).map(({ f, label, freshness }) => (
                 <Pressable
                   key={f.friend_id}
                   accessibilityRole="button"
@@ -225,10 +242,13 @@ export default function SocialScreen() {
                   }
                   style={styles.friend}
                 >
-                  <Text variant="label">{f.display_name}</Text>
+                  <View style={[styles.fresh, { backgroundColor: RING[freshness] }]} />
+                  <Text variant="label" style={styles.grow} numberOfLines={1}>
+                    {f.display_name}
+                  </Text>
                   <Text variant="caption" color={theme.color.textSecondary}>
                     {label}
-                    {f.precision === 'approximate' ? ' · about 1 km' : ''}
+                    {f.precision === 'approximate' ? ' · ~1 km' : ''}
                   </Text>
                 </Pressable>
               ))}
@@ -238,24 +258,33 @@ export default function SocialScreen() {
               No friends are sharing with you right now.
             </Text>
           ) : null}
-          {unread > 0 ? (
-            <Button
-              label={`Activity · ${unread} new`}
-              variant="secondary"
-              onPress={() => router.push('/activity')}
-            />
-          ) : null}
-          <Button
-            label={
-              requests
-                ? `Friends · ${requests} ${requests === 1 ? 'request' : 'requests'}`
-                : friends
-                  ? `Friends (${friends})`
-                  : 'Find friends'
-            }
-            variant={requests || !friends ? 'primary' : 'ghost'}
-            onPress={() => router.push('/friends')}
-          />
+          <View style={styles.actions}>
+            {unread > 0 ? (
+              <View style={styles.grow}>
+                <Button
+                  label={`Activity · ${unread}`}
+                  size="compact"
+                  variant="secondary"
+                  onPress={() => router.push('/activity')}
+                  accessibilityHint={`${unread} new`}
+                />
+              </View>
+            ) : null}
+            <View style={styles.grow}>
+              <Button
+                label={
+                  requests
+                    ? `Friends · ${requests} ${requests === 1 ? 'request' : 'requests'}`
+                    : friends
+                      ? `Friends (${friends})`
+                      : 'Find friends'
+                }
+                size="compact"
+                variant={requests || !friends ? 'primary' : 'secondary'}
+                onPress={() => router.push('/friends')}
+              />
+            </View>
+          </View>
         </View>
       }
     />
@@ -272,7 +301,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     ...theme.shadow,
   },
-  list: { gap: theme.space.xs },
+  list: { gap: 0 },
+  grow: { flex: 1 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
+  actions: { flexDirection: 'row', gap: theme.space.sm },
+  fresh: { width: 10, height: 10, borderRadius: 5 },
   stories: { gap: theme.space.md, paddingBottom: theme.space.xs },
   story: { width: 64, alignItems: 'center', gap: 4 },
   newStory: {
@@ -285,5 +318,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  friend: { minHeight: 44, justifyContent: 'center' },
+  friend: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
 });

@@ -1,3 +1,4 @@
+import { demoSocial } from './socialDemo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import fixture from './rowanAvery.json';
 
@@ -180,6 +181,9 @@ export function createDemoSupabase(): SupabaseClient {
       stopAutoRefresh: () => undefined,
     },
     rpc: async (fn: string, args: Row = {}) => {
+      // Social Wandering: made-up friends, Stories and positions (socialDemo.ts).
+      const social = demoSocial(fn, args);
+      if (social) return { ...social, error: null };
       // Uploads are acknowledged in the browser: each change is echoed back as accepted.
       if (fn.startsWith('sync_push_')) {
         const now = new Date().toISOString();
@@ -211,15 +215,9 @@ export function createDemoSupabase(): SupabaseClient {
           },
           error: null,
         };
-      // Rowan's friends aren't part of the demo: Social Wandering needs real people.
-      if (fn === 'my_friends')
-        return { data: { friends: [], incoming: [], outgoing: [] }, error: null };
-      if (fn === 'my_sharing') return { data: null, error: null };
-      if (fn === 'story_feed') return { data: [], error: null };
-      if (fn === 'unread_notifications') return { data: 0, error: null };
-      if (fn === 'my_notifications') return { data: [], error: null };
+
       if (fn === 'post_story') return unavailable('Stories');
-      if (fn === 'get_friend_locations') return { data: [], error: null };
+
       if (fn === 'start_sharing') return unavailable('Location sharing');
       if (fn === 'find_people' || fn === 'send_friend_request')
         return unavailable('Finding friends');
