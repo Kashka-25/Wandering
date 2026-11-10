@@ -95,6 +95,10 @@ function AppShell() {
                   <Stack.Screen name="journey/[id]" />
                   <Stack.Screen name="journey/background" options={{ presentation: 'modal' }} />
                   <Stack.Screen name="journey/automatic" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="friends/index" />
+                  <Stack.Screen name="friends/groups" />
+                  <Stack.Screen name="friends/blocked" />
+                  <Stack.Screen name="person/[id]" />
                   <Stack.Screen name="demo" />
                 </Stack.Protected>
                 <Stack.Protected guard={!signedIn} redirectTo="/atlas">

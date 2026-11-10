@@ -34,6 +34,15 @@ export default tseslint.config(
     rules: { 'no-console': 'off' },
   },
   {
+    // Expo config plugins are CommonJS, loaded by Node when the native project is generated.
+    files: ['apps/mobile/plugins/**/*.js'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { require: 'readonly', module: 'writable' },
+    },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     // Tests may assert presence with `!`. A wrong assumption fails the test, which is the point.
     files: ['**/*.test.{ts,tsx}'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },

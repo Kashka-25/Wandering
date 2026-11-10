@@ -75,6 +75,88 @@ export function createFakeSupabase(initial: FakeSession | null) {
     destination_status_events: [] as Record<string, unknown>[],
   };
 
+  /**
+   * Other people, for Social Wandering. `relation` is from the signed-in person's side; the server's
+   * rules (blocks hide people both ways, requests need consent) are mirrored just enough for screens.
+   */
+  const social = {
+    people: [
+      {
+        id: 'bbbbbbbb-0000-4000-8000-000000000002',
+        handle: 'bea_sails',
+        display_name: 'Bea Lindqvist',
+      },
+      {
+        id: 'cccccccc-0000-4000-8000-000000000003',
+        handle: 'cal_rides',
+        display_name: 'Cal Okafor',
+      },
+      {
+        id: 'dddddddd-0000-4000-8000-000000000004',
+        handle: 'dee_hikes',
+        display_name: 'Dee Marsh',
+      },
+    ],
+    relation: new Map<string, 'friends' | 'requested' | 'incoming'>(),
+    blocked: new Set<string>(),
+    reports: [] as Record<string, unknown>[],
+  };
+  const personJson = (p: (typeof social.people)[number]) => ({
+    ...p,
+    avatar_updated_at: null,
+    relation: social.relation.get(p.id) ?? 'none',
+  });
+  const visible = () => social.people.filter((p) => !social.blocked.has(p.id));
+  const socialRpc = (fn: string, args: Record<string, unknown>): unknown => {
+    const id = String(args.target ?? args.requester ?? args.other ?? args.subject ?? '');
+    switch (fn) {
+      case 'find_people': {
+        const q = String(args.q ?? '')
+          .toLowerCase()
+          .replace(/^@/, '');
+        return q.length < 2
+          ? []
+          : visible()
+              .filter((p) => p.handle.startsWith(q) || p.display_name.toLowerCase().includes(q))
+              .map(personJson);
+      }
+      case 'person': {
+        const p = visible().find((x) => x.id === id);
+        return p ? personJson(p) : null;
+      }
+      case 'my_friends': {
+        const by = (r: string) =>
+          visible()
+            .filter((p) => social.relation.get(p.id) === r)
+            .map((p) => ({
+              ...personJson(p),
+              since: '2026-11-01T00:00:00Z',
+              requested_at: '2026-11-01T00:00:00Z',
+            }));
+        return { friends: by('friends'), incoming: by('incoming'), outgoing: by('requested') };
+      }
+      case 'send_friend_request':
+        social.relation.set(id, social.relation.get(id) === 'incoming' ? 'friends' : 'requested');
+        return social.relation.get(id) === 'friends' ? 'accepted' : 'pending';
+      case 'respond_friend_request':
+        if (args.accept) social.relation.set(id, 'friends');
+        else social.relation.delete(id);
+        return null;
+      case 'remove_friend':
+        social.relation.delete(id);
+        return null;
+      case 'report_person':
+        social.reports.push(args);
+        return 'report-1';
+      case 'my_blocks':
+        return social.people
+          .filter((p) => social.blocked.has(p.id))
+          .map((p) => ({ ...p, blocked_at: '2026-11-01T00:00:00Z' }));
+      default:
+        return undefined;
+    }
+  };
+
   const client = {
     calls,
     tables,
@@ -162,8 +244,11 @@ export function createFakeSupabase(initial: FakeSession | null) {
       startAutoRefresh: () => undefined,
       stopAutoRefresh: () => undefined,
     },
-    rpc: async (fn: string) => {
+    social,
+    rpc: async (fn: string, args: Record<string, unknown> = {}) => {
       calls.push({ method: 'rpc', args: fn });
+      const answer = socialRpc(fn, args);
+      if (answer !== undefined) return { data: answer, error: null };
       if (fn === 'export_my_data') {
         return {
           data: {
@@ -196,6 +281,15 @@ export function createFakeSupabase(initial: FakeSession | null) {
       const row = () =>
         table === 'profiles' ? { ...tables.profiles, id: session?.user.id } : tables[table];
       const builder = {
+        /** Blocking: hides the person both ways and ends the friendship, as the server's trigger does. */
+        insert: async (r: Record<string, unknown>) => {
+          calls.push({ method: `insert:${table}`, args: r });
+          if ((table as string) === 'blocks') {
+            social.blocked.add(String(r.blocked_id));
+            social.relation.delete(String(r.blocked_id));
+          }
+          return { data: null, error: null };
+        },
         select: () => builder,
         eq: () => builder,
         is: () => builder,

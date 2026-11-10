@@ -211,6 +211,11 @@ export function createDemoSupabase(): SupabaseClient {
           },
           error: null,
         };
+      // Rowan's friends aren't part of the demo: Social Wandering needs real people.
+      if (fn === 'my_friends')
+        return { data: { friends: [], incoming: [], outgoing: [] }, error: null };
+      if (fn === 'find_people' || fn === 'send_friend_request')
+        return unavailable('Finding friends');
       if (fn === 'request_account_deletion' || fn === 'cancel_account_deletion')
         return unavailable('Account deletion');
       return { data: [], error: null };

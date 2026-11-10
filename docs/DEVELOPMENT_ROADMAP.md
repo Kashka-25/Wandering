@@ -156,6 +156,13 @@ Delivered as six reviewable slices:
 
 ## Phase 4 — Social Wandering
 
+### Phase 4 slices
+
+| Slice | Scope |
+|---|---|
+| 4a Friends ✅ | Find people by name or @handle (`find_people`, rate-limited, never across a block), requests both ways, the friends list, a person card with add / accept / decline / cancel / remove, block (with confirmation) and report (reasons list, private to the reporter). Owner-only friend groups whose members need a friendship and leave with it. pgTAP 015. |
+
+
 - Friend requests, groups, block and report
 - Live sharing sessions, audience, duration, precision, the `LiveShareBroadcaster` task, Realtime subscription, freshness UI, cron expiry
 - Social map, friend cards, nearby friends
