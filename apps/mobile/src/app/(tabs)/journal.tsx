@@ -11,6 +11,7 @@ import {
 } from '@/features/journal/timeline';
 import { dayLabel, timeLabel } from '@/features/journal/momentTime';
 import { formatDuration } from '@/features/journeys/journeyCopy';
+import { dateRange } from '@/features/expeditions/expeditionCopy';
 import { formatDistance, TRAVEL_MODE_LABEL } from '@/features/routes/routeCopy';
 import type { MapPin } from '@/features/map/mapItems';
 import { WanderingMap } from '@/features/map/WanderingMap';
@@ -114,21 +115,42 @@ function EntryRow({
       </Pressable>
     );
   }
-  const name = entry.place?.name ?? 'a place you removed';
+  const place = entry.place;
+  const name = place?.name ?? 'a place you removed';
+  // The stay's dates and a hint of your note, so the place reads well straight from the Journal.
+  const stay = place ? dateRange({ startDate: place.estStart, endDate: place.estEnd }) : null;
+  const note = place?.notes?.trim().split('\n')[0]?.trim() || null;
   return (
     <Pressable
       onPress={onPress}
-      disabled={!entry.place}
-      accessibilityRole={entry.place ? 'button' : 'text'}
-      accessibilityLabel={`Visit: arrived at ${name}, ${timeLabel(entry.at)}`}
+      disabled={!place}
+      accessibilityRole={place ? 'button' : 'text'}
+      accessibilityLabel={`Visit: arrived at ${name}, ${timeLabel(entry.at)}${stay ? `, ${stay}` : ''}${note ? `. Note: ${note}` : ''}`}
       style={styles.entry}
     >
       <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
         {timeLabel(entry.at)}
       </Text>
-      <View style={[styles.entryText, styles.visitRow]}>
-        {entry.place ? <StatusMarker status="visited" size={16} /> : null}
-        <Text variant="body">Arrived at {name}</Text>
+      <View style={styles.entryText}>
+        <View style={styles.visitRow}>
+          {place ? <StatusMarker status="visited" size={16} /> : null}
+          <Text variant="body">Arrived at {name}</Text>
+        </View>
+        {stay ? (
+          <Text variant="caption" color={theme.color.textSecondary}>
+            {stay}
+          </Text>
+        ) : null}
+        {note ? (
+          <Text
+            variant="caption"
+            color={theme.color.textSecondary}
+            numberOfLines={1}
+            style={styles.note}
+          >
+            {note}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -406,6 +428,7 @@ const styles = StyleSheet.create({
   },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   // A short terracotta stroke: the mark of a recorded journey, as on the map.
+  note: { fontStyle: 'italic' },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, minHeight: 48 },
   journeyMark: { width: 16, height: 4, borderRadius: 2, backgroundColor: theme.route.journey },
   moreTags: { minHeight: 36, justifyContent: 'center', paddingHorizontal: theme.space.sm },

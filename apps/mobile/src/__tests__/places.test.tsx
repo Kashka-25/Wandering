@@ -99,8 +99,13 @@ describe('places on the Atlas', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'From (approx.): not set' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
-    expect(await screen.findByText('Details saved.')).toBeTruthy();
-    expect(screen.getByLabelText('Tags').props.value).toBe('Food, coast , food');
+    // Saved: back to the Atlas. Opening the place again shows what was kept.
+    await waitFor(() => expect(screen).toHavePathname('/atlas'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Porto, Wishlist' }));
+    expect((await screen.findByLabelText('Tags')).props.value).toBe('food, coast');
+    expect(
+      screen.getByRole('button', { name: /^From \(approx\.\): \d+ [A-Z][a-z]{2} \d{4}$/ }),
+    ).toBeTruthy();
   });
 
   it('saves a stay picked in either order: a later start clears an earlier end', async () => {
@@ -119,7 +124,7 @@ describe('places on the Atlas', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'To (approx.): not set' }));
     await fireEvent.press(screen.getAllByRole('button', { name: / 15 [A-Z][a-z]+ \d{4}$/ })[0]!);
     await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
-    expect(await screen.findByText('Details saved.')).toBeTruthy();
+    await waitFor(() => expect(screen).toHavePathname('/atlas'));
   });
 
   it('removes a place only after confirmation', async () => {

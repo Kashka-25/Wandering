@@ -207,22 +207,22 @@ export default function PlaceScreen() {
   const changeStatus = (to: DestinationStatus) =>
     repo && place && run(() => repo.setStatus(place.id, to), `Now: ${theme.status[to].label}.`);
 
+  // Saved: back to where you came from (the Journal or the Atlas), where the dates now show.
   const saveDetails = () =>
     repo &&
     place &&
     draft &&
-    run(
-      () =>
-        repo.update(place.id, {
-          name: draft.name.trim(),
-          intention: draft.intention.trim() || null,
-          notes: draft.notes.trim() || null,
-          tags: parseTags(draft.tags),
-          estStart: draft.estStart.trim() || null,
-          estEnd: draft.estEnd.trim() || null,
-        }),
-      'Details saved.',
-    );
+    run(async () => {
+      await repo.update(place.id, {
+        name: draft.name.trim(),
+        intention: draft.intention.trim() || null,
+        notes: draft.notes.trim() || null,
+        tags: parseTags(draft.tags),
+        estStart: draft.estStart.trim() || null,
+        estEnd: draft.estEnd.trim() || null,
+      });
+      close();
+    }, 'Details saved.');
 
   const remove = async () => {
     if (!repo || !place) return;

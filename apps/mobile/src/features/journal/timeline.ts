@@ -13,9 +13,9 @@ export interface JournalDay {
 }
 
 /**
- * Moments and visits in one timeline, newest first, grouped by the day they happened on.
- * A visit's place may have been removed since; it is then shown without a name rather than hidden,
- * because the visit itself still happened.
+ * Moments, visits and journeys in one timeline, newest first, grouped by the day they happened on.
+ * Visits to a place you've since removed leave the Journal with it (the owner asked for a tidy
+ * Journal, 2026-11-10); they stay in your data export.
  */
 export function buildTimeline(
   moments: readonly Moment[],
@@ -32,15 +32,17 @@ export function buildTimeline(
       tz: m.tz,
       moment: m,
     })),
-    ...visits.map((v) => ({
-      kind: 'visit' as const,
-      id: v.id,
-      at: v.arrivedAt,
-      // Visits don't record a time zone; they read in the phone's own.
-      tz: null,
-      visit: v,
-      place: byId.get(v.destinationId) ?? null,
-    })),
+    ...visits
+      .filter((v) => byId.has(v.destinationId))
+      .map((v) => ({
+        kind: 'visit' as const,
+        id: v.id,
+        at: v.arrivedAt,
+        // Visits don't record a time zone; they read in the phone's own.
+        tz: null,
+        visit: v,
+        place: byId.get(v.destinationId) ?? null,
+      })),
     // Journeys sit on the day they started, like a visit.
     ...journeys.map((j) => ({
       kind: 'journey' as const,
