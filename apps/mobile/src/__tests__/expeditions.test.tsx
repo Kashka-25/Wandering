@@ -100,11 +100,12 @@ describe('expeditions', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
     expect(await screen.findByText('A budget needs both an amount and a currency.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Currency'), 'aud');
-    await fireEvent.changeText(screen.getByLabelText('End'), '2027-03-01');
-    await fireEvent.changeText(screen.getByLabelText('Start'), '2027-04-01');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
-    expect(await screen.findByText('The expedition ends before it starts.')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('End'), '2027-04-20');
+    // Dates come from the calendar; the end can't be before the start.
+    await fireEvent.press(screen.getByRole('button', { name: 'Start: not set' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'End: not set' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: / 1 [A-Z][a-z]+ \d{4}$/ })[0]!);
     await fireEvent.press(screen.getByRole('button', { name: 'Save details' }));
     expect(await screen.findByText('Details saved.')).toBeTruthy();
     expect(screen.getByText(/3,500\.75 AUD|3500\.75 AUD/)).toBeTruthy();

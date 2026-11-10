@@ -18,7 +18,8 @@ import {
   parseAmount,
   STATUS_LABEL,
 } from '@/features/expeditions/expeditionCopy';
-import { routeSummary } from '@/features/routes/routeCopy';
+import { dayLabel } from '@/features/journal/momentTime';
+import { formatDistance, routeSummary } from '@/features/routes/routeCopy';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { IconButton } from '@/ui/IconButton';
@@ -27,6 +28,7 @@ import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/StateViews';
 import { StatusMarker } from '@/ui/StatusBadge';
+import { DateField } from '@/ui/DateField';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
@@ -73,6 +75,7 @@ export default function ExpeditionScreen() {
       expedition: await d.expeditions.get(String(id)),
       places: await d.destinations.list(),
       routes: await d.routes.listForExpedition(String(id)),
+      journeys: (await d.journeys.list()).filter((j) => j.expeditionId === String(id)),
     }),
     [id],
   );
@@ -86,6 +89,7 @@ export default function ExpeditionScreen() {
   const x = q.status === 'ready' ? q.data.expedition : null;
   const places = q.status === 'ready' ? q.data.places : [];
   const routes = q.status === 'ready' ? q.data.routes : [];
+  const journeys = q.status === 'ready' ? q.data.journeys : [];
   useEffect(() => {
     if (x) setDraft((d) => d ?? toDraft(x));
   }, [x]);
@@ -330,6 +334,46 @@ export default function ExpeditionScreen() {
 
       <Card>
         <View style={styles.section}>
+          <Text variant="h3">Journeys</Text>
+          {journeys.length === 0 ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              Record the way you actually travel. It stays private, like everything here.
+            </Text>
+          ) : null}
+          {journeys.map((j) => (
+            <Pressable
+              key={j.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${j.title}, ${dayLabel(j.startedAt)}, ${formatDistance(j.distanceM)}`}
+              onPress={() => router.push({ pathname: '/journey/[id]', params: { id: j.id } })}
+              style={styles.pick}
+            >
+              <View style={styles.grow}>
+                <Text variant="body">{j.title}</Text>
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  {dayLabel(j.startedAt)} · {formatDistance(j.distanceM)}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+          <Button
+            label="Record a journey"
+            variant="secondary"
+            onPress={() =>
+              router.push({
+                pathname: '/journey/new',
+                params: {
+                  expeditionId: x.id,
+                  ...(routes.length === 1 && routes[0] ? { routeId: routes[0].id } : {}),
+                },
+              })
+            }
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
           <Text variant="h3">Checklist</Text>
           {checklistProgress(x) ? (
             <Text variant="caption" color={theme.color.textSecondary}>
@@ -458,23 +502,26 @@ export default function ExpeditionScreen() {
           />
           <View style={styles.row}>
             <View style={styles.grow}>
-              <TextField
+              <DateField
                 label="Start"
                 value={draft.startDate}
-                onChangeText={(v) => setDraft({ ...draft, startDate: v })}
-                placeholder="2027-05-01"
-                autoCapitalize="none"
-                inputMode="numeric"
+                onChange={(v) =>
+                  setDraft({
+                    ...draft,
+                    startDate: v,
+                    endDate: v && draft.endDate && draft.endDate < v ? '' : draft.endDate,
+                  })
+                }
+                optional
               />
             </View>
             <View style={styles.grow}>
-              <TextField
+              <DateField
                 label="End"
                 value={draft.endDate}
-                onChangeText={(v) => setDraft({ ...draft, endDate: v })}
-                placeholder="2027-05-14"
-                autoCapitalize="none"
-                inputMode="numeric"
+                onChange={(v) => setDraft({ ...draft, endDate: v })}
+                optional
+                min={draft.startDate}
               />
             </View>
           </View>

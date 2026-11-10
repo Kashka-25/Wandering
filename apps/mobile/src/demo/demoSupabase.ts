@@ -1,3 +1,4 @@
+import { demoSocial } from './socialDemo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import fixture from './rowanAvery.json';
 
@@ -180,6 +181,9 @@ export function createDemoSupabase(): SupabaseClient {
       stopAutoRefresh: () => undefined,
     },
     rpc: async (fn: string, args: Row = {}) => {
+      // Social Wandering: made-up friends, Stories and positions (socialDemo.ts).
+      const social = demoSocial(fn, args);
+      if (social) return { ...social, error: null };
       // Uploads are acknowledged in the browser: each change is echoed back as accepted.
       if (fn.startsWith('sync_push_')) {
         const now = new Date().toISOString();
@@ -211,6 +215,13 @@ export function createDemoSupabase(): SupabaseClient {
           },
           error: null,
         };
+
+      if (fn === 'post_story') return unavailable('Stories');
+
+      if (fn === 'start_sharing') return unavailable('Location sharing');
+      if (fn === 'send_feedback') return unavailable('Sending feedback');
+      if (fn === 'find_people' || fn === 'send_friend_request')
+        return unavailable('Finding friends');
       if (fn === 'request_account_deletion' || fn === 'cancel_account_deletion')
         return unavailable('Account deletion');
       return { data: [], error: null };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet } from 'react-native';
-import splashRose from '../../assets/splash-icon.png';
+// The splash rose at the size it's drawn (200 pt at 3x), so opening loads a small image.
+import splashRose from '../../assets/launch-rose.png';
 
 /** Matches the native splash in app.json (expo-splash-screen backgroundColor and imageWidth). */
 const SPLASH_BACKGROUND = '#1F3A2C';

@@ -14,6 +14,7 @@ import {
   type Profile,
   type ProfileEdit,
 } from '@/features/profile/profileApi';
+import { inviteFriend, versionLabel } from '@/features/beta/beta';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -250,6 +251,28 @@ export default function ProfileScreen() {
             variant="secondary"
             onPress={() => router.push('/privacy')}
           />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          <Text variant="h3">Testing Wandering</Text>
+          <Text variant="bodySm" color={theme.color.textSecondary}>
+            Bring friends along, and tell us what works and what doesn’t.
+          </Text>
+          <Button
+            label="Invite a friend"
+            variant="secondary"
+            onPress={() => void inviteFriend(client, userId)}
+          />
+          <Button
+            label="Send feedback"
+            variant="secondary"
+            onPress={() => router.push('/feedback')}
+          />
+          <Text variant="caption" color={theme.color.textSecondary}>
+            {versionLabel()}
+          </Text>
         </View>
       </Card>
 

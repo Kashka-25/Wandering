@@ -1,5 +1,5 @@
 import { ValidationError, type TravelMode } from '@wandering/local-data';
-import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalQuery } from '@/data/useLocalQuery';
@@ -19,10 +19,19 @@ import { theme } from '@/ui/theme';
 export default function NewJourneyScreen() {
   const router = useRouter();
   const recorder = useJourneyRecorder();
+  // Started from an expedition or a route (PRODUCT_SPEC E-3, R-3): the journey belongs to it.
+  const params = useLocalSearchParams<{ expeditionId?: string; routeId?: string }>();
+  const expeditionId = params.expeditionId ? String(params.expeditionId) : null;
   const routes = useLocalQuery((d) => d.routes.list(), []);
+  const expedition = useLocalQuery(
+    async (d) => (expeditionId ? d.expeditions.get(expeditionId) : null),
+    [expeditionId],
+  );
   const [mode, setMode] = useState<TravelMode>('walk');
   const [title, setTitle] = useState('');
-  const [routeId, setRouteId] = useState<string | null>(null);
+  const [routeId, setRouteId] = useState<string | null>(
+    params.routeId ? String(params.routeId) : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Recording with the screen off is a choice for each journey, off unless chosen (privacy first).
@@ -51,14 +60,26 @@ export default function NewJourneyScreen() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/atlas'));
   const suggested = defaultJourneyTitle(new Date(), mode);
-  const planned = routes.status === 'ready' ? routes.data : [];
+  const all = routes.status === 'ready' ? routes.data : [];
+  // From an expedition, offer its routes first.
+  const planned = expeditionId
+    ? [...all].sort(
+        (a, b) => Number(b.expeditionId === expeditionId) - Number(a.expeditionId === expeditionId),
+      )
+    : all;
+  const partOf = expedition.status === 'ready' ? expedition.data : null;
 
   const start = async () => {
     setBusy(true);
     setError(null);
     try {
       const r = await recorder.start(
-        { title: title.trim() || suggested, travelMode: mode, plannedRouteId: routeId },
+        {
+          title: title.trim() || suggested,
+          travelMode: mode,
+          plannedRouteId: routeId,
+          expeditionId,
+        },
         { background: screenOff },
       );
       if (!r.ok) {
@@ -76,6 +97,7 @@ export default function NewJourneyScreen() {
   return (
     <Screen
       title="Start a journey"
+      subtitle={partOf ? `Part of ${partOf.title}` : undefined}
       accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">

@@ -11,7 +11,8 @@ import {
 } from '@/features/journal/timeline';
 import { dayLabel, timeLabel } from '@/features/journal/momentTime';
 import { formatDuration } from '@/features/journeys/journeyCopy';
-import { formatDistance } from '@/features/routes/routeCopy';
+import { dateRange } from '@/features/expeditions/expeditionCopy';
+import { formatDistance, TRAVEL_MODE_LABEL } from '@/features/routes/routeCopy';
 import type { MapPin } from '@/features/map/mapItems';
 import { WanderingMap } from '@/features/map/WanderingMap';
 import { ProfileButton } from '@/features/profile/ProfileButton';
@@ -114,32 +115,57 @@ function EntryRow({
       </Pressable>
     );
   }
-  const name = entry.place?.name ?? 'a place you removed';
+  const place = entry.place;
+  const name = place?.name ?? 'a place you removed';
+  // The stay's dates and a hint of your note, so the place reads well straight from the Journal.
+  const stay = place ? dateRange({ startDate: place.estStart, endDate: place.estEnd }) : null;
+  const note = place?.notes?.trim().split('\n')[0]?.trim() || null;
   return (
     <Pressable
       onPress={onPress}
-      disabled={!entry.place}
-      accessibilityRole={entry.place ? 'button' : 'text'}
-      accessibilityLabel={`Visit: arrived at ${name}, ${timeLabel(entry.at)}`}
+      disabled={!place}
+      accessibilityRole={place ? 'button' : 'text'}
+      accessibilityLabel={`Visit: arrived at ${name}, ${timeLabel(entry.at)}${stay ? `, ${stay}` : ''}${note ? `. Note: ${note}` : ''}`}
       style={styles.entry}
     >
       <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
         {timeLabel(entry.at)}
       </Text>
-      <View style={[styles.entryText, styles.visitRow]}>
-        {entry.place ? <StatusMarker status="visited" size={16} /> : null}
-        <Text variant="body">Arrived at {name}</Text>
+      <View style={styles.entryText}>
+        <View style={styles.visitRow}>
+          {place ? <StatusMarker status="visited" size={16} /> : null}
+          <Text variant="body">Arrived at {name}</Text>
+        </View>
+        {stay ? (
+          <Text variant="caption" color={theme.color.textSecondary}>
+            {stay}
+          </Text>
+        ) : null}
+        {note ? (
+          <Text
+            variant="caption"
+            color={theme.color.textSecondary}
+            numberOfLines={1}
+            style={styles.note}
+          >
+            {note}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
 }
 
+/** Days of the journal shown at once; more on request. */
+const DAYS_PER_PAGE = 30;
 export default function JournalScreen() {
   const router = useRouter();
   const [view, setView] = useState<View_>('list');
   const [text, setText] = useState('');
   const [tag, setTag] = useState<string | null>(null);
   const [allTags, setAllTags] = useState(false);
+  // A long journal is shown a month of days at a time, so it opens quickly.
+  const [shownDays, setShownDays] = useState(DAYS_PER_PAGE);
 
   const data = useLocalQuery(
     async (d) => {
@@ -151,7 +177,9 @@ export default function JournalScreen() {
         d.photos.counts(),
       ]);
       const journeys = await d.journeys.list();
-      return { moments, allMoments, visits, places, photoCounts, journeys };
+      // Noticed by automatic mode, waiting for their owner (J-5).
+      const toReview = await d.journeys.pendingReview();
+      return { moments, allMoments, visits, places, photoCounts, journeys, toReview };
     },
     [text, tag],
   );
@@ -203,7 +231,8 @@ export default function JournalScreen() {
     ready &&
     ready.allMoments.length === 0 &&
     ready.visits.length === 0 &&
-    ready.journeys.length === 0;
+    ready.journeys.length === 0 &&
+    ready.toReview.length === 0;
 
   return (
     <Screen
@@ -239,6 +268,39 @@ export default function JournalScreen() {
         </Card>
       ) : (
         <>
+          {ready && ready.toReview.length > 0 ? (
+            <Card tone="parchment">
+              <View style={styles.gap}>
+                <Text variant="h3">To review</Text>
+                <Text variant="bodySm" color={theme.color.textSecondary}>
+                  Journeys Wandering noticed. Only you can see them, and nothing is kept until you
+                  say so.
+                </Text>
+                {ready.toReview.map((j) => (
+                  <Pressable
+                    key={j.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Review: ${TRAVEL_MODE_LABEL[j.travelMode]}, ${dayLabel(j.startedAt)}, ${timeLabel(j.startedAt)}, ${formatDistance(j.distanceM)}`}
+                    onPress={() => router.push({ pathname: '/journey/[id]', params: { id: j.id } })}
+                    style={styles.reviewRow}
+                  >
+                    <View style={styles.journeyMark} />
+                    <View style={styles.grow}>
+                      <Text variant="body">
+                        {TRAVEL_MODE_LABEL[j.travelMode]} · {formatDistance(j.distanceM)}
+                      </Text>
+                      <Text variant="caption" color={theme.color.textSecondary}>
+                        {dayLabel(j.startedAt)}, {timeLabel(j.startedAt)}
+                      </Text>
+                    </View>
+                    <Text variant="label" color={theme.color.brand}>
+                      Review
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Card>
+          ) : null}
           <View style={styles.actions}>
             <View style={styles.grow}>
               <Button label="New Moment" onPress={() => router.push('/moment/new')} />
@@ -317,7 +379,7 @@ export default function JournalScreen() {
               </Text>
             </Card>
           ) : (
-            days.map((d) => (
+            days.slice(0, shownDays).map((d) => (
               <Card key={d.day} tone="parchment">
                 <View style={styles.gap}>
                   <Text variant="h3" color={theme.color.brand}>
@@ -335,6 +397,14 @@ export default function JournalScreen() {
               </Card>
             ))
           )}
+          {days.length > shownDays ? (
+            <Button
+              label="Show earlier days"
+              variant="secondary"
+              onPress={() => setShownDays((n) => n + DAYS_PER_PAGE)}
+              accessibilityHint={`${days.length - shownDays} more days`}
+            />
+          ) : null}
         </>
       )}
     </Screen>
@@ -358,6 +428,8 @@ const styles = StyleSheet.create({
   },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   // A short terracotta stroke: the mark of a recorded journey, as on the map.
+  note: { fontStyle: 'italic' },
+  reviewRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, minHeight: 48 },
   journeyMark: { width: 16, height: 4, borderRadius: 2, backgroundColor: theme.route.journey },
   moreTags: { minHeight: 36, justifyContent: 'center', paddingHorizontal: theme.space.sm },
   tag: {

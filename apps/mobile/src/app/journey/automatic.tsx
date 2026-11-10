@@ -1,0 +1,125 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
+import { useData } from '@/data/DataProvider';
+import { useSignedIn } from '@/features/auth/AuthProvider';
+import { saveSettings } from '@/features/privacy/privacyApi';
+import { startAutomatic } from '@/location/automaticMode';
+import { requestBackgroundLocation } from '@/location/backgroundTracker';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+import { theme } from '@/ui/theme';
+
+function Point({ title, children }: { title: string; children: string }) {
+  return (
+    <View style={styles.point}>
+      <Text variant="label">{title}</Text>
+      <Text variant="bodySm">{children}</Text>
+    </View>
+  );
+}
+
+/**
+ * The explanation shown before automatic journeys are turned on (PRODUCT_SPEC J-2, J-5; ADR 0017;
+ * Google Play's prominent-disclosure rule). Nothing is asked until the person chooses to continue.
+ */
+export default function AutomaticJourneysScreen() {
+  const router = useRouter();
+  const { userId, client } = useSignedIn();
+  const { state } = useData();
+  const db = state.status === 'ready' ? state.db : null;
+  const [step, setStep] = useState<'ask' | 'busy' | 'denied' | 'blocked' | 'failed'>('ask');
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/privacy'));
+
+  const turnOn = async () => {
+    setStep('busy');
+    const r = await requestBackgroundLocation();
+    if (r !== 'granted') return setStep(r);
+    if (!(await startAutomatic(userId))) return setStep('failed');
+    // A record of the choice on the account; the switch itself lives on this phone.
+    await saveSettings(client, userId, db, { tracking_mode: 'automatic' }).catch(() => undefined);
+    back();
+  };
+
+  return (
+    <Screen
+      eyebrow="Journeys"
+      title="Notice my journeys automatically"
+      accessory={<Button label="Not now" variant="ghost" onPress={back} />}
+    >
+      <Card tone="parchment">
+        <View style={styles.section}>
+          <Text variant="body">
+            Wandering can notice when you set off and arrive, and draw the journey for you to look
+            over later. Here is exactly what that means.
+          </Text>
+          <Point title="What">
+            Your approximate location, about once a minute, and your precise path while you’re
+            moving.
+          </Point>
+          <Point title="When">
+            All the time while this is on, including when Wandering is closed, until you turn it
+            off.
+          </Point>
+          <Point title="Why">
+            To notice journeys you didn’t start by hand, so your atlas fills in by itself.
+          </Point>
+          <Point title="Who sees it">
+            Only you, on this phone. A noticed journey waits for you to review it. Nothing leaves
+            your phone until you keep it, and it is never shared or shown to friends.
+          </Point>
+          <Point title="How you know, and how it stops">
+            A notification shows the whole time it’s on. Turn it off in Privacy & data and it stops
+            at once. It uses some battery.
+          </Point>
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
+          {step === 'denied' ? (
+            <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
+              Background location wasn’t allowed, so automatic journeys stay off. You can still
+              record journeys yourself.
+            </Text>
+          ) : step === 'blocked' ? (
+            <>
+              <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
+                Location is set to not ask again. In your phone’s settings, choose Location → “Allow
+                all the time” for Wandering, then come back.
+              </Text>
+              <Button
+                label="Open settings"
+                variant="secondary"
+                onPress={() => void Linking.openSettings()}
+              />
+            </>
+          ) : step === 'failed' ? (
+            <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
+              Automatic journeys couldn’t start on this phone. Nothing was turned on.
+            </Text>
+          ) : (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              Next, Android asks for your location. On the second screen choose “Allow all the
+              time”.
+            </Text>
+          )}
+          <Button
+            label={step === 'denied' || step === 'failed' ? 'Try again' : 'Turn on'}
+            onPress={() => void turnOn()}
+            loading={step === 'busy'}
+          />
+          <Button label="Keep it off" variant="ghost" onPress={back} />
+        </View>
+      </Card>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: theme.space.md },
+  point: { gap: 2 },
+});

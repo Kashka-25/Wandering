@@ -21,6 +21,7 @@ import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/StateViews';
 import { StatusBadge } from '@/ui/StatusBadge';
+import { DateField } from '@/ui/DateField';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
@@ -206,22 +207,22 @@ export default function PlaceScreen() {
   const changeStatus = (to: DestinationStatus) =>
     repo && place && run(() => repo.setStatus(place.id, to), `Now: ${theme.status[to].label}.`);
 
+  // Saved: back to where you came from (the Journal or the Atlas), where the dates now show.
   const saveDetails = () =>
     repo &&
     place &&
     draft &&
-    run(
-      () =>
-        repo.update(place.id, {
-          name: draft.name.trim(),
-          intention: draft.intention.trim() || null,
-          notes: draft.notes.trim() || null,
-          tags: parseTags(draft.tags),
-          estStart: draft.estStart.trim() || null,
-          estEnd: draft.estEnd.trim() || null,
-        }),
-      'Details saved.',
-    );
+    run(async () => {
+      await repo.update(place.id, {
+        name: draft.name.trim(),
+        intention: draft.intention.trim() || null,
+        notes: draft.notes.trim() || null,
+        tags: parseTags(draft.tags),
+        estStart: draft.estStart.trim() || null,
+        estEnd: draft.estEnd.trim() || null,
+      });
+      close();
+    }, 'Details saved.');
 
   const remove = async () => {
     if (!repo || !place) return;
@@ -330,23 +331,27 @@ export default function PlaceScreen() {
           />
           <View style={styles.dates}>
             <View style={styles.date}>
-              <TextField
+              <DateField
                 label="From (approx.)"
                 value={draft.estStart}
-                onChangeText={(v) => setDraft({ ...draft, estStart: v })}
-                placeholder="2027-05-01"
-                autoCapitalize="none"
-                inputMode="numeric"
+                // A new start after the end clears the end, so the two always make sense.
+                onChange={(v) =>
+                  setDraft({
+                    ...draft,
+                    estStart: v,
+                    estEnd: v && draft.estEnd && draft.estEnd < v ? '' : draft.estEnd,
+                  })
+                }
+                optional
               />
             </View>
             <View style={styles.date}>
-              <TextField
+              <DateField
                 label="To (approx.)"
                 value={draft.estEnd}
-                onChangeText={(v) => setDraft({ ...draft, estEnd: v })}
-                placeholder="2027-05-14"
-                autoCapitalize="none"
-                inputMode="numeric"
+                onChange={(v) => setDraft({ ...draft, estEnd: v })}
+                optional
+                min={draft.estStart}
               />
             </View>
           </View>

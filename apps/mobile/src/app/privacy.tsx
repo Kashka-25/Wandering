@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import {
@@ -19,6 +19,7 @@ import {
 } from '@/features/privacy/privacyApi';
 import { saveExport } from '@/features/privacy/saveExport';
 import { useIsOffline } from '@/lib/useIsOffline';
+import { isAutomaticOn, stopAutomatic } from '@/location/automaticMode';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
@@ -38,12 +39,6 @@ function confirm(title: string, message: string, action: string): Promise<boolea
     ]),
   );
 }
-
-const TRACKING_LABEL: Record<UserSettings['tracking_mode'], string> = {
-  off: 'Off',
-  active_journey: 'During journeys',
-  automatic: 'Automatic',
-};
 
 type Note = { text: string; tone: 'ok' | 'error' } | null;
 
@@ -198,6 +193,21 @@ export default function PrivacyScreen() {
     }
   };
 
+  // Automatic journeys are switched on this phone (ADR 0017); the account keeps a record.
+  const [automatic, setAutomatic] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      void isAutomaticOn(userId).then(setAutomatic);
+    }, [userId]),
+  );
+  const toggleAutomatic = async () => {
+    if (!automatic) return router.push('/journey/automatic');
+    await stopAutomatic();
+    if (data.status === 'ready') await data.journeys.stopDetecting();
+    setAutomatic(false);
+    if (settings?.tracking_mode === 'automatic') await change({ tracking_mode: 'active_journey' });
+  };
+
   const editingBlocked = offline || fromCache;
 
   return (
@@ -224,19 +234,60 @@ export default function PrivacyScreen() {
         ) : (
           <View style={styles.section}>
             <Text variant="h3">Location</Text>
-            <FixedSetting
-              label="Journey tracking"
-              value={TRACKING_LABEL[settings.tracking_mode]}
-              note="Recording journeys arrives in Phase 3. You’ll be asked before anything is recorded."
+            {Platform.OS !== 'web' ? (
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: automatic }}
+                accessibilityLabel="Notice my journeys automatically"
+                accessibilityHint="Uses your location in the background, with a notification. Noticed journeys wait for your review."
+                onPress={() => void toggleAutomatic()}
+                style={styles.switchRow}
+              >
+                <View style={styles.grow}>
+                  <Text variant="label">Notice my journeys automatically</Text>
+                  <Text variant="caption" color={theme.color.textSecondary}>
+                    {automatic
+                      ? 'On, with a notification. Noticed journeys wait in your Journal for review.'
+                      : 'Off. Journeys are recorded only when you start one.'}
+                  </Text>
+                </View>
+                <View style={[styles.track, automatic && styles.trackOn]}>
+                  <View style={[styles.knob, automatic && styles.knobOn]} />
+                </View>
+              </Pressable>
+            ) : null}
+            {/* Nearby friends (S-5): both people must turn it on; only rough distances are shown. */}
+            <ChoiceGroup
+              label="Let friends see I’m nearby"
+              hint="Only friends you share your location with, who have this on too, see roughly how far away you are (e.g. under 1 km). Never where."
+              value={settings.nearby_discovery_enabled ? 'on' : 'off'}
+              options={[
+                { value: 'off', label: 'Off' },
+                { value: 'on', label: 'On' },
+              ]}
+              onChange={(v) => void change({ nearby_discovery_enabled: v === 'on' })}
+              disabled={editingBlocked || saving}
             />
-            <FixedSetting
-              label="Nearby discovery"
-              value={settings.nearby_discovery_enabled ? 'On' : 'Off'}
-              note="Friends nearby arrives in Phase 4. It stays off until you turn it on then."
-            />
+            {settings.nearby_discovery_enabled ? (
+              <ChoiceGroup
+                label="Nearby means within"
+                value={
+                  String(settings.nearby_radius_m) as '1000' | '2000' | '5000' | '10000' | '20000'
+                }
+                options={[
+                  { value: '1000', label: '1 km' },
+                  { value: '2000', label: '2 km' },
+                  { value: '5000', label: '5 km' },
+                  { value: '10000', label: '10 km' },
+                  { value: '20000', label: '20 km' },
+                ]}
+                onChange={(v) => void change({ nearby_radius_m: Number(v) })}
+                disabled={editingBlocked || saving}
+              />
+            ) : null}
             <ChoiceGroup
               label="Keep raw journey tracks"
-              hint="Applies once journeys exist. Finished journeys keep their simplified route."
+              hint="The full GPS detail of saved journeys is backed up privately and kept this long. Journeys always keep their simplified path."
               value={settings.raw_track_retention}
               options={[
                 { value: '30d', label: '30 days' },
@@ -365,4 +416,17 @@ const styles = StyleSheet.create({
   fixed: { gap: theme.space.xs },
   fixedRow: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.space.md },
   rule: { height: 1, backgroundColor: theme.hairline },
+  grow: { flex: 1, gap: 2 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, minHeight: 44 },
+  track: {
+    width: 44,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: theme.hairline,
+    padding: 3,
+    justifyContent: 'center',
+  },
+  trackOn: { backgroundColor: theme.color.brand },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: theme.palette.parchment[50] },
+  knobOn: { alignSelf: 'flex-end' },
 });

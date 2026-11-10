@@ -97,17 +97,24 @@ cd android && ./gradlew assembleDebug --max-workers=1 -PreactNativeArchitectures
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0016 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0017 (add a new ADR for any architectural change)
+- `docs/release/` — the release kit: checklist, privacy policy, terms, store listing, Data safety, background-location declaration
 
 ## Status
 
 Phase 0 (architecture), Phase 1a–1f (foundation) and Phase 2a–2e (places, search, check-ins and
 Moments, photos, expeditions and profile photo) are done and merged to `main` (PR #1, 8 Nov 2026).
 The dev build ran on Cassidy's Galaxy S23 on 8 Nov 2026 against `wandering-staging`, and
-Cassidy reported it "works a treat". 2f Routes completes Phase 2 (PR #2). Refinements are in PR #6, and Phase 3a (record a journey while the app
-is open) is in PR #7, and 3b background recording is in PR #8. These PRs are stacked; none are merged yet.
-Next: the rest of 3b (raw-point upload with retention).
+Cassidy reported it "works a treat". 2f Routes, the web demo, refinements and Phase 3a/3b (PRs #2, #4–#8) were merged on 10 Nov 2026.
+Goal (owner, 10 Nov 2026): **Wandering 2** = My Wandering + Social Wandering, installable without the PC.
+On branch `feat/phase-3-finish`: 3b raw-point backup, 3c planned vs recorded, 3d automatic journeys
+(ADR 0017), 4a friends, 4b live sharing, 4c Stories, 4d in-app notifications, a performance pass, a
+standalone release build, and the release kit in `docs/release/` (nothing published: waiting on the
+final name and a domain). Phase 3e (device test matrix) needs Cassidy outdoors with the phone.
 
-Open decisions: Q4 the [Proposed] spec items (Q3 is decided: Expo first, ADR 0015), Q5 iOS timing,
-production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender
-(Resend on staging; domain on hold until the name is final), and whether to add an email-verify step.
+Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
+and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender
+(Resend; waits for the domain). Decided 10 Nov 2026: iOS after the name and domain (Q5); no email-verify
+step. Phone builds: `./gradlew assembleRelease` (debug-key signed, installs over the dev build); Play
+bundles: `./gradlew bundleRelease -PwanderingPlay` (upload key in `~/.wandering`, passwords in
+`~/.gradle/gradle.properties`, never in the repo).

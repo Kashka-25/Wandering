@@ -310,8 +310,24 @@ describe('sync against the local Supabase stack', () => {
     expect(there).toMatchObject({ title: 'Morning walk', status: 'saved', syncState: 'synced' });
     expect(there!.path.length).toBeGreaterThanOrEqual(2);
     expect(there!.distanceM).toBeGreaterThan(130);
-    // Raw GPS points never left the phone that recorded them.
+    // Raw GPS points are not synced to other devices.
     expect(await laptop.journeys.points(j.id)).toEqual([]);
+
+    // 3b: the phone backs them up privately; only their owner can read them.
+    const kept = (await phone.journeys.points(j.id)).length;
+    expect(
+      await phone.journeys.backUpPoints(async (journey, points) => {
+        const { error } = await a.client.rpc('upload_track_points', { journey, points });
+        if (error) throw error;
+      }),
+    ).toEqual({ backedUp: 1 });
+    const { count } = await a.client
+      .from('journey_track_points')
+      .select('*', { count: 'exact', head: true })
+      .eq('journey_id', j.id);
+    expect(count).toBe(kept);
+    const { data: theirs } = await b.client.from('journey_track_points').select('journey_id');
+    expect(theirs).toEqual([]);
   });
 
   it('never lets another account read or overwrite those places', async () => {

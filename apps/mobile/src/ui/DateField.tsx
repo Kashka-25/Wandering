@@ -1,0 +1,426 @@
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  addMonths,
+  compareDays,
+  dayName,
+  formatDay,
+  formatTime,
+  MONTHS,
+  monthGrid,
+  parseDay,
+  parseTime,
+  shortDayName,
+  today,
+  WEEKDAYS,
+  type Day,
+} from './calendar';
+import { Text } from './Text';
+import { theme } from './theme';
+
+/** The field itself: looks like a text field, opens a picker when tapped. */
+function FieldButton({
+  label,
+  shown,
+  placeholder,
+  hint,
+  error,
+  onPress,
+}: {
+  label: string;
+  shown: string | null;
+  placeholder: string;
+  hint?: string;
+  error?: string;
+  onPress: () => void;
+}) {
+  return (
+    <View style={styles.container}>
+      <Text variant="label" color={theme.color.textPrimary}>
+        {label}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${shown ?? 'not set'}`}
+        accessibilityHint={error ?? hint ?? 'Opens a calendar'}
+        onPress={onPress}
+        style={[styles.field, { borderColor: error ? theme.color.danger : theme.hairline }]}
+      >
+        <Text variant="body" color={shown ? theme.color.textPrimary : theme.color.textSecondary}>
+          {shown ?? placeholder}
+        </Text>
+      </Pressable>
+      {error ? (
+        <Text variant="caption" color={theme.color.danger} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : hint ? (
+        <Text variant="caption" color={theme.color.textSecondary}>
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A date chosen on a calendar: tap the field, tap a day. The value is 'YYYY-MM-DD' (or '' when
+ * not set), so screens keep storing exactly what they stored before.
+ */
+export function DateField({
+  label,
+  value,
+  onChange,
+  optional = false,
+  min,
+  hint,
+  error,
+  placeholder = 'Choose a date',
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Offers "Clear" to leave it empty. */
+  optional?: boolean;
+  /** Days before this can't be chosen (e.g. an end before its start). */
+  min?: string;
+  hint?: string;
+  error?: string;
+  placeholder?: string;
+}) {
+  const chosen = parseDay(value);
+  const earliest = parseDay(min);
+  const [open, setOpen] = useState(false);
+  const start = chosen ?? earliest ?? today();
+  const [view, setView] = useState({ year: start.year, month: start.month });
+  const now = today();
+
+  const show = () => {
+    const s = parseDay(value) ?? parseDay(min) ?? today();
+    setView({ year: s.year, month: s.month });
+    setOpen(true);
+  };
+  const pick = (d: Day) => {
+    onChange(formatDay(d));
+    setOpen(false);
+  };
+  const move = (by: number) => setView((v) => addMonths(v.year, v.month, by));
+
+  return (
+    <>
+      <FieldButton
+        label={label}
+        shown={chosen ? shortDayName(chosen) : null}
+        placeholder={placeholder}
+        hint={hint}
+        error={error}
+        onPress={show}
+      />
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setOpen(false)}
+          accessibilityLabel="Close the calendar"
+        >
+          <Pressable style={styles.sheet} onPress={() => undefined} accessibilityViewIsModal>
+            <Text variant="label" color={theme.color.textSecondary}>
+              {label}
+            </Text>
+            <View style={styles.header}>
+              <Arrow label="Previous year" text="«" onPress={() => move(-12)} />
+              <Arrow label="Previous month" text="‹" onPress={() => move(-1)} />
+              <Text variant="h3" style={styles.title} accessibilityRole="header">
+                {MONTHS[view.month - 1]} {view.year}
+              </Text>
+              <Arrow label="Next month" text="›" onPress={() => move(1)} />
+              <Arrow label="Next year" text="»" onPress={() => move(12)} />
+            </View>
+            <View style={styles.week}>
+              {WEEKDAYS.map((w) => (
+                <Text
+                  key={w}
+                  variant="caption"
+                  color={theme.color.textSecondary}
+                  style={styles.weekday}
+                >
+                  {w}
+                </Text>
+              ))}
+            </View>
+            <View style={styles.grid}>
+              {monthGrid(view.year, view.month).map((n, i) => {
+                if (n === null) return <View key={`b${i}`} style={styles.cell} />;
+                const d = { year: view.year, month: view.month, day: n };
+                const selected = chosen !== null && compareDays(d, chosen) === 0;
+                const isToday = compareDays(d, now) === 0;
+                const disabled = earliest !== null && compareDays(d, earliest) < 0;
+                return (
+                  <Pressable
+                    key={n}
+                    accessibilityRole="button"
+                    accessibilityLabel={dayName(d)}
+                    accessibilityState={{ selected, disabled }}
+                    disabled={disabled}
+                    onPress={() => pick(d)}
+                    style={[
+                      styles.cell,
+                      styles.day,
+                      isToday && styles.today,
+                      selected && styles.selected,
+                    ]}
+                  >
+                    <Text
+                      variant="body"
+                      style={styles.cellText}
+                      color={
+                        selected
+                          ? theme.palette.parchment[50]
+                          : disabled
+                            ? theme.hairline
+                            : theme.color.textPrimary
+                      }
+                    >
+                      {n}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.actions}>
+              <ActionText
+                label="Today"
+                onPress={() =>
+                  earliest && compareDays(now, earliest) < 0
+                    ? setView({ year: now.year, month: now.month })
+                    : pick(now)
+                }
+              />
+              {optional && value ? (
+                <ActionText
+                  label="Clear"
+                  onPress={() => {
+                    onChange('');
+                    setOpen(false);
+                  }}
+                />
+              ) : null}
+              <View style={styles.spacer} />
+              <ActionText label="Cancel" onPress={() => setOpen(false)} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
+
+/** A time of day chosen by tapping an hour, then the minutes. The value is 'HH:MM'. */
+export function TimeField({
+  label,
+  value,
+  onChange,
+  hint,
+  error,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  hint?: string;
+  error?: string;
+}) {
+  const t = parseTime(value);
+  const [open, setOpen] = useState(false);
+  const [hour, setHour] = useState(t?.hour ?? 12);
+  const [minute, setMinute] = useState(t?.minute ?? 0);
+
+  const show = () => {
+    const cur = parseTime(value);
+    setHour(cur?.hour ?? new Date().getHours());
+    setMinute(cur ? cur.minute : Math.floor(new Date().getMinutes() / 5) * 5);
+    setOpen(true);
+  };
+  const done = () => {
+    onChange(formatTime(hour, minute));
+    setOpen(false);
+  };
+  // Keep a precise minute (e.g. 07:42 from the clock) choosable alongside the 5-minute steps.
+  const minutes = MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort((a, b) => a - b);
+
+  return (
+    <>
+      <FieldButton
+        label={label}
+        shown={t ? formatTime(t.hour, t.minute) : null}
+        placeholder="Choose a time"
+        hint={hint}
+        error={error}
+        onPress={show}
+      />
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
+          <Pressable style={styles.sheet} onPress={() => undefined} accessibilityViewIsModal>
+            <Text variant="h3" accessibilityRole="header" style={styles.title}>
+              {formatTime(hour, minute)}
+            </Text>
+            <Text variant="label" color={theme.color.textSecondary}>
+              Hour
+            </Text>
+            <View style={styles.chips}>
+              {HOURS.map((h) => (
+                <Chip
+                  key={h}
+                  label={String(h).padStart(2, '0')}
+                  a11y={`${h} hours`}
+                  on={h === hour}
+                  onPress={() => setHour(h)}
+                />
+              ))}
+            </View>
+            <Text variant="label" color={theme.color.textSecondary}>
+              Minutes
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.chipsRow}>
+                {minutes.map((m) => (
+                  <Chip
+                    key={m}
+                    label={`:${String(m).padStart(2, '0')}`}
+                    a11y={`${m} minutes`}
+                    on={m === minute}
+                    onPress={() => setMinute(m)}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+            <View style={styles.actions}>
+              <ActionText label="Cancel" onPress={() => setOpen(false)} />
+              <View style={styles.spacer} />
+              <ActionText label="Done" strong onPress={done} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
+function Arrow({ label, text, onPress }: { label: string; text: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.arrow}
+    >
+      <Text variant="h3" color={theme.color.brand}>
+        {text}
+      </Text>
+    </Pressable>
+  );
+}
+
+function ActionText({
+  label,
+  onPress,
+  strong,
+}: {
+  label: string;
+  onPress: () => void;
+  strong?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.action}
+    >
+      <Text variant="label" color={strong ? theme.color.brand : theme.color.textPrimary}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function Chip({
+  label,
+  a11y,
+  on,
+  onPress,
+}: {
+  label: string;
+  a11y: string;
+  on: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={a11y}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={[styles.chip, on && styles.selected]}
+    >
+      <Text variant="bodySm" color={on ? theme.palette.parchment[50] : theme.color.textPrimary}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const CELL = 44;
+const styles = StyleSheet.create({
+  container: { gap: theme.space.xs },
+  field: {
+    minHeight: 48,
+    borderWidth: 1.5,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.space.md,
+    justifyContent: 'center',
+    backgroundColor: theme.palette.parchment[50],
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(20, 30, 24, 0.45)',
+    justifyContent: 'center',
+    padding: theme.space.lg,
+  },
+  sheet: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: CELL * 7 + theme.space.lg * 2,
+    backgroundColor: theme.palette.parchment[50],
+    borderRadius: theme.radius.lg,
+    padding: theme.space.lg,
+    gap: theme.space.sm,
+  },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  title: { flex: 1, textAlign: 'center' },
+  arrow: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  week: { flexDirection: 'row' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: `${100 / 7}%`, height: CELL, alignItems: 'center', justifyContent: 'center' },
+  cellText: { textAlign: 'center' },
+  weekday: { width: `${100 / 7}%`, textAlign: 'center' },
+  day: { borderRadius: CELL / 2 },
+  today: { borderWidth: 1.5, borderColor: theme.palette.gold[300] },
+  selected: { backgroundColor: theme.color.brand, borderColor: theme.color.brand },
+  actions: { flexDirection: 'row', alignItems: 'center', marginTop: theme.space.xs },
+  action: { minHeight: 44, paddingHorizontal: theme.space.sm, justifyContent: 'center' },
+  spacer: { flex: 1 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.xs },
+  chipsRow: { flexDirection: 'row', gap: theme.space.xs },
+  chip: {
+    minWidth: 44,
+    minHeight: 40,
+    paddingHorizontal: theme.space.sm,
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: theme.hairline,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

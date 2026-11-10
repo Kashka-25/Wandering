@@ -58,7 +58,7 @@ Every check is evaluated **at read time**, so revocation is immediate. This cove
 | T6 | Story media is fetched by URL after expiry or revocation | Private buckets, a storage RLS policy calling `can_view_story`, signed URLs valid for 10 minutes or less, and cron deletion of objects. |
 | T7 | Location leaks via photo EXIF | An Edge Function re-encodes story media and strips EXIF/GPS **before** the media's `status = ready`. Viewers can only fetch `ready` media. Personal media keeps EXIF, because it stays owner-only. |
 | T8 | Location leaks via notifications or push payloads | Push payloads carry only ids and generic text. Coordinates and fine place names are banned from `notifications.payload` by a check constraint and tests. |
-| T9 | Automatic tracking publishes something | The social pipeline has no code path from the tracker. Detected journeys stay local in `pending_review`. Tested by a unit test plus a DB test that `journeys` never feed social tables. |
+| T9 | Automatic tracking publishes something | The social pipeline has no code path from the tracker. Detected journeys stay local in `pending_review` and queue nothing until kept (ADR 0017). Tested by a unit test plus a DB test that `journeys` never feed social tables. |
 | T10 | A stolen or lost phone | SQLCipher-encrypted DB with its key in Keystore/Keychain. An optional app lock (biometric) is proposed for Phase 1. Remote sign-out revokes refresh tokens. |
 | T11 | Token theft | Refresh tokens are stored in SecureStore only, short JWT lifetimes, and no service-role key ever reaches the client. |
 | T12 | Abuse: friend-request spam, report flooding | Per-user rate counters in `private.rate_limits`, plus the `friend_requests_from` setting. |

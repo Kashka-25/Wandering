@@ -75,6 +75,177 @@ export function createFakeSupabase(initial: FakeSession | null) {
     destination_status_events: [] as Record<string, unknown>[],
   };
 
+  /**
+   * Other people, for Social Wandering. `relation` is from the signed-in person's side; the server's
+   * rules (blocks hide people both ways, requests need consent) are mirrored just enough for screens.
+   */
+  const social = {
+    people: [
+      {
+        id: 'bbbbbbbb-0000-4000-8000-000000000002',
+        handle: 'bea_sails',
+        display_name: 'Bea Lindqvist',
+      },
+      {
+        id: 'cccccccc-0000-4000-8000-000000000003',
+        handle: 'cal_rides',
+        display_name: 'Cal Okafor',
+      },
+      {
+        id: 'dddddddd-0000-4000-8000-000000000004',
+        handle: 'dee_hikes',
+        display_name: 'Dee Marsh',
+      },
+    ],
+    relation: new Map<string, 'friends' | 'requested' | 'incoming'>(),
+    blocked: new Set<string>(),
+    reports: [] as Record<string, unknown>[],
+    /** The signed-in person's sharing session, and the positions they've sent. */
+    session: null as Record<string, unknown> | null,
+    sent: [] as Record<string, unknown>[],
+    /** Friends sharing with the signed-in person (as get_friend_locations returns them). */
+    sharingWithMe: [] as Record<string, unknown>[],
+    /** Stories, as story_feed returns them, and what was posted, reacted and replied. */
+    stories: [] as Record<string, unknown>[],
+    posted: [] as Record<string, unknown>[],
+    reactions: [] as Record<string, unknown>[],
+    replies: [] as Record<string, unknown>[],
+    notifications: [] as Record<string, unknown>[],
+    /** Invitations to meet and their answers, as sent. */
+    meets: [] as Record<string, unknown>[],
+    nearby: [] as Record<string, unknown>[],
+    feedback: [] as Record<string, unknown>[],
+  };
+  const personJson = (p: (typeof social.people)[number]) => ({
+    ...p,
+    avatar_updated_at: null,
+    relation: social.relation.get(p.id) ?? 'none',
+  });
+  const visible = () => social.people.filter((p) => !social.blocked.has(p.id));
+  const socialRpc = (fn: string, args: Record<string, unknown>): unknown => {
+    const id = String(args.target ?? args.requester ?? args.other ?? args.subject ?? '');
+    switch (fn) {
+      case 'find_people': {
+        const q = String(args.q ?? '')
+          .toLowerCase()
+          .replace(/^@/, '');
+        return q.length < 2
+          ? []
+          : visible()
+              .filter((p) => p.handle.startsWith(q) || p.display_name.toLowerCase().includes(q))
+              .map(personJson);
+      }
+      case 'person': {
+        const p = visible().find((x) => x.id === id);
+        return p ? personJson(p) : null;
+      }
+      case 'my_friends': {
+        const by = (r: string) =>
+          visible()
+            .filter((p) => social.relation.get(p.id) === r)
+            .map((p) => ({
+              ...personJson(p),
+              since: '2026-11-01T00:00:00Z',
+              requested_at: '2026-11-01T00:00:00Z',
+            }));
+        return { friends: by('friends'), incoming: by('incoming'), outgoing: by('requested') };
+      }
+      case 'send_friend_request':
+        social.relation.set(id, social.relation.get(id) === 'incoming' ? 'friends' : 'requested');
+        return social.relation.get(id) === 'friends' ? 'accepted' : 'pending';
+      case 'respond_friend_request':
+        if (args.accept) social.relation.set(id, 'friends');
+        else social.relation.delete(id);
+        return null;
+      case 'remove_friend':
+        social.relation.delete(id);
+        return null;
+      case 'report_person':
+        social.reports.push(args);
+        return 'report-1';
+      case 'start_sharing': {
+        const minutes = { '15m': 15, '1h': 60, '8h': 480 }[String(args.duration)] as
+          number | undefined;
+        social.session = {
+          id: 'session-1',
+          audience: args.audience,
+          precision: args.exactness,
+          started_at: new Date().toISOString(),
+          expires_at: minutes ? new Date(Date.now() + minutes * 60_000).toISOString() : null,
+          members: args.members ?? [],
+          groups: args.groups ?? [],
+        };
+        return social.session;
+      }
+      case 'stop_sharing':
+        social.session = null;
+        return null;
+      case 'my_sharing':
+        return social.session;
+      case 'update_live_location':
+        if (!social.session) return false;
+        social.sent.push(args);
+        return true;
+      case 'get_friend_locations':
+        return social.sharingWithMe;
+      case 'story_feed':
+        return social.stories;
+      case 'post_story':
+        social.posted.push(args);
+        return { id: `story-${social.posted.length}`, photo_path: null, expires_at: null };
+      case 'react_to_story':
+        social.reactions.push(args);
+        return null;
+      case 'reply_to_story':
+        social.replies.push(args);
+        return 'reply-1';
+      case 'story_activity':
+        return {
+          reactions: [],
+          replies: social.replies
+            .filter((r) => r.story === args.story)
+            .map((r, i) => ({
+              id: `r${i}`,
+              body: r.body,
+              created_at: '',
+              who: { id: 'me', display_name: 'You' },
+            })),
+        };
+      case 'delete_story':
+        social.stories = social.stories.filter((s) => s.id !== args.story);
+        return null;
+      case 'unread_notifications':
+        return social.notifications.filter((n) => !n.read).length;
+      case 'my_notifications':
+        return social.notifications.map((n) => ({ ...n }));
+      case 'mark_notifications_read':
+        social.notifications.forEach((n) => (n.read = true));
+        return null;
+      case 'set_sharing_status':
+        if (!social.session) return undefined;
+        social.session = {
+          ...social.session,
+          status_text: String(args.status_text ?? '').trim() || null,
+        };
+        return social.session;
+      case 'ask_to_meet':
+      case 'answer_meet':
+        social.meets.push({ fn, ...args });
+        return null;
+      case 'send_feedback':
+        social.feedback.push(args);
+        return 'feedback-1';
+      case 'nearby_friends':
+        return social.nearby;
+      case 'my_blocks':
+        return social.people
+          .filter((p) => social.blocked.has(p.id))
+          .map((p) => ({ ...p, blocked_at: '2026-11-01T00:00:00Z' }));
+      default:
+        return undefined;
+    }
+  };
+
   const client = {
     calls,
     tables,
@@ -162,8 +333,11 @@ export function createFakeSupabase(initial: FakeSession | null) {
       startAutoRefresh: () => undefined,
       stopAutoRefresh: () => undefined,
     },
-    rpc: async (fn: string) => {
+    social,
+    rpc: async (fn: string, args: Record<string, unknown> = {}) => {
       calls.push({ method: 'rpc', args: fn });
+      const answer = socialRpc(fn, args);
+      if (answer !== undefined) return { data: answer, error: null };
       if (fn === 'export_my_data') {
         return {
           data: {
@@ -196,6 +370,15 @@ export function createFakeSupabase(initial: FakeSession | null) {
       const row = () =>
         table === 'profiles' ? { ...tables.profiles, id: session?.user.id } : tables[table];
       const builder = {
+        /** Blocking: hides the person both ways and ends the friendship, as the server's trigger does. */
+        insert: async (r: Record<string, unknown>) => {
+          calls.push({ method: `insert:${table}`, args: r });
+          if ((table as string) === 'blocks') {
+            social.blocked.add(String(r.blocked_id));
+            social.relation.delete(String(r.blocked_id));
+          }
+          return { data: null, error: null };
+        },
         select: () => builder,
         eq: () => builder,
         is: () => builder,

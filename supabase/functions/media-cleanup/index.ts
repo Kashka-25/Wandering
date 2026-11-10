@@ -6,8 +6,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const BUCKET = 'private-media';
-/** A purged account's folders in every bucket that holds personal files. */
-const PERSONAL_BUCKETS = ['private-media', 'avatars'];
+const STORY_BUCKET = 'story-media';
+/** A purged account's folders in every bucket that holds their files. */
+const PERSONAL_BUCKETS = ['private-media', 'avatars', 'story-media'];
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -37,11 +38,21 @@ Deno.serve(async (req) => {
   if (error) return json(500, { error: 'Could not read the cleanup list.' });
   const photos = (work?.photos ?? []) as { id: string; path: string }[];
   const folders = (work?.folders ?? []) as string[];
+  const stories = (work?.stories ?? []) as { id: string; path: string }[];
 
   const removedPhotoIds: string[] = [];
   if (photos.length > 0) {
     const { error: rmError } = await admin.storage.from(BUCKET).remove(photos.map((p) => p.path));
     if (!rmError) removedPhotoIds.push(...photos.map((p) => p.id));
+  }
+
+  // Photos of Stories that ended or were deleted (Phase 4c).
+  const removedStoryIds: string[] = [];
+  if (stories.length > 0) {
+    const { error: rmError } = await admin.storage
+      .from(STORY_BUCKET)
+      .remove(stories.map((s) => s.path));
+    if (!rmError) removedStoryIds.push(...stories.map((s) => s.id));
   }
 
   // A purged account's whole folder: list in pages and remove everything in it.
@@ -70,10 +81,11 @@ Deno.serve(async (req) => {
     if (ok) emptiedFolders.push(owner);
   }
 
-  if (removedPhotoIds.length > 0 || emptiedFolders.length > 0) {
+  if (removedPhotoIds.length > 0 || emptiedFolders.length > 0 || removedStoryIds.length > 0) {
     const { error: doneError } = await admin.rpc('media_cleanup_done', {
       photo_ids: removedPhotoIds,
       folder_owner_ids: emptiedFolders,
+      story_ids: removedStoryIds,
     });
     if (doneError) return json(500, { error: 'Files removed, but the list could not be updated.' });
   }

@@ -1,6 +1,6 @@
 # ADR 0008 — Personal journey tracking: modes, platform limits and library choice
 
-- **Status:** Proposed. **Needs an owner decision on the AUTOMATIC-mode library.**
+- **Status:** Accepted. Automatic mode takes option A (ADR 0017); option B stays the fallback after device testing.
 - **Date:** 2026-11-04
 
 ## Context

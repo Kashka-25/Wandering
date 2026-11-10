@@ -1,0 +1,62 @@
+# Testing Wandering with real friends
+
+*10 November 2026. Version 0.2.0 (build 2), Android, on `wandering-staging`.*
+
+## How ready is it?
+
+**About 80% of the way to a comfortable test with a handful of friends.**
+
+| | Ready? |
+|---|---|
+| Everything you'd test: atlas, Journal, journeys, friends, live sharing, Stories, Ask to meet, nearby | ✅ built, 429 server-side privacy checks pass |
+| A standalone app that runs without the PC | ✅ on your S23 |
+| Friends can sign up and stay signed in (email + password, no email code) | ✅ |
+| Invite a friend, and in-app feedback | ✅ |
+| Getting the app onto a friend's phone | ⚠️ by hand: send them the app file (see below). Google Play's closed test is the proper route later |
+| Knowing when a friend asks to meet, reacts or replies **while the app is closed** | ❌ no push notifications yet; they show when the app is opened. Needs a free Firebase project (owner) |
+| Password reset by email | ❌ needs Resend and a domain; until then, reset passwords in the Supabase dashboard |
+| Tried with two real phones | ❌ not yet: social features are only tested in code and with made-up data |
+| Background recording and sharing tested outdoors on the S23 (Phase 3e) | ❌ not yet |
+
+The remaining 20% is mostly trying it for real, plus push notifications. A couple of friends could start
+today if they don't mind opening the app to check for invitations.
+
+## Giving a friend the app (Android only, for now)
+
+1. The app file is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk` (about 56 MB).
+   Upload it to a private Google Drive or Dropbox folder and share the link only with the friend.
+2. On their phone they open the link, download it, and allow "Install unknown apps" for their browser
+   or Files app when Android asks. (They can switch that back off afterwards.)
+3. They open Wandering, **Create an account**, and choose a name and @handle.
+4. In Wandering, one of you goes to **Social → Find friends** (or **Profile → Invite a friend**) and
+   finds the other by @handle.
+
+Every time a new build is made, send the new file the same way; it installs over the old one and keeps
+their data.
+
+If you set `EXPO_PUBLIC_BETA_URL` (for example to the Drive link) before a build, **Invite a friend**
+includes the download link in the message.
+
+## What to try together
+
+- [ ] Send and accept a friend request.
+- [ ] One of you shares your location (try **15 min**, then **About 1 km**), with a status.
+- [ ] The other opens **Social**, taps you, and tries **Ask to meet** and **Directions**.
+- [ ] Answer the invitation from **Activity**.
+- [ ] Turn on **Let friends see I'm nearby** on both phones, near each other.
+- [ ] Post a Story to chosen friends; react and reply.
+- [ ] Stop sharing: the other phone should lose you within a minute.
+- [ ] Block and unblock (on a test basis!).
+- [ ] Send feedback from **Profile → Send feedback**.
+
+## Reading feedback
+
+Supabase dashboard → wandering-staging → Table editor → `feedback`. Only the dashboard (and each
+sender, for their own) can see it.
+
+## Known limits during the test
+
+- Staging is the shared test server. Treat everything as test data.
+- No push notifications: open the app to see new activity (the Social tab shows a badge).
+- Map tiles need a connection; the atlas itself works offline.
+- iOS isn't available yet (decided: after the name and domain).

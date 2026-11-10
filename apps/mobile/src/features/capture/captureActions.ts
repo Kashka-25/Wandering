@@ -15,7 +15,7 @@ export interface CaptureAction {
   description: string;
   availableIn?: 'Phase 2' | 'Phase 3' | 'Phase 4';
   /** Where the action leads, once built. */
-  href?: '/atlas?add=1' | '/check-in' | '/moment/new' | '/journey/new';
+  href?: '/atlas?add=1' | '/check-in' | '/moment/new' | '/journey/new' | '/story/new' | '/share';
 }
 
 export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
@@ -37,7 +37,7 @@ export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
     id: 'new-moment',
     audience: 'private',
     title: 'New Moment',
-    description: 'Write down a memory. Photos and audio arrive later.',
+    description: 'Write down a memory, with photos if you like.',
     href: '/moment/new',
   },
   {
@@ -52,14 +52,14 @@ export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
     audience: 'social',
     title: 'New Story',
     description: 'Share something with friends you choose. It expires.',
-    availableIn: 'Phase 4',
+    href: '/story/new',
   },
   {
     id: 'share-location',
     audience: 'social',
     title: 'Share my location',
     description: 'Choose who sees where you are, and for how long.',
-    availableIn: 'Phase 4',
+    href: '/share',
   },
 ];
 

@@ -23,7 +23,7 @@ Status: **Stage 1 mostly done, 2026-11-05.** Each step that costs money or creat
    - **Owner:** add and verify a sending domain in Resend. Resend's Supabase guide requires a verified domain. Verifying means adding the DNS records Resend shows at the domain's registrar. A subdomain such as `mail.yourdomain.com` keeps it separate from any other email.
    - **Owner:** create a Resend API key with "Sending access" only. Put it, and the sender address (e.g. `codes@mail.yourdomain.com`), in `supabase/.env.staging.local` as `RESEND_API_KEY=` and `WANDERING_SENDER_EMAIL=`. The file is git-ignored. Never paste the key in chat or commit it.
    - **Claude:** `supabase config push` (the key is sent to Supabase, stored hashed), then send a test code to the owner's address and check the rate limit (`auth.rate_limit.email_sent`).
-2. **Email confirmation is off.** Pushing the local config turned it off on staging, to match the app's current sign-up flow, which expects to be signed in straight away. Before the public launch, confirmation must be on, and the app needs a "check your email for a code" step after sign-up. Otherwise someone could sign up with another person's address.
+2. **Email confirmation is off, by decision (owner, 2026-11-10).** People sign up with email and password and stay signed in on their phone. The trade-off (someone could sign up with an address that isn't theirs) is written up in `docs/release/DECISIONS.md`; confirmation can be switched on later in one setting.
 3. Regions can't be changed in place. Moving means a new project and a backup and restore (Supabase "Migrating within Supabase").
 
 

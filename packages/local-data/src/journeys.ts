@@ -5,9 +5,20 @@ import { uuidv7 } from './ids';
 import { discardPending, enqueue } from './outbox';
 import type { TravelMode } from './routes';
 import { isoTime } from './moments';
+import {
+  AUTO_MIN_JOURNEY_M,
+  EMPTY_DETECTOR,
+  endIfStill,
+  guessTravelMode,
+  stepDetector,
+  type DetectorAction,
+  type DetectorState,
+} from './autoDetect';
 import type { SyncTableSpec } from './sync';
 
 export const JOURNEYS_TABLE = 'journeys';
+/** Where automatic mode keeps its detector state, in this phone's encrypted database. */
+const DETECTOR_KEY = 'auto.detector';
 
 /**
  * A recorded journey (PRODUCT_SPEC J-1, J-4; ADR 0008, ADR 0015).
@@ -16,7 +27,10 @@ export const JOURNEYS_TABLE = 'journeys';
  * finished it is saved: its path is simplified for drawing, and that one record syncs. The raw
  * points stay on the phone (their upload, with retention, arrives in Phase 3b).
  */
-export type JourneyStatus = 'recording' | 'paused' | 'saved';
+export type JourneyStatus = 'recording' | 'paused' | 'saved' | 'detecting' | 'pending_review';
+
+/** Recorded on purpose, or noticed by automatic mode and kept after review (J-5). */
+export type JourneySource = 'manual' | 'automatic';
 
 export interface Journey {
   id: string;
@@ -25,6 +39,7 @@ export interface Journey {
   notes: string | null;
   travelMode: TravelMode;
   status: JourneyStatus;
+  source: JourneySource;
   startedAt: string;
   /** Set when the journey is finished. */
   endedAt: string | null;
@@ -64,6 +79,7 @@ interface JourneyRow {
   notes: string | null;
   travel_mode: TravelMode;
   status: JourneyStatus;
+  source: JourneySource;
   started_at: string;
   ended_at: string | null;
   distance_m: number;
@@ -77,6 +93,21 @@ interface JourneyRow {
   server_updated_at: string | null;
   deleted_at: string | null;
   sync_state: SyncState;
+}
+
+/** Points per call to the server's upload_track_points. */
+export const POINTS_PER_UPLOAD = 500;
+
+/** One raw point as the server's upload_track_points takes it. */
+export interface UploadTrackPoint {
+  recorded_at: string;
+  segment: number;
+  lat: number;
+  lng: number;
+  accuracy_m: number | null;
+  altitude_m: number | null;
+  speed_mps: number | null;
+  heading: number | null;
 }
 
 interface PointRow {
@@ -175,6 +206,7 @@ function rowToJourney(r: JourneyRow): Journey {
     notes: r.notes,
     travelMode: r.travel_mode,
     status: r.status,
+    source: r.source ?? 'manual',
     startedAt: r.started_at,
     endedAt: r.ended_at,
     distanceM: Number(r.distance_m),
@@ -204,7 +236,7 @@ const toPayload = (j: Journey) => ({
   title: j.title,
   notes: j.notes,
   travel_mode: j.travelMode,
-  source: 'manual',
+  source: j.source,
   status: 'saved',
   started_at: j.startedAt,
   ended_at: j.endedAt,
@@ -284,6 +316,7 @@ export class JourneysRepository {
       notes: null,
       travelMode: input.travelMode ?? 'walk',
       status: 'recording',
+      source: 'manual',
       startedAt: ts,
       endedAt: null,
       distanceM: 0,
@@ -313,7 +346,7 @@ export class JourneysRepository {
   async addPoints(id: string, fixes: readonly TrackPoint[]): Promise<number> {
     return this.deps.db.transaction(async (tx) => {
       const row = await this.readRow(tx, id);
-      if (row.status !== 'recording') return 0;
+      if (row.status !== 'recording' && row.status !== 'detecting') return 0;
       const last = await tx.first<PointRow>(
         'SELECT * FROM track_points WHERE journey_id = ? AND segment = ? ORDER BY recorded_at DESC LIMIT 1',
         [id, row.current_segment],
@@ -375,6 +408,14 @@ export class JourneysRepository {
    * drawing, and saves it. Saving queues the one upload.
    */
   async finish(id: string, edit: { title?: string; notes?: string | null } = {}): Promise<Journey> {
+    return this.close(id, edit, 'saved');
+  }
+
+  private async close(
+    id: string,
+    edit: { title?: string; notes?: string | null; travelMode?: TravelMode },
+    to: 'saved' | 'pending_review',
+  ): Promise<Journey> {
     const ts = this.now().toISOString();
     return this.deps.db.transaction(async (tx) => {
       const row = await this.readRow(tx, id);
@@ -392,7 +433,8 @@ export class JourneysRepository {
         ...rowToJourney(row),
         title: clean(edit.title) ?? row.title,
         notes: edit.notes !== undefined ? clean(edit.notes) : row.notes,
-        status: 'saved',
+        travelMode: edit.travelMode ?? row.travel_mode,
+        status: to,
         endedAt,
         distanceM: totals.distanceM,
         // Never more moving time than the journey lasted (from its first fix, if that came first).
@@ -411,11 +453,13 @@ export class JourneysRepository {
       if (journey.title.length > 200)
         throw new ValidationError('Give the journey a name (up to 200 characters).');
       await tx.run(
-        `UPDATE journeys SET title = ?, notes = ?, status = 'saved', ended_at = ?, distance_m = ?, moving_s = ?,
-           path = ?, local_updated_at = ?, sync_state = 'pending' WHERE id = ?`,
+        `UPDATE journeys SET title = ?, notes = ?, travel_mode = ?, status = ?, ended_at = ?, distance_m = ?,
+           moving_s = ?, path = ?, local_updated_at = ?, sync_state = 'pending' WHERE id = ?`,
         [
           journey.title,
           journey.notes,
+          journey.travelMode,
+          to,
           journey.endedAt,
           journey.distanceM,
           journey.movingS,
@@ -424,13 +468,15 @@ export class JourneysRepository {
           id,
         ],
       );
-      await enqueue(tx, {
-        table: JOURNEYS_TABLE,
-        rowId: id,
-        op: 'upsert',
-        payload: toPayload(journey),
-        now: ts,
-      });
+      // Held for review: nothing is queued, so nothing leaves the phone (J-5).
+      if (to === 'saved')
+        await enqueue(tx, {
+          table: JOURNEYS_TABLE,
+          rowId: id,
+          op: 'upsert',
+          payload: toPayload(journey),
+          now: ts,
+        });
       return journey;
     });
   }
@@ -508,6 +554,210 @@ export class JourneysRepository {
     });
   }
 
+  // -------------------------------------------------------------------------------------------
+  // Automatic journeys (J-2, J-5; ADR 0017). Detected on the phone, held for review, never
+  // synced until kept.
+  // -------------------------------------------------------------------------------------------
+
+  /** Detected journeys waiting for their owner to keep or dismiss, newest first. */
+  async pendingReview(): Promise<Journey[]> {
+    const rows = await this.deps.db.all<JourneyRow>(
+      `SELECT * FROM journeys WHERE owner_id = ? AND status = 'pending_review' AND deleted_at IS NULL
+        ORDER BY started_at DESC, id DESC`,
+      [this.deps.ownerId],
+    );
+    return rows.map(rowToJourney);
+  }
+
+  /** Keeps a detected journey: it becomes an ordinary saved journey and syncs. */
+  async keep(id: string, edit: { title?: string; notes?: string | null } = {}): Promise<Journey> {
+    const row = await this.deps.db.first<JourneyRow>(
+      'SELECT * FROM journeys WHERE id = ? AND owner_id = ? AND deleted_at IS NULL',
+      [id, this.deps.ownerId],
+    );
+    if (row?.status !== 'pending_review')
+      throw new ValidationError('That journey is no longer waiting for review.');
+    return this.close(id, edit, 'saved');
+  }
+
+  /** Dismisses a detected journey: it and its points are gone, and nothing was ever sent. */
+  async dismiss(id: string): Promise<void> {
+    await this.deps.db.transaction(async (tx) => {
+      const row = await this.readRow(tx, id);
+      if (row.status !== 'pending_review' && row.status !== 'detecting')
+        throw new ValidationError('Only a detected journey can be dismissed.');
+      await tx.run('DELETE FROM track_points WHERE journey_id = ?', [id]);
+      await tx.run('DELETE FROM journeys WHERE id = ?', [id]);
+    });
+  }
+
+  /**
+   * Runs automatic-mode fixes through the detector (autoDetect.ts) and records what it finds.
+   * Its state is kept in this phone's encrypted database, so it survives Android closing the app.
+   * While a journey is being recorded by hand, detection stands aside.
+   */
+  async detect(
+    fixes: readonly TrackPoint[],
+    title = 'Detected journey',
+  ): Promise<DetectorAction[]> {
+    let state = await this.detectorState();
+    const done: DetectorAction[] = [];
+    const manual = await this.active();
+    for (const fix of [...fixes].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt))) {
+      if (manual) {
+        if (state.journeyId) await this.endDetected(state.journeyId);
+        state = { ...EMPTY_DETECTOR, rest: { lat: fix.lat, lng: fix.lng, at: fix.recordedAt } };
+        continue;
+      }
+      const step = stepDetector(state, fix);
+      for (const a of step.actions) {
+        if (a.type === 'start') {
+          step.state.journeyId = await this.startDetected(a.points, title);
+        } else if (a.type === 'add' && state.journeyId) {
+          await this.addPoints(state.journeyId, a.points);
+        } else if (a.type === 'end' && state.journeyId) {
+          await this.endDetected(state.journeyId);
+        }
+        done.push(a);
+      }
+      state = step.state;
+    }
+    await this.saveDetectorState(state);
+    return done;
+  }
+
+  /** Ends a detected journey that has gone quiet (call when the app wakes). */
+  async detectStill(now = this.now().toISOString()): Promise<boolean> {
+    const state = await this.detectorState();
+    const step = endIfStill(state, now);
+    if (!step.actions.length || !state.journeyId) return false;
+    await this.endDetected(state.journeyId);
+    await this.saveDetectorState(step.state);
+    return true;
+  }
+
+  /** Forgets detection in progress (automatic mode turned off). A journey underway is held for review. */
+  async stopDetecting(): Promise<void> {
+    const state = await this.detectorState();
+    if (state.journeyId) await this.endDetected(state.journeyId);
+    await this.saveDetectorState(EMPTY_DETECTOR);
+  }
+
+  private async startDetected(points: TrackPoint[], title: string): Promise<string> {
+    const first = points[0];
+    const startedAt = first ? new Date(first.recordedAt) : this.now();
+    const id = uuidv7(this.deps.randomBytes, startedAt.getTime());
+    const ts = this.now().toISOString();
+    await this.deps.db.transaction((tx) =>
+      tx.run(
+        `INSERT INTO journeys (id, owner_id, title, travel_mode, status, source, started_at, created_at,
+           local_updated_at, sync_state)
+         VALUES (?, ?, ?, 'drive', 'detecting', 'automatic', ?, ?, ?, 'pending')`,
+        [id, this.deps.ownerId, title, startedAt.toISOString(), ts, ts],
+      ),
+    );
+    // Detection runs as "drive" so fast fixes aren't dropped; the real mode is guessed at the end.
+    await this.addPoints(id, points);
+    return id;
+  }
+
+  private async endDetected(id: string): Promise<void> {
+    const row = await this.deps.db.first<JourneyRow>('SELECT * FROM journeys WHERE id = ?', [id]);
+    if (!row || row.status !== 'detecting') return;
+    if (row.distance_m < AUTO_MIN_JOURNEY_M) {
+      await this.dismiss(id); // pottering about, not a journey
+      return;
+    }
+    await this.close(
+      id,
+      { travelMode: guessTravelMode(row.distance_m, row.moving_s) },
+      'pending_review',
+    );
+  }
+
+  private async detectorState(): Promise<DetectorState> {
+    const row = await this.deps.db.first<{ value: string }>(
+      'SELECT value FROM sync_meta WHERE key = ?',
+      [DETECTOR_KEY],
+    );
+    if (!row) return { ...EMPTY_DETECTOR };
+    try {
+      return { ...EMPTY_DETECTOR, ...(JSON.parse(row.value) as DetectorState) };
+    } catch {
+      return { ...EMPTY_DETECTOR };
+    }
+  }
+
+  private async saveDetectorState(state: DetectorState): Promise<void> {
+    await this.deps.db.transaction((tx) =>
+      tx.run(
+        'INSERT INTO sync_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+        [DETECTOR_KEY, JSON.stringify(state)],
+      ),
+    );
+  }
+
+  /**
+   * Backs up the raw points of saved journeys the server already has (DATABASE_SCHEMA §3), in
+   * batches of up to 500. Retries are safe: the server ignores points it already holds. A journey
+   * is marked done only once every batch is accepted, so an interrupted backup starts again.
+   */
+  async backUpPoints(
+    upload: (journeyId: string, points: UploadTrackPoint[]) => Promise<void>,
+  ): Promise<{ backedUp: number }> {
+    const due = await this.deps.db.all<{ id: string }>(
+      `SELECT id FROM journeys WHERE owner_id = ? AND status = 'saved' AND deleted_at IS NULL
+         AND server_updated_at IS NOT NULL AND points_backed_up_at IS NULL ORDER BY started_at`,
+      [this.deps.ownerId],
+    );
+    let backedUp = 0;
+    for (const { id } of due) {
+      const rows = await this.deps.db.all<PointRow>(
+        'SELECT * FROM track_points WHERE journey_id = ? ORDER BY recorded_at',
+        [id],
+      );
+      for (let i = 0; i < rows.length; i += POINTS_PER_UPLOAD) {
+        await upload(
+          id,
+          rows.slice(i, i + POINTS_PER_UPLOAD).map((r) => ({
+            recorded_at: r.recorded_at,
+            segment: r.segment,
+            lat: r.lat,
+            lng: r.lng,
+            accuracy_m: r.accuracy_m,
+            altitude_m: r.altitude_m,
+            speed_mps: r.speed_mps,
+            heading: r.heading,
+          })),
+        );
+      }
+      const ts = this.now().toISOString();
+      await this.deps.db.transaction((tx) =>
+        tx.run('UPDATE journeys SET points_backed_up_at = ? WHERE id = ?', [ts, id]),
+      );
+      backedUp += 1;
+    }
+    return { backedUp };
+  }
+
+  /**
+   * Applies the owner's retention choice on this phone too: raw points of journeys saved longer
+   * ago than `days` are removed (the simplified path stays). `null` keeps them forever.
+   */
+  async purgeOldPoints(days: number | null): Promise<number> {
+    if (days === null) return 0;
+    const cutoff = new Date(this.now().getTime() - days * 86_400_000).toISOString();
+    return this.deps.db.transaction(async (tx) => {
+      const old = await tx.all<{ id: string }>(
+        `SELECT id FROM journeys WHERE owner_id = ? AND status = 'saved' AND ended_at < ?
+           AND points_backed_up_at IS NOT NULL`,
+        [this.deps.ownerId, cutoff],
+      );
+      for (const { id } of old) await tx.run('DELETE FROM track_points WHERE journey_id = ?', [id]);
+      return old.length;
+    });
+  }
+
   private async setStatus(id: string, from: JourneyStatus, to: JourneyStatus, newSegment: boolean) {
     const ts = this.now().toISOString();
     await this.deps.db.transaction(async (tx) => {
@@ -534,10 +784,10 @@ export const journeysSpec: SyncTableSpec = {
   table: JOURNEYS_TABLE,
   async applyServerRow(tx, r, ownerId) {
     await tx.run(
-      `INSERT INTO journeys (id, owner_id, title, notes, travel_mode, status, started_at, ended_at, distance_m,
-         moving_s, path, expedition_id, planned_route_id, created_at, local_updated_at, server_updated_at,
-         deleted_at, sync_state)
-       VALUES (?, ?, ?, ?, ?, 'saved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+      `INSERT INTO journeys (id, owner_id, title, notes, travel_mode, status, source, started_at, ended_at,
+         distance_m, moving_s, path, expedition_id, planned_route_id, created_at, local_updated_at,
+         server_updated_at, deleted_at, sync_state)
+       VALUES (?, ?, ?, ?, ?, 'saved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
        ON CONFLICT (id) DO UPDATE SET
          title = excluded.title, notes = excluded.notes, travel_mode = excluded.travel_mode, status = 'saved',
          started_at = excluded.started_at, ended_at = excluded.ended_at, distance_m = excluded.distance_m,
@@ -550,6 +800,7 @@ export const journeysSpec: SyncTableSpec = {
         String(r.title),
         (r.notes as string | null) ?? null,
         String(r.travel_mode ?? 'walk'),
+        r.source === 'automatic' ? 'automatic' : 'manual',
         isoTime(r.started_at),
         isoTime(r.ended_at),
         Number(r.distance_m ?? 0),

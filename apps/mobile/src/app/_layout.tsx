@@ -16,6 +16,7 @@ import { DemoBar } from '@/demo/DemoBar';
 import { IS_DEMO } from '@/demo/demoMode';
 import { AvatarProvider } from '@/features/profile/AvatarProvider';
 import { JourneyRecorderProvider } from '@/features/journeys/JourneyRecorder';
+import { LiveShareProvider, SharingPill } from '@/features/social/LiveShare';
 import { RecordingPill } from '@/features/journeys/RecordingPill';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { supabase, supabaseConfigError } from '@/lib/supabase';
@@ -67,53 +68,67 @@ function AppShell() {
       <DataProvider userId={signedIn ? state.userId : null} client={client}>
         <AvatarProvider>
           <JourneyRecorderProvider>
-            <View style={{ flex: 1, backgroundColor: theme.color.background }}>
-              {/* The web demo says on every screen that it shows example data and isn't released. */}
-              {IS_DEMO ? <DemoBar /> : null}
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: theme.color.background },
-                }}
-              >
-                {/* Personal and social screens are unreachable without a session. Signing out returns to sign-in. */}
-                <Stack.Protected guard={signedIn} redirectTo="/sign-in">
-                  <Stack.Screen name="(tabs)" />
-                  <Stack.Screen name="capture" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="profile" />
-                  <Stack.Screen name="privacy" />
-                  <Stack.Screen name="place/new" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="place/[id]" />
-                  <Stack.Screen name="moment/new" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="moment/[id]" />
-                  <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="expedition/new" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="expedition/[id]" />
-                  <Stack.Screen name="route/new" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="route/[id]" />
-                  <Stack.Screen name="journey/new" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="journey/[id]" />
-                  <Stack.Screen name="journey/background" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="demo" />
-                </Stack.Protected>
-                <Stack.Protected guard={!signedIn} redirectTo="/atlas">
-                  <Stack.Screen name="(auth)" />
-                </Stack.Protected>
-                <Stack.Screen name="index" />
-                <Stack.Screen name="+not-found" />
-              </Stack>
-              <SafeAreaView
-                edges={['bottom']}
-                style={{ position: 'absolute', left: 0, right: 0, bottom: 72 }}
-                pointerEvents="none"
-              >
-                <OfflineBanner visible={offline} />
-              </SafeAreaView>
-              {/* While a journey records, every screen says so (DESIGN_SYSTEM §8). */}
-              <RecordingPill />
-              {/* The still splash comes alive: the rose finds north, then fades into the app. */}
-              <LaunchCompass />
-            </View>
+            <LiveShareProvider>
+              <View style={{ flex: 1, backgroundColor: theme.color.background }}>
+                {/* The web demo says on every screen that it shows example data and isn't released. */}
+                {IS_DEMO ? <DemoBar /> : null}
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: theme.color.background },
+                  }}
+                >
+                  {/* Personal and social screens are unreachable without a session. Signing out returns to sign-in. */}
+                  <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="capture" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="profile" />
+                    <Stack.Screen name="privacy" />
+                    <Stack.Screen name="place/new" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="place/[id]" />
+                    <Stack.Screen name="moment/new" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="moment/[id]" />
+                    <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="expedition/new" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="expedition/[id]" />
+                    <Stack.Screen name="route/new" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="route/[id]" />
+                    <Stack.Screen name="journey/new" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="journey/[id]" />
+                    <Stack.Screen name="journey/background" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="journey/automatic" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="share" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="story/new" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="story/[id]" />
+                    <Stack.Screen name="activity" />
+                    <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="friends/index" />
+                    <Stack.Screen name="friends/groups" />
+                    <Stack.Screen name="friends/blocked" />
+                    <Stack.Screen name="person/[id]" />
+                    <Stack.Screen name="demo" />
+                  </Stack.Protected>
+                  <Stack.Protected guard={!signedIn} redirectTo="/atlas">
+                    <Stack.Screen name="(auth)" />
+                  </Stack.Protected>
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="+not-found" />
+                </Stack>
+                <SafeAreaView
+                  edges={['bottom']}
+                  style={{ position: 'absolute', left: 0, right: 0, bottom: 72 }}
+                  pointerEvents="none"
+                >
+                  <OfflineBanner visible={offline} />
+                </SafeAreaView>
+                {/* While a journey records, every screen says so (DESIGN_SYSTEM §8). */}
+                <RecordingPill />
+                {/* Live sharing has its own pill: the two are independent (PRIVACY_MODEL §4). */}
+                <SharingPill />
+                {/* The still splash comes alive: the rose finds north, then fades into the app. */}
+                <LaunchCompass />
+              </View>
+            </LiveShareProvider>
           </JourneyRecorderProvider>
         </AvatarProvider>
       </DataProvider>

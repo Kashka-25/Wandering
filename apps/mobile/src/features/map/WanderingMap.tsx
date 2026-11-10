@@ -7,7 +7,7 @@ import {
   type CameraRef,
 } from '@maplibre/maplibre-react-native';
 import type { MapExperience } from '@wandering/geo';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
 import { theme } from '@/ui/theme';
@@ -59,6 +59,19 @@ export interface WanderingMapProps {
   inkKey?: string;
   /** Fit the camera around these bounds. A new `key` fits again. */
   fit?: MapFit;
+  /** Friends sharing their location with you (social map). */
+  people?: readonly MapPerson[];
+  onSelectPerson?: (person: MapPerson) => void;
+}
+
+/** A friend on the social map: their avatar, ringed by how fresh their position is. */
+export interface MapPerson {
+  key: string;
+  lat: number;
+  lng: number;
+  /** What a screen reader says, e.g. "Bea, 2 minutes ago". */
+  label: string;
+  marker: ReactNode;
 }
 
 export interface MapFit {
@@ -91,6 +104,8 @@ export function WanderingMap({
   onSelectWaypoint,
   inkKey,
   fit,
+  people,
+  onSelectPerson,
 }: WanderingMapProps) {
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -186,6 +201,18 @@ export function WanderingMap({
               accessibilityLabel={waypointLabel(w.number, w.label)}
             >
               <WaypointMarkerView number={w.number} />
+            </View>
+          </ViewAnnotation>
+        ))}
+        {(people ?? []).map((p) => (
+          <ViewAnnotation
+            key={p.key}
+            id={p.key}
+            lngLat={[nearestCopy(p.lng, viewportCenterLng(viewport.bounds)), p.lat]}
+            onPress={() => onSelectPerson?.(p)}
+          >
+            <View accessible accessibilityRole="button" accessibilityLabel={p.label}>
+              {p.marker}
             </View>
           </ViewAnnotation>
         ))}

@@ -232,6 +232,53 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       );
     `,
   },
+  {
+    // Phase 3b: raw points are backed up once their journey is saved and synced (DATABASE_SCHEMA §3).
+    version: 8,
+    sql: `ALTER TABLE journeys ADD COLUMN points_backed_up_at TEXT;`,
+  },
+  {
+    // Phase 3d: automatic journeys are detected ('detecting') and held for review ('pending_review')
+    // on the phone, and remember where they came from (ADR 0017). SQLite can't change a CHECK, so
+    // the table is rebuilt.
+    version: 9,
+    sql: `
+      CREATE TABLE journeys_v9 (
+        id                  TEXT PRIMARY KEY,
+        owner_id            TEXT NOT NULL,
+        title               TEXT NOT NULL,
+        notes               TEXT,
+        travel_mode         TEXT NOT NULL DEFAULT 'walk'
+                              CHECK (travel_mode IN ('walk','cycle','drive','transit','boat','flight')),
+        status              TEXT NOT NULL
+                              CHECK (status IN ('recording','paused','saved','detecting','pending_review')),
+        source              TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual','automatic')),
+        started_at          TEXT NOT NULL,
+        ended_at            TEXT,
+        distance_m          REAL NOT NULL DEFAULT 0,
+        moving_s            INTEGER NOT NULL DEFAULT 0,
+        path                TEXT NOT NULL DEFAULT '[]',
+        current_segment     INTEGER NOT NULL DEFAULT 0,
+        expedition_id       TEXT,
+        planned_route_id    TEXT,
+        created_at          TEXT NOT NULL,
+        local_updated_at    TEXT NOT NULL,
+        server_updated_at   TEXT,
+        deleted_at          TEXT,
+        sync_state          TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict')),
+        points_backed_up_at TEXT
+      );
+      INSERT INTO journeys_v9 (id, owner_id, title, notes, travel_mode, status, started_at, ended_at, distance_m,
+        moving_s, path, current_segment, expedition_id, planned_route_id, created_at, local_updated_at,
+        server_updated_at, deleted_at, sync_state, points_backed_up_at)
+      SELECT id, owner_id, title, notes, travel_mode, status, started_at, ended_at, distance_m,
+        moving_s, path, current_segment, expedition_id, planned_route_id, created_at, local_updated_at,
+        server_updated_at, deleted_at, sync_state, points_backed_up_at FROM journeys;
+      DROP TABLE journeys;
+      ALTER TABLE journeys_v9 RENAME TO journeys;
+      CREATE INDEX journeys_started ON journeys (started_at) WHERE deleted_at IS NULL;
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

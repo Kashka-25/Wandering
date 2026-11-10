@@ -128,9 +128,9 @@ Delivered as six reviewable slices:
 | Slice | Contents |
 |---|---|
 | **3a Record a journey** ✅ | "Start a journey" from the compass: name (suggested), travel mode, optional planned route. Records while Wandering is open, with fixes filtered and kept privately on the phone. Pause, resume, finish or discard. A "Recording journey" pill on every screen. The saved journey (simplified path, distance, moving time) syncs as one record, can be renamed and annotated, and shows on the Atlas in terracotta and in the Journal. ADR 0015, pgTAP suite 013. |
-| 3b Background recording (in progress) | **Done:** "Keep recording with the screen off" for each journey, off by default. An in-app disclosure comes before "Allow all the time" (and notifications on Android 13+). Android's recording service shows a persistent notification and keeps recording when the app is closed, with fixes saved straight to the encrypted database (ADR 0016). **Still to do:** raw-point upload with the 365-day retention, and the Play declaration video. |
-| 3c Planned vs recorded | Compare a journey with the route it followed (R-3), journey from an expedition (E-3) |
-| 3d Automatic mode | Detection held for review, never published (J-5) |
+| 3b Background recording ✅ | **Done:** "Keep recording with the screen off" for each journey, off by default. An in-app disclosure comes before "Allow all the time" (and notifications on Android 13+). Android's recording service shows a persistent notification and keeps recording when the app is closed, with fixes saved straight to the encrypted database (ADR 0016). Raw points are backed up privately after a journey syncs (`upload_track_points`) and kept for the chosen 30 days / 365 days / forever, on the server (nightly purge) and on the phone. The Play declaration video script is in the release kit. |
+| 3c Planned vs recorded ✅ | A saved journey that followed a route shows planned vs recorded distance, which stops it reached, and how much of the path followed the plan (`comparePlan` in @wandering/geo, R-3). An expedition records its own journeys, offering its routes first, and lists them; a route has "Record this route" and its journeys (E-3). |
+| 3d Automatic mode ✅ | Privacy → "Notice my journeys automatically" (off by default, with its own explanation and notification). A tested detector notices leaving and arriving; detected journeys wait on the phone in the Journal's "To review" card until kept (then they sync) or dismissed (J-5, ADR 0017). |
 | 3e Device test matrix | On the S23: battery saver, doze, airplane mode mid-journey, app killed |
 
 **3b notes (so far):**
@@ -155,6 +155,18 @@ Delivered as six reviewable slices:
 - **Real-device test matrix** on the Samsung phone (battery saver on/off, doze, airplane mode mid-journey, app killed). iOS via EAS if an account is available.
 
 ## Phase 4 — Social Wandering
+
+### Phase 4 slices
+
+| Slice | Scope |
+|---|---|
+| 4a Friends ✅ | Find people by name or @handle (`find_people`, rate-limited, never across a block), requests both ways, the friends list, a person card with add / accept / decline / cancel / remove, block (with confirmation) and report (reasons list, private to the reporter). Owner-only friend groups whose members need a friendship and leave with it. pgTAP 015. |
+| 4b Live sharing ✅ | Share my location: who (all friends, groups, chosen friends), how long (15 min, 1 h, 8 h, until stopped), how precise (exact or about 1 km, snapped on the server before storage). One current position per person, never history; `can_view_live_location` is checked on every read, so stopping, expiry, leaving a group, unfriending and blocking end access at once; a job deletes expired positions every minute. Its own background service, notification and "Sharing location" pill, independent of journey recording; without "Allow all the time" it shares only while the app is open. The Social map shows friends ringed by freshness and never shows a stale position. pgTAP 016. |
+| 4c Stories ✅ | New Story from the Capture sheet or the Social tab: text and/or one photo (cleaned of EXIF and GPS on the phone), an optional place name (never coordinates), audience, and an end after 1, 3 or 7 days. `can_view_story` at read time; viewers read only through `story_feed` (never `source_moment_id`); photos in the private `story-media` bucket, fetchable only while the Story may be seen. Reactions and replies are private between sender and author. Ended Stories lose their photo through media-cleanup and their rows a day later. pgTAP 017. |
+| 4d Notifications (in-app) ✅ | Friend requests and acceptances, and reactions and replies to your Stories, written only by triggers, read only by the recipient, hidden across a block, kept 90 days; a check refuses any location-like key in the payload (T8). Activity screen and an unread badge on the Social tab. Push notifications need a Firebase project (release prep). pgTAP 018. |
+| 4e Meeting up ✅ | Friend card on the social map (S-2): status, freshness, Ask to meet, Directions (the phone's own maps app), profile. Ask to meet (S-8) sends a message and nothing more; answers (On my way / Later today / Not now) from Activity. Sharing status message (S-7), gone with the session. Nearby friends (S-5): both must opt in (Privacy, with a radius), only to friends who already see you, rough distances only, the asker's point never stored, 30 checks an hour. pgTAP 019. |
+| Friends beta ✅ | Invite a friend (share sheet with your @handle and, if set, the download link), Send feedback (private `feedback` table, pgTAP 020), the version on Profile, version 0.2.0. Guide: `docs/release/FRIENDS_BETA.md`. |
+
 
 - Friend requests, groups, block and report
 - Live sharing sessions, audience, duration, precision, the `LiveShareBroadcaster` task, Realtime subscription, freshness UI, cron expiry
