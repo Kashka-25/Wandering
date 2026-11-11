@@ -65,15 +65,21 @@ lost if Notion is unreachable: anything not yet filed is retried the next time t
 ### One-time setup: connect Notion (owner)
 
 1. Go to **notion.so/profile/integrations** → **New integration**. Name it "Wandering feedback",
-   choose your workspace, type **Internal**, and save. Under **Capabilities**, keep only
-   **Insert content** (no reading needed).
+   choose your workspace, type **Internal**, and save. Under **Capabilities**, tick
+   **Read content** and **Insert content** (nothing else).
 2. Copy its **Internal Integration Secret** (starts `ntn_`). Don't paste it in chat.
 3. Open **Build Notes** in Notion → **⋯** → **Connections** → add **Wandering feedback**.
 4. Create the file `supabase/.env.notion.local` (git-ignored) containing one line:
    `NOTION_TOKEN=ntn_...your secret...`
-5. Tell Claude it's there. Claude runs
-   `npx supabase secrets set --env-file supabase/.env.notion.local --project-ref pbivqtcwutiuogpyimnj`
-   and deletes nothing else. The secret then lives only in the server function.
+5. Tell Claude it's there. Claude runs `npm run notion:connect`, which checks the key can see Build
+   Notes and stores it as the server function's secret. It's never printed or committed.
+
+### Checking in on feedback (owner → Claude)
+
+Say "check the Wandering build notes". Claude reads Build Notes for **Project = Wandering** with
+**Status = New** (testers' **Beta feedback** and your own **Quick notes**), makes the changes, then sets
+each note's **Status** to Done (or Doing / Not doing) with a **Claude's note** saying what changed and
+where. Anything that needs your decision stays New with a question in Claude's note.
 
 ## Known limits during the test
 
