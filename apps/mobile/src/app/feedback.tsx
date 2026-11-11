@@ -2,7 +2,13 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
-import { sendFeedback, versionLabel } from '@/features/beta/beta';
+import {
+  FEEDBACK_KINDS,
+  sendFeedback,
+  versionLabel,
+  type FeedbackKind,
+} from '@/features/beta/beta';
+import { ChoiceGroup } from '@/ui/ChoiceGroup';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
@@ -15,6 +21,7 @@ export default function FeedbackScreen() {
   const router = useRouter();
   const { client } = useSignedIn();
   const [body, setBody] = useState('');
+  const [kind, setKind] = useState<FeedbackKind>('bug');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
@@ -23,7 +30,7 @@ export default function FeedbackScreen() {
     setBusy(true);
     setNote(null);
     try {
-      await sendFeedback(client, body);
+      await sendFeedback(client, body, kind);
       setBody('');
       setNote({ text: 'Thank you! Your feedback was sent.', tone: 'ok' });
     } catch (e) {
@@ -42,13 +49,19 @@ export default function FeedbackScreen() {
     >
       <Card>
         <View style={styles.section}>
+          <ChoiceGroup
+            label="It’s about"
+            value={kind}
+            options={FEEDBACK_KINDS}
+            onChange={setKind}
+          />
           <TextField
             label="Your feedback"
             value={body}
             onChangeText={setBody}
             multiline
             maxLength={4000}
-            hint="Only the Wandering team reads it. Your words, the app version and the kind of phone are sent; never your location."
+            hint="It goes straight to the Wandering build notes, with your @handle, the app version and the kind of phone. Never your location."
           />
           <Button
             label="Send feedback"

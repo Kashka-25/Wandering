@@ -38,12 +38,29 @@ export async function inviteFriend(client: SupabaseClient, userId: string): Prom
   await Share.share({ message: inviteMessage(handle) });
 }
 
-export async function sendFeedback(client: SupabaseClient, body: string): Promise<void> {
+export type FeedbackKind = 'bug' | 'idea' | 'love' | 'other';
+export const FEEDBACK_KINDS: { value: FeedbackKind; label: string }[] = [
+  { value: 'bug', label: 'Something’s wrong' },
+  { value: 'idea', label: 'An idea' },
+  { value: 'love', label: 'I love this' },
+  { value: 'other', label: 'Other' },
+];
+
+/**
+ * Saves the feedback, then asks the server to file it in Cassidy's Notion Build Notes. Filing is
+ * best-effort: the note is safe once saved, and anything not filed is retried next time.
+ */
+export async function sendFeedback(
+  client: SupabaseClient,
+  body: string,
+  kind: FeedbackKind = 'other',
+): Promise<void> {
   const cfg = Constants.expoConfig;
   const { error } = await client.rpc('send_feedback', {
     body,
     app_version: `${cfg?.version ?? '?'} (${cfg?.android?.versionCode ?? '?'})`,
     platform: Platform.OS === 'android' || Platform.OS === 'ios' ? Platform.OS : 'web',
+    kind,
   });
   if (error)
     throw new Error(
@@ -53,4 +70,5 @@ export async function sendFeedback(client: SupabaseClient, body: string): Promis
           ? 'You’re offline. Your words are still here; try again when you’re connected.'
           : 'Your feedback couldn’t be sent. Try again.',
     );
+  await client.functions.invoke('feedback-to-notion', { body: {} }).catch(() => undefined);
 }

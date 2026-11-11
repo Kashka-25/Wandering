@@ -51,8 +51,25 @@ includes the download link in the message.
 
 ## Reading feedback
 
-Supabase dashboard → wandering-staging → Table editor → `feedback`. Only the dashboard (and each
-sender, for their own) can see it.
+Feedback arrives in your **Notion Build Notes**, filed under Project **Wandering**, Source
+**Beta feedback**, Status **New**: the kind (🐞 bug, 💡 idea, 💛 loved), what they wrote, their @handle,
+the app version and phone type. Never their location.
+
+It's also kept in Supabase (dashboard → wandering-staging → Table editor → `feedback`), so nothing is
+lost if Notion is unreachable: anything not yet filed is retried the next time that person sends feedback.
+
+### One-time setup: connect Notion (owner)
+
+1. Go to **notion.so/profile/integrations** → **New integration**. Name it "Wandering feedback",
+   choose your workspace, type **Internal**, and save. Under **Capabilities**, keep only
+   **Insert content** (no reading needed).
+2. Copy its **Internal Integration Secret** (starts `ntn_`). Don't paste it in chat.
+3. Open **Build Notes** in Notion → **⋯** → **Connections** → add **Wandering feedback**.
+4. Create the file `supabase/.env.notion.local` (git-ignored) containing one line:
+   `NOTION_TOKEN=ntn_...your secret...`
+5. Tell Claude it's there. Claude runs
+   `npx supabase secrets set --env-file supabase/.env.notion.local --project-ref pbivqtcwutiuogpyimnj`
+   and deletes nothing else. The secret then lives only in the server function.
 
 ## Known limits during the test
 

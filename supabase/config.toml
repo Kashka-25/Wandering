@@ -442,5 +442,9 @@ sender_name = "Wandering"
 verify_jwt = true
 
 # Removes deleted photos' files (Phase 2d). Called by pg_cron with a shared secret, not a user session.
+# Files tester feedback into Notion Build Notes. Called by the app with the person's own session.
+[functions.feedback-to-notion]
+verify_jwt = true
+
 [functions.media-cleanup]
 verify_jwt = false

@@ -47,10 +47,13 @@ describe('testing with friends', () => {
       await screen.findByLabelText('Your feedback'),
       'Ask to meet is brilliant',
     );
+    await fireEvent.press(screen.getByRole('radio', { name: 'I love this' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Send feedback' }));
     expect(await screen.findByText('Thank you! Your feedback was sent.')).toBeTruthy();
     const sent = mockClient.social.feedback[0]!;
-    expect(sent).toMatchObject({ body: 'Ask to meet is brilliant' });
-    expect(Object.keys(sent).sort()).toEqual(['app_version', 'body', 'platform']);
+    expect(sent).toMatchObject({ body: 'Ask to meet is brilliant', kind: 'love' });
+    expect(Object.keys(sent).sort()).toEqual(['app_version', 'body', 'kind', 'platform']);
+    // Then the server files it in the Notion Build Notes.
+    expect(mockClient.calls).toContainEqual({ method: 'functions:feedback-to-notion', args: {} });
   });
 });

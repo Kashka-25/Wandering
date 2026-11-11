@@ -280,6 +280,7 @@ export function createFakeSupabase(initial: FakeSession | null) {
     functions: {
       invoke: async (name: string, opts: { body: Record<string, unknown> }) => {
         calls.push({ method: `functions:${name}`, args: opts.body });
+        if (name === 'feedback-to-notion') return { data: { filed: 1 }, error: null };
         const res = geocode(opts.body);
         if (res.status === 200) return { data: res.body, error: null };
         return {
