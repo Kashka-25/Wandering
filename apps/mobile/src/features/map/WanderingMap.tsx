@@ -47,6 +47,8 @@ export interface WanderingMapProps {
   onSelectPin?: (pin: MapPin) => void;
   /** Long-press on the map (used to add a place there). */
   onLongPress?: (at: { lat: number; lng: number }) => void;
+  /** A plain tap on the map (not on a marker): used to go full screen. */
+  onPress?: () => void;
   onViewportChange?: (viewport: MapViewport) => void;
   /** Move the camera here. A new `key` moves it again, even to the same spot. */
   focus?: MapFocus;
@@ -97,6 +99,7 @@ export function WanderingMap({
   pins,
   onSelectPin,
   onLongPress,
+  onPress,
   onViewportChange,
   focus,
   routes,
@@ -170,6 +173,7 @@ export function WanderingMap({
           const [lng, lat] = e.nativeEvent.lngLat;
           onLongPress?.({ lat, lng });
         }}
+        onPress={() => onPress?.()}
         onRegionDidChange={(e) => {
           const v = e.nativeEvent;
           setViewport({ bounds: v.bounds, zoom: v.zoom });

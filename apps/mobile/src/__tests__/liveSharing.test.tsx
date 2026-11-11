@@ -154,6 +154,8 @@ describe('live location sharing (Phase 4b)', () => {
       },
     ];
     await renderRouter('./src/app', { initialUrl: '/social' });
+    // The panel starts folded; open it.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
     expect(
       await screen.findByRole('button', { name: /^Bea Lindqvist, Live\. Open$/ }),
     ).toBeTruthy();
@@ -181,6 +183,8 @@ describe('meeting up (Phase 4e)', () => {
     mockClient.social.relation.set(BEA, 'friends');
     mockClient.social.sharingWithMe = [bea()];
     await renderRouter('./src/app', { initialUrl: '/social' });
+    // The panel starts folded; open it.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
     await fireEvent.press(
       await screen.findByRole('button', {
         name: /^Bea Lindqvist, Live, “At the kiosk till 5”\. Open$/,
@@ -235,5 +239,25 @@ describe('meeting up (Phase 4e)', () => {
         answer: 'on_my_way',
       }),
     );
+  });
+});
+
+describe('build notes, 11 Nov 2026', () => {
+  it('folds the panel away, with a summary, and shows you on the map while you share', async () => {
+    mockClient.social.relation.set(BEA, 'friends');
+    mockClient.social.session = {
+      id: 'session-1',
+      audience: 'all_friends',
+      precision: 'precise',
+      started_at: new Date().toISOString(),
+      expires_at: null,
+      members: [],
+      groups: [],
+    };
+    await renderRouter('./src/app', { initialUrl: '/social' });
+    expect(await screen.findByText('You’re sharing your location')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Friends/ })).toBeNull(); // folded
+    expect(await screen.findByRole('button', { name: 'You, sharing your location' })).toBeTruthy();
   });
 });

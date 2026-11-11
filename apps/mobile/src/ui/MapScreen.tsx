@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, type ReactNode } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
+import { useImmersive } from '@/features/map/immersive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { theme } from './theme';
@@ -30,35 +32,48 @@ export function MapScreen({
 }: MapScreenProps) {
   const insets = useSafeAreaInsets();
   const atlas = expression === 'atlas';
+  const { immersive, setImmersive } = useImmersive();
+  // Leaving the screen, or pressing Back, brings everything back.
+  useFocusEffect(useCallback(() => () => setImmersive(false), [setImmersive]));
+  useEffect(() => {
+    if (!immersive) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setImmersive(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [immersive, setImmersive]);
   return (
     <View style={styles.root}>
       <View style={StyleSheet.absoluteFill}>{map}</View>
-      <View
-        style={[styles.top, { paddingTop: insets.top + theme.space.sm }]}
-        pointerEvents="box-none"
-      >
-        <View style={[styles.header, atlas ? styles.headerAtlas : styles.headerSocial]}>
-          <View style={styles.headerText}>
-            <Text
-              variant="caption"
-              color={atlas ? theme.palette.olive[600] : theme.social.accent}
-              style={styles.eyebrow}
-            >
-              {eyebrow.toUpperCase()}
-            </Text>
-            <Text variant="h2" color={theme.color.brand}>
-              {title}
-            </Text>
+      {immersive ? null : (
+        <View
+          style={[styles.top, { paddingTop: insets.top + theme.space.sm }]}
+          pointerEvents="box-none"
+        >
+          <View style={[styles.header, atlas ? styles.headerAtlas : styles.headerSocial]}>
+            <View style={styles.headerText}>
+              <Text
+                variant="caption"
+                color={atlas ? theme.palette.olive[600] : theme.social.accent}
+                style={styles.eyebrow}
+              >
+                {eyebrow.toUpperCase()}
+              </Text>
+              <Text variant="h2" color={theme.color.brand}>
+                {title}
+              </Text>
+            </View>
+            {accessory}
           </View>
-          {accessory}
+          {overlay ? (
+            <View style={styles.overlay} pointerEvents="box-none">
+              {overlay}
+            </View>
+          ) : null}
         </View>
-        {overlay ? (
-          <View style={styles.overlay} pointerEvents="box-none">
-            {overlay}
-          </View>
-        ) : null}
-      </View>
-      {footer ? (
+      )}
+      {footer && !immersive ? (
         <View style={styles.footer} pointerEvents="box-none">
           {footer}
         </View>
