@@ -30,7 +30,7 @@ export default tseslint.config(
   {
     // Developer scripts run on Node and report to the terminal.
     files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+    languageOptions: { globals: { process: 'readonly', console: 'readonly', fetch: 'readonly' } },
     rules: { 'no-console': 'off' },
   },
   {

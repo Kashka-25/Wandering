@@ -31,13 +31,12 @@ beforeEach(() => {
 });
 
 describe('testing with friends', () => {
-  it('invites with your handle, and the download link when there is one', () => {
-    expect(inviteMessage('amelia_e', '')).toMatch(
-      /Find me as @amelia_e\. Ask me for the test app\.$/,
-    );
-    expect(inviteMessage('amelia_e', 'https://example.test/app')).toMatch(
-      /Get the test version: https:\/\/example\.test\/app$/,
-    );
+  it('invites with the download link and your handle', () => {
+    const withLink = inviteMessage('amelia_e', 'https://example.test/Wandering.apk');
+    expect(withLink).toContain('Get the Android test app here: https://example.test/Wandering.apk');
+    expect(withLink).toContain('allow installing it');
+    expect(withLink).toMatch(/find me as @amelia_e\.$/);
+    expect(inviteMessage('amelia_e', '')).toContain('Ask me for the test app.');
     expect(inviteMessage(null, '')).not.toMatch(/@/);
   });
 
