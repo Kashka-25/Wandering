@@ -9,6 +9,7 @@ import type { MapPin, MapViewport } from '@/features/map/mapItems';
 import { WORLD_VIEW } from '@/features/map/mapConfig';
 import { MapOfflineNote } from '@/features/map/MapStatus';
 import type { MapRoute } from '@/features/map/routeLines';
+import { useImmersive } from '@/features/map/immersive';
 import { WanderingMap, type MapFocus } from '@/features/map/WanderingMap';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
 import { placeRefFor, type PlaceResult, zoomFor } from '@/features/search/searchApi';
@@ -41,6 +42,8 @@ export default function AtlasScreen() {
     [],
   );
   const [adding, setAdding] = useState(false);
+  // Tap the map to go full screen; tap again (or Back) for the menus (build note, 9 Nov 2026).
+  const { immersive, setImmersive } = useImmersive();
   const [found, setFound] = useState<PlaceResult | null>(null);
   const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
   const [hidden, setHidden] = useState<ReadonlySet<DestinationStatus>>(new Set());
@@ -148,6 +151,7 @@ export default function AtlasScreen() {
             pins={pins}
             onSelectPin={(pin) => router.push({ pathname: '/place/[id]', params: { id: pin.id } })}
             onLongPress={addAt}
+            onPress={() => (adding ? undefined : setImmersive(!immersive))}
             focus={focus}
             routes={routes}
             onViewportChange={(v: MapViewport) => {

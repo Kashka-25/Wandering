@@ -43,6 +43,7 @@ export function WanderingMap({
   pins,
   onSelectPin,
   onLongPress,
+  onPress,
   onViewportChange,
   focus,
   routes,
@@ -70,9 +71,9 @@ export function WanderingMap({
   const lines = useMemo(() => routeFeatures(drawn, ink), [drawn, ink]);
 
   // Callbacks change on every render; the map listeners read the latest ones through a ref.
-  const handlers = useRef({ onLongPress, onViewportChange });
+  const handlers = useRef({ onLongPress, onPress, onViewportChange });
   useEffect(() => {
-    handlers.current = { onLongPress, onViewportChange };
+    handlers.current = { onLongPress, onPress, onViewportChange };
   });
 
   useEffect(() => {
@@ -106,6 +107,11 @@ export function WanderingMap({
     map.on('contextmenu', (e) =>
       handlers.current.onLongPress?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }),
     );
+    // A tap on the map itself (markers are separate elements and don't reach here).
+    map.on('click', (e) => {
+      if ((e.originalEvent.target as HTMLElement | null)?.closest?.('button')) return;
+      handlers.current.onPress?.();
+    });
     // Only a failure before the first draw counts: later tile misses (e.g. offline) leave the map usable.
     map.on('error', () => {
       if (!loaded) setFailed(true);

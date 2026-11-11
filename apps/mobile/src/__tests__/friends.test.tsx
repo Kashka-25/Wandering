@@ -58,6 +58,8 @@ describe('friends (Phase 4a)', () => {
   it('accepts a request from the Social tab', async () => {
     mockClient.social.relation.set(CAL, 'incoming');
     await renderRouter('./src/app', { initialUrl: '/social' });
+    // The panel starts folded; open it.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Friends · 1 request' }));
     expect(await screen.findByText('Requests')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
@@ -121,6 +123,8 @@ describe('activity (Phase 4d)', () => {
     ];
     mockClient.social.relation.set(CAL, 'incoming');
     await renderRouter('./src/app', { initialUrl: '/social' });
+    // The panel starts folded; open it.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Activity · 1' }));
     expect(await screen.findByText('Bea Lindqvist reacted 🧭 to your Story')).toBeTruthy();
     await waitFor(() => expect(mockClient.social.notifications.every((n) => n.read)).toBe(true));

@@ -19,12 +19,12 @@ export function versionLabel(): string {
 
 export function inviteMessage(handle: string | null, url = BETA_URL): string {
   return [
-    'Come wandering with me! Wandering is a private travel atlas that lets friends meet up, only when you choose.',
-    handle ? `Find me as @${handle}.` : null,
-    url ? `Get the test version: ${url}` : 'Ask me for the test app.',
-  ]
-    .filter(Boolean)
-    .join(' ');
+    'Come wandering with me! 🧭 Wandering is a private travel atlas where friends can meet up, only when they choose.',
+    url
+      ? `Get the Android test app here: ${url}\n(When your phone asks, allow installing it.)`
+      : 'Ask me for the test app.',
+    handle ? `Then sign up and find me as @${handle}.` : 'Then sign up and find me in Friends.',
+  ].join('\n\n');
 }
 
 export async function myHandle(client: SupabaseClient, userId: string): Promise<string | null> {
