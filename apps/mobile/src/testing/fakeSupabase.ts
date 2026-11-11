@@ -73,6 +73,8 @@ export function createFakeSupabase(initial: FakeSession | null) {
     } as Record<string, unknown>,
     account_deletion_requests: null as { requested_at: string; scheduled_for: string } | null,
     destination_status_events: [] as Record<string, unknown>[],
+    /** The newest test build, as app_releases holds it (null: none published). */
+    app_releases: null as Record<string, unknown> | null,
   };
 
   /**

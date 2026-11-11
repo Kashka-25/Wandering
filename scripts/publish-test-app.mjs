@@ -2,7 +2,11 @@
 // Puts the Android test app where friends can download it, and prints the link.
 //
 //   node scripts/publish-test-app.mjs link     # just print (and remember) the link
-//   node scripts/publish-test-app.mjs upload   # upload the latest release build to that link
+//   node scripts/publish-test-app.mjs upload [--notes "What's new"]
+//                                              # upload the latest release build to that link, and
+//                                              # tell installed apps it's ready (update notice)
+// Bump expo.version and expo.android.versionCode in apps/mobile/app.json before each build, or
+// installed apps won't see it as newer.
 //
 // The link is fixed (a long random path in staging's public `downloads` bucket, kept in
 // supabase/.temp/test-app-path, git-ignored), so the same link always gives the newest build.
@@ -85,5 +89,37 @@ if (process.argv[2] === 'upload') {
     process.exit(1);
   }
   console.log(`Uploaded ${(statSync(apk).size / 1048576).toFixed(1)} MB.`);
+
+  // Tell installed apps a newer version is ready (app_releases; the in-app update notice reads it).
+  const app = JSON.parse(readFileSync(join(root, 'apps/mobile/app.json'), 'utf8')).expo;
+  const notesAt = process.argv.indexOf('--notes');
+  const notes = notesAt > 0 ? (process.argv[notesAt + 1] ?? '').slice(0, 500) : null;
+  const release = await fetch(`https://${STAGING_REF}.supabase.co/rest/v1/app_releases`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      apikey: secret,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates',
+    },
+    body: JSON.stringify({
+      platform: 'android',
+      version_code: app.android.versionCode,
+      version: app.version,
+      // The version in the link stops a phone reusing an older cached download.
+      url: `${url}?v=${app.android.versionCode}`,
+      notes,
+      published_at: new Date().toISOString(),
+    }),
+  });
+  if (!release.ok) {
+    console.error(
+      `Uploaded, but the update notice wasn't set (${release.status}): ${await release.text()}`,
+    );
+    process.exit(1);
+  }
+  console.log(
+    `Installed apps will offer version ${app.version} (build ${app.android.versionCode}).`,
+  );
 }
 console.log(url);

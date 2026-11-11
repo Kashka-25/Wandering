@@ -31,8 +31,12 @@ today if they don't mind opening the app to check for invitations.
 4. In Wandering, one of you goes to **Social → Find friends** (or **Profile → Invite a friend**) and
    finds the other by @handle.
 
-Every time a new build is made, send the new file the same way; it installs over the old one and keeps
-their data.
+From version 0.2.1, the app checks for a newer test build when it opens and shows **"A new version of
+Wandering is ready"** with an **Update** button: it downloads the new file from the same link, and installing
+it over the old version keeps everything. (Anyone on 0.2.0 or older updates once by opening the link again.)
+
+To publish a new build (Claude): bump `expo.version` and `expo.android.versionCode` in `apps/mobile/app.json`,
+build, then `node scripts/publish-test-app.mjs upload --notes "What's new"`.
 
 If you set `EXPO_PUBLIC_BETA_URL` (for example to the Drive link) before a build, **Invite a friend**
 includes the download link in the message.

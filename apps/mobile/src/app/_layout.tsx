@@ -23,6 +23,7 @@ import { supabase, supabaseConfigError } from '@/lib/supabase';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { OfflineBanner } from '@/ui/OfflineBanner';
 import { LaunchCompass } from '@/ui/LaunchCompass';
+import { UpdateNotice } from '@/features/beta/UpdateNotice';
 import { ErrorState } from '@/ui/StateViews';
 import { theme } from '@/ui/theme';
 
@@ -127,6 +128,8 @@ function AppShell() {
                 <SharingPill />
                 {/* The still splash comes alive: the rose finds north, then fades into the app. */}
                 <LaunchCompass />
+                {/* A newer test build? Offer it (the test app isn't from a store). */}
+                <UpdateNotice client={supabase} />
               </View>
             </LiveShareProvider>
           </JourneyRecorderProvider>
