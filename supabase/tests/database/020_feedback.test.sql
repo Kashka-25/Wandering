@@ -32,10 +32,13 @@ select throws_ok($$ select public.feedback_to_forward('aaaaaaaa-0000-4000-8000-0
 select throws_ok($$ select public.feedback_forwarded(gen_random_uuid(), 'x') $$, '42501', null,
   'or mark them filed');
 reset role;
+-- The Edge Function only calls the two functions; it never reads the table itself.
+create temp table bug_note as select id from public.feedback where kind = 'bug';
+grant select on bug_note to service_role;
 set local role service_role;
 select is(jsonb_array_length(public.feedback_to_forward('aaaaaaaa-0000-4000-8000-000000000001')), 2,
   'the server function finds A''s two notes to file');
-select public.feedback_forwarded((select id from public.feedback where kind = 'bug'), 'notion-page-1');
+select public.feedback_forwarded((select id from bug_note), 'notion-page-1');
 select is(jsonb_array_length(public.feedback_to_forward('aaaaaaaa-0000-4000-8000-000000000001')), 1,
   'a filed note isn''t filed again');
 reset role;
