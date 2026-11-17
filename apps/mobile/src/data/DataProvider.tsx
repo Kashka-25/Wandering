@@ -2,6 +2,7 @@ import NetInfo from '@react-native-community/netinfo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DestinationsRepository,
+  DocumentsRepository,
   ExpeditionsRepository,
   JourneysRepository,
   MomentsRepository,
@@ -25,6 +26,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AppState } from 'react-native';
+import { ticketStorage } from '@/features/expeditions/ticketFiles';
 import { removeLocalFile, storageFiles } from '@/features/photos/storageFiles';
 import { readCachedSettings } from '@/features/privacy/privacyApi';
 import { resumeAutomatic, setAutomaticListener } from '@/location/automaticMode';
@@ -43,6 +45,7 @@ export type DataState =
       visits: VisitsRepository;
       photos: PhotosRepository;
       expeditions: ExpeditionsRepository;
+      documents: DocumentsRepository;
       routes: RoutesRepository;
       journeys: JourneysRepository;
       sync: SyncEngine;
@@ -126,6 +129,7 @@ export function DataProvider({
           visits: new VisitsRepository(deps),
           photos: new PhotosRepository(deps),
           expeditions: new ExpeditionsRepository(deps),
+          documents: new DocumentsRepository(deps),
           routes: new RoutesRepository(deps),
           journeys: new JourneysRepository(deps),
           sync: new SyncEngine({
@@ -160,9 +164,12 @@ export function DataProvider({
     try {
       // Photo files go up first; their records are queued only once the file is safely stored.
       await ready.photos.uploadPending(storageFiles(client));
+      // Ticket files likewise (ADR 0018).
+      await ready.documents.uploadPending(ticketStorage(client));
       await ready.sync.sync();
       // Photos deleted and confirmed by the server: their files no longer need to be on this phone.
       for (const f of await ready.photos.forgettableFiles()) removeLocalFile(f.localUri);
+      for (const f of await ready.documents.forgettableFiles()) removeLocalFile(f.localUri);
       // Saved journeys' full GPS detail is backed up privately, then kept only as long as chosen.
       await ready.journeys.backUpPoints(async (journey, points) => {
         const { error } = await client.rpc('upload_track_points', { journey, points });

@@ -132,6 +132,11 @@ On branch `feat/phase-3-finish`: 3b raw-point backup, 3c planned vs recorded, 3d
 standalone release build, and the release kit in `docs/release/` (nothing published: waiting on the
 final name and a domain). Phase 3e (device test matrix) needs Cassidy outdoors with the phone.
 
+Bookings and tickets on expeditions (ADR 0018, branch `feat/expedition-bookings`, 17 Nov 2026): a Bookings
+timeline per expedition with status and local times, and ticket files (PDF or re-encoded JPEG) in the
+owner-only `private-documents` bucket. Adds `expo-document-picker`, so phones need a new build; pgTAP 022
+was written without Docker and still needs a run (`npm run db:test`).
+
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
 and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender
 (Resend; waits for the domain). Decided 10 Nov 2026: iOS after the name and domain (Q5); no email-verify

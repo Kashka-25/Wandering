@@ -1,4 +1,4 @@
-// Removes the files of deleted photos and of purged accounts (Phase 2d).
+// Removes the files of deleted photos, ticket files and of purged accounts (Phase 2d, ADR 0018).
 //
 // Called every 15 minutes by pg_cron (private.request_media_cleanup) with a shared secret.
 // Files can only be deleted through the Storage API, so this runs with the service role,
@@ -7,8 +7,9 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const BUCKET = 'private-media';
 const STORY_BUCKET = 'story-media';
+const DOCUMENT_BUCKET = 'private-documents';
 /** A purged account's folders in every bucket that holds their files. */
-const PERSONAL_BUCKETS = ['private-media', 'avatars', 'story-media'];
+const PERSONAL_BUCKETS = ['private-media', 'avatars', 'story-media', 'private-documents'];
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -39,6 +40,7 @@ Deno.serve(async (req) => {
   const photos = (work?.photos ?? []) as { id: string; path: string }[];
   const folders = (work?.folders ?? []) as string[];
   const stories = (work?.stories ?? []) as { id: string; path: string }[];
+  const documents = (work?.documents ?? []) as { id: string; path: string }[];
 
   const removedPhotoIds: string[] = [];
   if (photos.length > 0) {
@@ -53,6 +55,15 @@ Deno.serve(async (req) => {
       .from(STORY_BUCKET)
       .remove(stories.map((s) => s.path));
     if (!rmError) removedStoryIds.push(...stories.map((s) => s.id));
+  }
+
+  // Ticket files of deleted bookings and expeditions (ADR 0018).
+  const removedDocumentIds: string[] = [];
+  if (documents.length > 0) {
+    const { error: rmError } = await admin.storage
+      .from(DOCUMENT_BUCKET)
+      .remove(documents.map((d) => d.path));
+    if (!rmError) removedDocumentIds.push(...documents.map((d) => d.id));
   }
 
   // A purged account's whole folder: list in pages and remove everything in it.
@@ -81,16 +92,23 @@ Deno.serve(async (req) => {
     if (ok) emptiedFolders.push(owner);
   }
 
-  if (removedPhotoIds.length > 0 || emptiedFolders.length > 0 || removedStoryIds.length > 0) {
+  if (
+    removedPhotoIds.length > 0 ||
+    emptiedFolders.length > 0 ||
+    removedStoryIds.length > 0 ||
+    removedDocumentIds.length > 0
+  ) {
     const { error: doneError } = await admin.rpc('media_cleanup_done', {
       photo_ids: removedPhotoIds,
       folder_owner_ids: emptiedFolders,
       story_ids: removedStoryIds,
+      document_ids: removedDocumentIds,
     });
     if (doneError) return json(500, { error: 'Files removed, but the list could not be updated.' });
   }
   return json(200, {
     removedPhotos: removedPhotoIds.length,
+    removedDocuments: removedDocumentIds.length,
     emptiedFolders: emptiedFolders.length,
   });
 });

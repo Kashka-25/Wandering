@@ -1,3 +1,4 @@
+import { canTransition } from '@wandering/domain';
 import {
   moveItem,
   uuidv7,
@@ -12,6 +13,16 @@ import { useData } from '@/data/DataProvider';
 import { randomBytes } from '@/data/openLocalDatabase';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import {
+  BOOKING_STATUS_LABEL,
+  bookingProgress,
+  bookingRoute,
+  bookingTotals,
+  bookingWhen,
+  KIND_EMOJI,
+  KIND_LABEL,
+  sortBookings,
+} from '@/features/expeditions/bookingCopy';
+import {
   checklistProgress,
   dateRange,
   formatBudget,
@@ -20,6 +31,8 @@ import {
 } from '@/features/expeditions/expeditionCopy';
 import { dayLabel } from '@/features/journal/momentTime';
 import { formatDistance, routeSummary } from '@/features/routes/routeCopy';
+import { PlaceSearch } from '@/features/search/PlaceSearch';
+import { placeRefFor, type PlaceResult } from '@/features/search/searchApi';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { IconButton } from '@/ui/IconButton';
@@ -76,6 +89,7 @@ export default function ExpeditionScreen() {
       places: await d.destinations.list(),
       routes: await d.routes.listForExpedition(String(id)),
       journeys: (await d.journeys.list()).filter((j) => j.expeditionId === String(id)),
+      documents: await d.documents.listFor(String(id)),
     }),
     [id],
   );
@@ -90,11 +104,72 @@ export default function ExpeditionScreen() {
   const places = q.status === 'ready' ? q.data.places : [];
   const routes = q.status === 'ready' ? q.data.routes : [];
   const journeys = q.status === 'ready' ? q.data.journeys : [];
+  const documents = q.status === 'ready' ? q.data.documents : [];
   useEffect(() => {
     if (x) setDraft((d) => d ?? toDraft(x));
   }, [x]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/plan'));
+
+  /**
+   * Adds a searched place to the itinerary. A place already in the atlas (same search result) is
+   * reused; otherwise it is saved to the atlas first. Either way it becomes Planned, as when an
+   * expedition gathers places.
+   */
+  const addSearched = async (r: PlaceResult) => {
+    if (state.status !== 'ready' || !x) return;
+    setNote(null);
+    try {
+      const known = places.find(
+        (p) =>
+          (p.placeRef as { ref?: unknown } | null)?.ref === r.placeRef ||
+          (p.name === r.name &&
+            Math.abs(p.location.lat - r.location.lat) < 0.0005 &&
+            Math.abs(p.location.lng - r.location.lng) < 0.0005),
+      );
+      const place =
+        known ??
+        (await state.destinations.create({
+          name: r.name,
+          location: r.location,
+          placeRef: placeRefFor(r),
+          status: 'wishlist',
+        }));
+      if (place.status !== 'planned' && canTransition(place.status, 'planned'))
+        await state.destinations.setStatus(place.id, 'planned');
+      if (x.itinerary.some((s) => s.destinationId === place.id)) {
+        setNote({ text: `${place.name} is already in this itinerary.`, tone: 'ok' });
+        return;
+      }
+      await state.expeditions.update(x.id, (cur) => ({
+        itinerary: [...cur.itinerary, { destinationId: place.id }],
+      }));
+      notifyLocalChange();
+      setNote({
+        text: known
+          ? `${place.name} added to the itinerary.`
+          : `${place.name} added to the itinerary and saved to your atlas.`,
+        tone: 'ok',
+      });
+    } catch (e) {
+      setNote({
+        text: e instanceof ValidationError ? e.message : 'That place could not be added.',
+        tone: 'error',
+      });
+    }
+  };
+
+  /** Rank search results near this trip: the middle of its stops, when there are any. */
+  const searchNear = () => {
+    const stops = x?.itinerary
+      .map((s) => places.find((p) => p.id === s.destinationId)?.location)
+      .filter((l): l is { lat: number; lng: number } => !!l);
+    if (!stops || stops.length === 0) return { lat: 0, lng: 0 };
+    return {
+      lat: stops.reduce((a, l) => a + l.lat, 0) / stops.length,
+      lng: stops.reduce((a, l) => a + l.lng, 0) / stops.length,
+    };
+  };
 
   const change = async (patch: (cur: Expedition) => Partial<ExpeditionInput>, ok?: string) => {
     if (state.status !== 'ready' || !x) return;
@@ -144,7 +219,7 @@ export default function ExpeditionScreen() {
     if (state.status !== 'ready' || !x) return;
     const ok = await confirm(
       `Delete ${x.title}?`,
-      'The expedition is removed from every device. Its places stay in your atlas.',
+      'The expedition, its bookings and attached tickets are removed from every device. Its places stay in your atlas.',
       'Delete',
     );
     if (!ok) return;
@@ -207,6 +282,82 @@ export default function ExpeditionScreen() {
 
       <Card tone="parchment">
         <View style={styles.section}>
+          <Text variant="h3">Bookings</Text>
+          {x.bookings.length === 0 ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              Keep every flight, stay and transfer in one place, with its tickets attached.
+            </Text>
+          ) : (
+            <Text variant="caption" color={theme.color.textSecondary}>
+              {[bookingProgress(x), bookingTotals(x)].filter(Boolean).join(' · ')}
+            </Text>
+          )}
+          {sortBookings(x.bookings).map((b) => {
+            const when = bookingWhen(b);
+            const route = bookingRoute(b);
+            const files = documents.filter((d) => d.bookingId === b.id).length;
+            const details = [
+              when,
+              route,
+              b.provider,
+              files ? `${files} ${files === 1 ? 'ticket' : 'tickets'}` : null,
+            ].filter(Boolean);
+            return (
+              <Pressable
+                key={b.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${KIND_LABEL[b.kind]}: ${b.title}, ${BOOKING_STATUS_LABEL[b.status]}${details.length ? `, ${details.join(', ')}` : ''}`}
+                onPress={() =>
+                  router.push({
+                    pathname: '/expedition/booking',
+                    params: { expeditionId: x.id, bookingId: b.id },
+                  })
+                }
+                style={styles.booking}
+              >
+                <Text variant="body" style={styles.bookingIcon}>
+                  {KIND_EMOJI[b.kind]}
+                </Text>
+                <View style={styles.grow}>
+                  <Text
+                    variant="body"
+                    numberOfLines={2}
+                    style={b.status === 'cancelled' ? styles.done : undefined}
+                  >
+                    {b.title}
+                  </Text>
+                  {details.length ? (
+                    <Text variant="caption" color={theme.color.textSecondary}>
+                      {details.join(' · ')}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={[styles.pill, b.status === 'booked' && styles.pillBooked]}>
+                  <Text
+                    variant="caption"
+                    color={
+                      b.status === 'booked' ? theme.palette.parchment[50] : theme.color.textPrimary
+                    }
+                  >
+                    {b.status === 'booked' ? '✓ ' : ''}
+                    {BOOKING_STATUS_LABEL[b.status]}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+          <Button
+            label="Add a booking"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/expedition/booking', params: { expeditionId: x.id } })
+            }
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.section}>
           <Text variant="h3">Itinerary</Text>
           {x.itinerary.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
@@ -266,9 +417,18 @@ export default function ExpeditionScreen() {
             );
           })}
           {adding ? (
+            <View style={styles.searchBlock}>
+              <Text variant="caption" color={theme.color.textSecondary}>
+                Search for any city, town or spot, or pick one from your atlas below.
+              </Text>
+              <PlaceSearch near={searchNear} onChoose={(r) => void addSearched(r)} />
+            </View>
+          ) : null}
+          {adding ? (
             notYet.length === 0 ? (
               <Text variant="bodySm" color={theme.color.textSecondary}>
-                Every place in your atlas is already in this expedition.
+                Every place in your atlas is already in this expedition. Search above to add a new
+                one.
               </Text>
             ) : (
               notYet.map((p) => (
@@ -596,6 +756,7 @@ export default function ExpeditionScreen() {
 
 const styles = StyleSheet.create({
   section: { gap: theme.space.md },
+  searchBlock: { gap: theme.space.sm },
   row: { flexDirection: 'row', gap: theme.space.md },
   grow: { flex: 1 },
   currency: { width: 110 },
@@ -625,5 +786,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: theme.color.brand },
+  booking: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.sm,
+    paddingBottom: theme.space.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.hairline,
+  },
+  bookingIcon: { width: 28, textAlign: 'center' },
+  pill: {
+    paddingHorizontal: theme.space.sm,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.hairline,
+  },
+  pillBooked: { backgroundColor: theme.palette.olive[600], borderColor: theme.palette.olive[600] },
   done: { textDecorationLine: 'line-through', color: theme.color.textSecondary },
 });

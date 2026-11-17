@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalQuery } from '@/data/useLocalQuery';
+import { bookingProgress } from '@/features/expeditions/bookingCopy';
 import { checklistProgress, dateRange, STATUS_LABEL } from '@/features/expeditions/expeditionCopy';
 import { routeSummary } from '@/features/routes/routeCopy';
 import { ProfileButton } from '@/features/profile/ProfileButton';
@@ -83,6 +84,7 @@ export default function PlanScreen() {
                     <Text variant="caption" color={theme.color.textSecondary}>
                       {[
                         `${x.itinerary.length} ${x.itinerary.length === 1 ? 'stop' : 'stops'}`,
+                        bookingProgress(x),
                         progress,
                         x.regionName,
                       ]
