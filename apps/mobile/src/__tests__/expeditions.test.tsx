@@ -127,6 +127,42 @@ describe('expeditions', () => {
   });
 });
 
+describe('adding places by search', () => {
+  it('searches for a place, saves it to the atlas as Planned and adds it to the itinerary', async () => {
+    mockClient.setGeocode(() => ({
+      status: 200,
+      body: {
+        results: [
+          {
+            providerId: 'photon',
+            placeRef: 'N123',
+            name: 'Ubud',
+            context: 'Bali, Indonesia',
+            kind: 'town',
+            countryCode: 'ID',
+            location: { lat: -8.5069, lng: 115.2625 },
+          },
+        ],
+      },
+    }));
+    await renderRouter('./src/app', { initialUrl: '/expedition/new' });
+    await fireEvent.changeText(await screen.findByLabelText('Title'), 'India, Bali, home');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a place' }));
+    await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Ubud');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ubud, Bali, Indonesia' }));
+
+    expect(await screen.findByLabelText('Stop 1: Ubud')).toBeTruthy();
+    expect(screen.getByText('Ubud added to the itinerary and saved to your atlas.')).toBeTruthy();
+
+    // Choosing the same result again reuses the saved place instead of adding a duplicate.
+    await fireEvent.changeText(screen.getByLabelText('Search for a place'), 'Ubud');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ubud, Bali, Indonesia' }));
+    expect(await screen.findByText('Ubud is already in this itinerary.')).toBeTruthy();
+    expect(screen.queryByLabelText('Stop 2: Ubud')).toBeNull();
+  });
+});
+
 describe('expedition helpers', () => {
   it('reads budgets as people type them', () => {
     expect(parseAmount('1200')).toBe(1200);

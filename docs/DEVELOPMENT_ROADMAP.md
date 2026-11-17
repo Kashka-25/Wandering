@@ -66,6 +66,8 @@ Delivered as six reviewable slices:
 
 **Bookings and tickets (17 Nov 2026, ADR 0018):** expeditions gain a Bookings timeline. Each booking (flight, stay, train, bus, ferry, car, activity, other) has a status (idea, to book, booked, cancelled), local times as printed on the ticket, from/to, provider, booking reference, price and notes. The expedition and Plan cards show "2 of 3 booked" and booked / to-go totals per currency. Tickets (a PDF from Files, a screenshot, or a photo of a paper ticket) attach to a booking, are kept in the app's private folder, upload to the owner-only `private-documents` bucket before their record syncs, and open in the phone's viewer. Deleting a ticket, booking, expedition or account removes the files through `media-cleanup`. pgTAP suite 022. Needs a new phone build (`expo-document-picker`).
 
+**From tester feedback (17 Nov 2026):** every form screen now moves above the keyboard (Android draws edge to edge, so the window no longer shrinks), so the text being typed stays visible. An expedition's "Add a place" panel can search for any place by name; the result is saved to the atlas as Planned (or the existing place is reused) and added to the itinerary.
+
 **Refinements after Phase 2 (9 Nov 2026):**
 - The Journal shows the six most-used tags, with the rest behind "More tags".
 - Moments remember the time zone they were written in (`moments.tz`, pgTAP suite 012). Their times, day headings and edit form read as they did where they happened. Older app versions can't erase a stored zone. Visits still read in the phone's zone.

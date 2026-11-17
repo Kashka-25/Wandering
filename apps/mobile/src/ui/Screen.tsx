@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { theme } from './theme';
@@ -27,8 +27,13 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const bg = expression === 'atlas' ? theme.color.background : theme.palette.parchment[50];
   return (
-    <View style={[styles.root, { backgroundColor: bg }]}>
+    // Android draws edge to edge, so the window no longer shrinks for the keyboard. Padding the
+    // screen by the keyboard's height keeps the scroll area above it, and the field being typed in
+    // (and its cursor, as a long note grows) stays in view.
+    <KeyboardAvoidingView behavior="padding" style={[styles.root, { backgroundColor: bg }]}>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={[
           styles.content,
           {
@@ -64,7 +69,7 @@ export function Screen({
         {expression === 'atlas' ? <View style={styles.rule} /> : null}
         {children}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
