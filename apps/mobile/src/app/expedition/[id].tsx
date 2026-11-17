@@ -12,6 +12,16 @@ import { useData } from '@/data/DataProvider';
 import { randomBytes } from '@/data/openLocalDatabase';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import {
+  BOOKING_STATUS_LABEL,
+  bookingProgress,
+  bookingRoute,
+  bookingTotals,
+  bookingWhen,
+  KIND_EMOJI,
+  KIND_LABEL,
+  sortBookings,
+} from '@/features/expeditions/bookingCopy';
+import {
   checklistProgress,
   dateRange,
   formatBudget,
@@ -76,6 +86,7 @@ export default function ExpeditionScreen() {
       places: await d.destinations.list(),
       routes: await d.routes.listForExpedition(String(id)),
       journeys: (await d.journeys.list()).filter((j) => j.expeditionId === String(id)),
+      documents: await d.documents.listFor(String(id)),
     }),
     [id],
   );
@@ -90,6 +101,7 @@ export default function ExpeditionScreen() {
   const places = q.status === 'ready' ? q.data.places : [];
   const routes = q.status === 'ready' ? q.data.routes : [];
   const journeys = q.status === 'ready' ? q.data.journeys : [];
+  const documents = q.status === 'ready' ? q.data.documents : [];
   useEffect(() => {
     if (x) setDraft((d) => d ?? toDraft(x));
   }, [x]);
@@ -144,7 +156,7 @@ export default function ExpeditionScreen() {
     if (state.status !== 'ready' || !x) return;
     const ok = await confirm(
       `Delete ${x.title}?`,
-      'The expedition is removed from every device. Its places stay in your atlas.',
+      'The expedition, its bookings and attached tickets are removed from every device. Its places stay in your atlas.',
       'Delete',
     );
     if (!ok) return;
@@ -206,6 +218,82 @@ export default function ExpeditionScreen() {
       ) : null}
 
       <Card tone="parchment">
+        <View style={styles.section}>
+          <Text variant="h3">Bookings</Text>
+          {x.bookings.length === 0 ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              Keep every flight, stay and transfer in one place, with its tickets attached.
+            </Text>
+          ) : (
+            <Text variant="caption" color={theme.color.textSecondary}>
+              {[bookingProgress(x), bookingTotals(x)].filter(Boolean).join(' · ')}
+            </Text>
+          )}
+          {sortBookings(x.bookings).map((b) => {
+            const when = bookingWhen(b);
+            const route = bookingRoute(b);
+            const files = documents.filter((d) => d.bookingId === b.id).length;
+            const details = [
+              when,
+              route,
+              b.provider,
+              files ? `${files} ${files === 1 ? 'ticket' : 'tickets'}` : null,
+            ].filter(Boolean);
+            return (
+              <Pressable
+                key={b.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${KIND_LABEL[b.kind]}: ${b.title}, ${BOOKING_STATUS_LABEL[b.status]}${details.length ? `, ${details.join(', ')}` : ''}`}
+                onPress={() =>
+                  router.push({
+                    pathname: '/expedition/booking',
+                    params: { expeditionId: x.id, bookingId: b.id },
+                  })
+                }
+                style={styles.booking}
+              >
+                <Text variant="body" style={styles.bookingIcon}>
+                  {KIND_EMOJI[b.kind]}
+                </Text>
+                <View style={styles.grow}>
+                  <Text
+                    variant="body"
+                    numberOfLines={2}
+                    style={b.status === 'cancelled' ? styles.done : undefined}
+                  >
+                    {b.title}
+                  </Text>
+                  {details.length ? (
+                    <Text variant="caption" color={theme.color.textSecondary}>
+                      {details.join(' · ')}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={[styles.pill, b.status === 'booked' && styles.pillBooked]}>
+                  <Text
+                    variant="caption"
+                    color={
+                      b.status === 'booked' ? theme.palette.parchment[50] : theme.color.textPrimary
+                    }
+                  >
+                    {b.status === 'booked' ? '✓ ' : ''}
+                    {BOOKING_STATUS_LABEL[b.status]}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+          <Button
+            label="Add a booking"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/expedition/booking', params: { expeditionId: x.id } })
+            }
+          />
+        </View>
+      </Card>
+
+      <Card>
         <View style={styles.section}>
           <Text variant="h3">Itinerary</Text>
           {x.itinerary.length === 0 ? (
@@ -625,5 +713,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: theme.color.brand },
+  booking: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.sm,
+    paddingBottom: theme.space.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.hairline,
+  },
+  bookingIcon: { width: 28, textAlign: 'center' },
+  pill: {
+    paddingHorizontal: theme.space.sm,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.hairline,
+  },
+  pillBooked: { backgroundColor: theme.palette.olive[600], borderColor: theme.palette.olive[600] },
   done: { textDecorationLine: 'line-through', color: theme.color.textSecondary },
 });

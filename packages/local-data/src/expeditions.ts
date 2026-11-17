@@ -22,6 +22,31 @@ export interface ChecklistItem {
   done: boolean;
 }
 
+export type BookingKind =
+  'flight' | 'stay' | 'train' | 'bus' | 'ferry' | 'car' | 'activity' | 'other';
+export type BookingStatus = 'idea' | 'to_book' | 'booked' | 'cancelled';
+
+/**
+ * One leg or stay of a trip (ADR 0018): a flight, a hotel, a ferry. Times are local, as printed on
+ * the ticket (2026-12-11T08:15), because each end of a flight is in its own time zone.
+ */
+export interface Booking {
+  id: string;
+  kind: BookingKind;
+  status: BookingStatus;
+  title: string;
+  startsAt?: string;
+  endsAt?: string;
+  origin?: string;
+  destination?: string;
+  /** Airline, hotel or operator. */
+  provider?: string;
+  /** Booking reference or confirmation number. */
+  reference?: string;
+  price?: { amount: number; currency: string };
+  notes?: string;
+}
+
 /** Informational only: a name. It grants no access and is not linked to any account (ADR 0013). */
 export interface Companion {
   name: string;
@@ -42,6 +67,7 @@ export interface Expedition {
   itinerary: ItineraryStop[];
   checklist: ChecklistItem[];
   companions: Companion[];
+  bookings: Booking[];
   createdAt: string;
   updatedAt: string;
   syncState: SyncState;
@@ -69,6 +95,7 @@ interface ExpeditionRow {
   itinerary: string;
   checklist: string;
   companions: string;
+  bookings: string;
   created_at: string;
   local_updated_at: string;
   server_updated_at: string | null;
@@ -77,6 +104,24 @@ interface ExpeditionRow {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_TIME = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+export const BOOKING_KINDS: readonly BookingKind[] = [
+  'flight',
+  'stay',
+  'train',
+  'bus',
+  'ferry',
+  'car',
+  'activity',
+  'other',
+];
+export const BOOKING_STATUSES: readonly BookingStatus[] = [
+  'idea',
+  'to_book',
+  'booked',
+  'cancelled',
+];
+export const MAX_BOOKINGS = 60;
 const STATUSES: readonly ExpeditionStatus[] = ['planning', 'active', 'completed', 'abandoned'];
 
 /** Wire form of a stop: only set keys are sent, matching the server's shape check. */
@@ -86,6 +131,54 @@ const stopToWire = (s: ItineraryStop) => ({
   ...(s.arrive ? { arrive: s.arrive } : {}),
   ...(s.depart ? { depart: s.depart } : {}),
 });
+const optText = (key: string, v: string | undefined) => {
+  const t = v?.trim();
+  return t ? { [key]: t } : {};
+};
+
+/** Wire form of a booking: only set keys are sent, matching the server's shape check. */
+const bookingToWire = (b: Booking) => ({
+  id: b.id,
+  kind: b.kind,
+  status: b.status,
+  title: b.title.trim(),
+  ...optText('starts_at', b.startsAt),
+  ...optText('ends_at', b.endsAt),
+  ...optText('origin', b.origin),
+  ...optText('destination', b.destination),
+  ...optText('provider', b.provider),
+  ...optText('reference', b.reference),
+  ...(b.price ? { price_amount: b.price.amount, price_currency: b.price.currency } : {}),
+  ...optText('notes', b.notes),
+});
+const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+type BookingText =
+  'startsAt' | 'endsAt' | 'origin' | 'destination' | 'provider' | 'reference' | 'notes';
+const WIRE_TEXT: [BookingText, string][] = [
+  ['startsAt', 'starts_at'],
+  ['endsAt', 'ends_at'],
+  ['origin', 'origin'],
+  ['destination', 'destination'],
+  ['provider', 'provider'],
+  ['reference', 'reference'],
+  ['notes', 'notes'],
+];
+const bookingFromWire = (w: Record<string, unknown>): Booking => {
+  const b: Booking = {
+    id: String(w.id),
+    kind: (str(w.kind) ?? 'other') as BookingKind,
+    status: (str(w.status) ?? 'idea') as BookingStatus,
+    title: String(w.title ?? ''),
+  };
+  for (const [key, wire] of WIRE_TEXT) {
+    const v = str(w[wire]);
+    if (v) b[key] = v;
+  }
+  if (w.price_amount != null && typeof w.price_currency === 'string')
+    b.price = { amount: Number(w.price_amount), currency: w.price_currency };
+  return b;
+};
+
 const stopFromWire = (w: Record<string, unknown>): ItineraryStop => ({
   destinationId: String(w.destination_id),
   ...(typeof w.notes === 'string' ? { notes: w.notes } : {}),
@@ -125,6 +218,40 @@ function validate(x: Expedition): void {
   for (const c of x.companions)
     if (!c.name.trim() || c.name.length > 80)
       throw new ValidationError('Companion names need 1 to 80 characters.');
+  validateBookings(x.bookings);
+}
+
+function validateBookings(bookings: readonly Booking[]): void {
+  if (bookings.length > MAX_BOOKINGS)
+    throw new ValidationError(`An expedition can have up to ${MAX_BOOKINGS} bookings.`);
+  if (new Set(bookings.map((b) => b.id)).size !== bookings.length)
+    throw new ValidationError('Each booking needs its own id.');
+  for (const b of bookings) {
+    if (!b.id || b.id.length > 64) throw new ValidationError('Each booking needs its own id.');
+    if (!BOOKING_KINDS.includes(b.kind)) throw new ValidationError('Unknown kind of booking.');
+    if (!BOOKING_STATUSES.includes(b.status)) throw new ValidationError('Unknown booking status.');
+    if (!b.title.trim() || b.title.length > 200)
+      throw new ValidationError('Give the booking a name (up to 200 characters).');
+    for (const t of [b.startsAt, b.endsAt])
+      if (t !== undefined && t.trim() !== '' && !DATE_TIME.test(t.trim()))
+        throw new ValidationError('Times must look like 2026-12-11 or 2026-12-11T08:15.');
+    const limits: [string, string | undefined, number][] = [
+      ['From', b.origin, 120],
+      ['To', b.destination, 120],
+      ['Airline or provider', b.provider, 120],
+      ['Booking reference', b.reference, 64],
+      ['Notes', b.notes, 2000],
+    ];
+    for (const [label, v, max] of limits)
+      if ((v ?? '').trim().length > max)
+        throw new ValidationError(`${label} can be up to ${max} characters.`);
+    if (b.price) {
+      if (!Number.isFinite(b.price.amount) || b.price.amount < 0 || b.price.amount >= 1e10)
+        throw new ValidationError('The price must be a positive amount.');
+      if (!/^[A-Z]{3}$/.test(b.price.currency))
+        throw new ValidationError('Use a three-letter currency code, like EUR or AUD.');
+    }
+  }
 }
 
 const blankToNull = (s: string | null | undefined) => (s && s.trim() ? s.trim() : null);
@@ -148,6 +275,7 @@ function rowToExpedition(r: ExpeditionRow): Expedition {
     itinerary: (JSON.parse(r.itinerary) as Record<string, unknown>[]).map(stopFromWire),
     checklist: JSON.parse(r.checklist) as ChecklistItem[],
     companions: JSON.parse(r.companions) as Companion[],
+    bookings: (JSON.parse(r.bookings ?? '[]') as Record<string, unknown>[]).map(bookingFromWire),
     createdAt: r.created_at,
     updatedAt: r.local_updated_at,
     syncState: r.sync_state,
@@ -169,6 +297,7 @@ const toPayload = (x: Expedition) => ({
   itinerary: x.itinerary.map(stopToWire),
   checklist: x.checklist.map((c) => ({ id: c.id, label: c.label.trim(), done: c.done })),
   companions: x.companions.map((c) => ({ name: c.name.trim() })),
+  bookings: x.bookings.map(bookingToWire),
 });
 
 const values = (x: Expedition) => {
@@ -187,6 +316,7 @@ const values = (x: Expedition) => {
     JSON.stringify(p.itinerary),
     JSON.stringify(p.checklist),
     JSON.stringify(p.companions),
+    JSON.stringify(p.bookings),
   ];
 };
 
@@ -235,6 +365,7 @@ export class ExpeditionsRepository {
       itinerary: input.itinerary ?? [],
       checklist: input.checklist ?? [],
       companions: input.companions ?? [],
+      bookings: input.bookings ?? [],
       createdAt: ts,
       updatedAt: ts,
       syncState: 'pending',
@@ -243,9 +374,9 @@ export class ExpeditionsRepository {
     await this.deps.db.transaction(async (tx) => {
       await tx.run(
         `INSERT INTO expeditions (id, owner_id, title, description, region_name, start_date, end_date, budget_amount,
-           budget_currency, intention, prep_notes, status, itinerary, checklist, companions, created_at,
-           local_updated_at, sync_state)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+           budget_currency, intention, prep_notes, status, itinerary, checklist, companions, bookings,
+           created_at, local_updated_at, sync_state)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
         [x.id, x.ownerId, ...values(x), ts, ts],
       );
       await enqueue(tx, {
@@ -284,7 +415,8 @@ export class ExpeditionsRepository {
       await tx.run(
         `UPDATE expeditions SET title = ?, description = ?, region_name = ?, start_date = ?, end_date = ?,
            budget_amount = ?, budget_currency = ?, intention = ?, prep_notes = ?, status = ?, itinerary = ?,
-           checklist = ?, companions = ?, local_updated_at = ?, sync_state = 'pending' WHERE id = ?`,
+           checklist = ?, companions = ?, bookings = ?, local_updated_at = ?, sync_state = 'pending'
+         WHERE id = ?`,
         [...values(next), ts, id],
       );
       await enqueue(tx, {
@@ -302,6 +434,13 @@ export class ExpeditionsRepository {
     const ts = this.now().toISOString();
     await this.deps.db.transaction(async (tx) => {
       const row = await this.readRow(tx, id);
+      // Its ticket files go with it. The server does the same for the ones it knows (ADR 0018);
+      // files it never heard of are tidied away by DocumentsRepository.uploadPending.
+      await tx.run(
+        `UPDATE expedition_documents SET deleted_at = ?, local_updated_at = ?, sync_state = 'pending'
+          WHERE expedition_id = ? AND deleted_at IS NULL`,
+        [ts, ts, id],
+      );
       if (row.server_updated_at === null) {
         await discardPending(tx, EXPEDITIONS_TABLE, id);
         await tx.run('DELETE FROM expeditions WHERE id = ?', [id]);
@@ -345,15 +484,16 @@ export const expeditionsSpec: SyncTableSpec = {
   async applyServerRow(tx, r, ownerId) {
     await tx.run(
       `INSERT INTO expeditions (id, owner_id, title, description, region_name, start_date, end_date, budget_amount,
-         budget_currency, intention, prep_notes, status, itinerary, checklist, companions, created_at,
-         local_updated_at, server_updated_at, deleted_at, sync_state)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+         budget_currency, intention, prep_notes, status, itinerary, checklist, companions, bookings,
+         created_at, local_updated_at, server_updated_at, deleted_at, sync_state)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
        ON CONFLICT (id) DO UPDATE SET
          title = excluded.title, description = excluded.description, region_name = excluded.region_name,
          start_date = excluded.start_date, end_date = excluded.end_date, budget_amount = excluded.budget_amount,
          budget_currency = excluded.budget_currency, intention = excluded.intention, prep_notes = excluded.prep_notes,
          status = excluded.status, itinerary = excluded.itinerary, checklist = excluded.checklist,
-         companions = excluded.companions, local_updated_at = excluded.local_updated_at,
+         companions = excluded.companions, bookings = excluded.bookings,
+         local_updated_at = excluded.local_updated_at,
          server_updated_at = excluded.server_updated_at, deleted_at = excluded.deleted_at, sync_state = 'synced'`,
       [
         r.id,
@@ -371,6 +511,7 @@ export const expeditionsSpec: SyncTableSpec = {
         JSON.stringify(r.itinerary ?? []),
         JSON.stringify(r.checklist ?? []),
         JSON.stringify(r.companions ?? []),
+        JSON.stringify(r.bookings ?? []),
         String(r.created_at ?? r.updated_at),
         r.updated_at,
         r.updated_at,

@@ -13,6 +13,7 @@ const SYNCED_TABLES = new Set([
   'moments',
   'moment_photos',
   'expeditions',
+  'expedition_documents',
   'routes',
   'journeys',
 ]);

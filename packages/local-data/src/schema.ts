@@ -279,6 +279,34 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       CREATE INDEX journeys_started ON journeys (started_at) WHERE deleted_at IS NULL;
     `,
   },
+  {
+    // Bookings and ticket files on expeditions (ADR 0018). upload_state tracks each file; its row
+    // syncs once the file is uploaded, as for photos.
+    version: 10,
+    sql: `
+      ALTER TABLE expeditions ADD COLUMN bookings TEXT NOT NULL DEFAULT '[]';
+      CREATE TABLE expedition_documents (
+        id                TEXT PRIMARY KEY,
+        owner_id          TEXT NOT NULL,
+        expedition_id     TEXT NOT NULL,
+        booking_id        TEXT,
+        file_name         TEXT NOT NULL,
+        mime_type         TEXT NOT NULL CHECK (mime_type IN ('application/pdf','image/jpeg')),
+        object_path       TEXT NOT NULL,
+        bytes             INTEGER NOT NULL,
+        position          INTEGER NOT NULL DEFAULT 0,
+        local_uri         TEXT,
+        upload_state      TEXT NOT NULL DEFAULT 'local' CHECK (upload_state IN ('local','uploaded')),
+        created_at        TEXT NOT NULL,
+        local_updated_at  TEXT NOT NULL,
+        server_updated_at TEXT,
+        deleted_at        TEXT,
+        sync_state        TEXT NOT NULL DEFAULT 'pending' CHECK (sync_state IN ('synced','pending','conflict'))
+      );
+      CREATE INDEX expedition_documents_expedition ON expedition_documents (expedition_id, position)
+        WHERE deleted_at IS NULL;
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

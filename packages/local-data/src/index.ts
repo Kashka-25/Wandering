@@ -10,6 +10,7 @@ export * from './visits';
 export * from './tables';
 export * from './photos';
 export * from './expeditions';
+export * from './documents';
 export * from './routes';
 export * from './journeys';
 export * from './autoDetect';

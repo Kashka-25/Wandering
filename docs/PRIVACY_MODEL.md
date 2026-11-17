@@ -89,6 +89,14 @@ Stopping or failing one has no effect on the other.
 - Deleting a photo, its Moment, or the account removes the files (within about 15 minutes, by `media-cleanup`).
 - The app asks for camera access only when "Take a photo" is tapped. It requests no microphone or broad storage permission on Android.
 
+## 4e. Tickets and bookings (ADR 0018)
+
+- Bookings (times, references, prices) live inside the owner-only expedition record.
+- Ticket files are stored in the owner's folder of the private `private-documents` bucket. No one else can read, list or add to it. Other devices of the owner fetch them once through signed links valid for 10 minutes, then keep them in the app's private folder.
+- A photo or screenshot of a ticket is re-encoded like every photo (no EXIF or GPS). A PDF is kept as issued, after checking it really is a PDF, up to 10 MB.
+- Opening a ticket hands the file to a viewer the person picks through the system share sheet; nothing is sent anywhere else.
+- Deleting a ticket, its booking, its expedition or the account removes the files (within about 15 minutes, by `media-cleanup`). Files are picked through the system document picker, so no storage permission is requested.
+
 ## 4b. Place search
 
 Place search goes through Wandering's `geocode` Edge Function, never straight from the phone to a provider (ADR 0004):

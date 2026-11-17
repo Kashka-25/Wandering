@@ -1,6 +1,6 @@
 # Google Play Data safety answers (draft)
 
-Based on what the code does on 10 November 2026. Re-check if features change.
+Based on what the code does on 17 November 2026. Re-check if features change.
 
 **Does your app collect or share any of the required user data types?** Yes.
 **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS/TLS to Supabase).
@@ -19,12 +19,13 @@ chose is a feature you start, which Google counts as user-initiated and not "sha
 | Personal info → Email address | Yes | Required | Account management | Sign-in |
 | Personal info → User IDs | Yes | Required | Account management | @handle and account id |
 | Photos and videos → Photos | Yes | Optional | App functionality | Moments, Stories, profile photo. Re-encoded; location details removed |
+| Files and docs | Yes | Optional | App functionality | Tickets and booking confirmations attached to expeditions (owner-only, ADR 0018) |
 | Messages → Other in-app messages | Yes | Optional | App functionality | Story replies |
 | App activity → Other user-generated content | Yes | Optional | App functionality | Moments, places, routes, expeditions, Stories |
 | App activity → In-app search history | No | | | Searches aren't stored |
 | App info and performance → Crash logs | No | | | (Change to Yes if Sentry is added: PRIVACY_MODEL T14) |
 | Device or other IDs | No | | | No advertising ID is used |
-| Contacts, calendar, health, financial, audio, files, web browsing | No | | | |
+| Contacts, calendar, health, financial, audio, web browsing | No | | | Booking prices are typed notes, not payment information |
 
 **Is data processed ephemerally?** Live location: kept only as the current position and deleted when
 sharing ends, but it is stored briefly, so answer "No" to ephemeral to be safe.
