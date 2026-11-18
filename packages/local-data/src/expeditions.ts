@@ -45,6 +45,15 @@ export interface Booking {
   reference?: string;
   price?: { amount: number; currency: string };
   notes?: string;
+  /** Where "from" is on the map: an airport, or a place search done once on saving (ADR 0020). */
+  originAt?: LatLngPoint;
+  /** Where "to" is on the map. */
+  destinationAt?: LatLngPoint;
+}
+
+export interface LatLngPoint {
+  lat: number;
+  lng: number;
 }
 
 /** Informational only: a name. It grants no access and is not linked to any account (ADR 0013). */
@@ -150,7 +159,13 @@ const bookingToWire = (b: Booking) => ({
   ...optText('reference', b.reference),
   ...(b.price ? { price_amount: b.price.amount, price_currency: b.price.currency } : {}),
   ...optText('notes', b.notes),
+  ...(b.originAt ? { origin_lat: b.originAt.lat, origin_lng: b.originAt.lng } : {}),
+  ...(b.destinationAt
+    ? { destination_lat: b.destinationAt.lat, destination_lng: b.destinationAt.lng }
+    : {}),
 });
+const point = (lat: unknown, lng: unknown): LatLngPoint | undefined =>
+  typeof lat === 'number' && typeof lng === 'number' ? { lat, lng } : undefined;
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 type BookingText =
   'startsAt' | 'endsAt' | 'origin' | 'destination' | 'provider' | 'reference' | 'notes';
@@ -176,6 +191,10 @@ const bookingFromWire = (w: Record<string, unknown>): Booking => {
   }
   if (w.price_amount != null && typeof w.price_currency === 'string')
     b.price = { amount: Number(w.price_amount), currency: w.price_currency };
+  const from = point(w.origin_lat, w.origin_lng);
+  if (from) b.originAt = from;
+  const to = point(w.destination_lat, w.destination_lng);
+  if (to) b.destinationAt = to;
   return b;
 };
 
@@ -245,6 +264,17 @@ function validateBookings(bookings: readonly Booking[]): void {
     for (const [label, v, max] of limits)
       if ((v ?? '').trim().length > max)
         throw new ValidationError(`${label} can be up to ${max} characters.`);
+    for (const p of [b.originAt, b.destinationAt])
+      if (
+        p &&
+        !(
+          Number.isFinite(p.lat) &&
+          Math.abs(p.lat) <= 90 &&
+          Number.isFinite(p.lng) &&
+          Math.abs(p.lng) <= 180
+        )
+      )
+        throw new ValidationError('A booking’s place on the map is out of range.');
     if (b.price) {
       if (!Number.isFinite(b.price.amount) || b.price.amount < 0 || b.price.amount >= 1e10)
         throw new ValidationError('The price must be a positive amount.');

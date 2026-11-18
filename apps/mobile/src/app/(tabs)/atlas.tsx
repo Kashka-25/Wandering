@@ -1,23 +1,28 @@
 import { DESTINATION_STATUSES, type DestinationStatus } from '@wandering/domain';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { DeviceSyncStatus } from '@/data/DeviceSyncStatus';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { useDestinations } from '@/features/destinations/useDestinations';
+import { useImmersive } from '@/features/map/immersive';
+import { LayersCard } from '@/features/map/LayersCard';
+import { locateMe } from '@/features/map/locateMe';
 import type { MapPin, MapViewport } from '@/features/map/mapItems';
 import { WORLD_VIEW } from '@/features/map/mapConfig';
 import { MapOfflineNote } from '@/features/map/MapStatus';
+import { ProfileCorner } from '@/features/map/ProfileCorner';
 import type { MapRoute } from '@/features/map/routeLines';
-import { useImmersive } from '@/features/map/immersive';
-import { WanderingMap, type MapFocus } from '@/features/map/WanderingMap';
+import { useOnceHint } from '@/features/map/useOnceHint';
+import { WanderingMap, type MapFocus, type MapPerson } from '@/features/map/WanderingMap';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
 import { placeRefFor, type PlaceResult, zoomFor } from '@/features/search/searchApi';
-import { ProfileButton } from '@/features/profile/ProfileButton';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
-import { MapLegend } from '@/ui/MapLegend';
+import { LayersIcon, LocateIcon, PlusIcon, SearchIcon } from '@/ui/icons';
+import { MapButton } from '@/ui/MapButton';
+import { MapCard } from '@/ui/MapCard';
 import { MapScreen } from '@/ui/MapScreen';
+import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 
@@ -32,6 +37,13 @@ function Crosshair() {
   );
 }
 
+type Panel = 'none' | 'search' | 'layers';
+
+/**
+ * The immersive Atlas (ADR 0019): the map fills the screen. Four round buttons (search, layers,
+ * find me, add) replace the header and panels; tapping a marker opens a small card instead of
+ * leaving the map; holding the map saves a place there.
+ */
 export default function AtlasScreen() {
   const offline = useIsOffline();
   const router = useRouter();
@@ -41,34 +53,40 @@ export default function AtlasScreen() {
     async (d) => ({ routes: await d.routes.list(), journeys: await d.journeys.list() }),
     [],
   );
+  const { startMoving, stopMoving } = useImmersive();
+  const [panel, setPanel] = useState<Panel>('none');
   const [adding, setAdding] = useState(false);
-  // Tap the map to go full screen; tap again (or Back) for the menus (build note, 9 Nov 2026).
-  const { immersive, setImmersive } = useImmersive();
   const [found, setFound] = useState<PlaceResult | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
   const [hidden, setHidden] = useState<ReadonlySet<DestinationStatus>>(new Set());
+  const [showLines, setShowLines] = useState(true);
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  const [locateNote, setLocateNote] = useState<string | null>(null);
+  const [holdHint, holdHintDone] = useOnceHint('atlas-hold');
   const center = useRef({ lat: WORLD_VIEW.center[1], lng: WORLD_VIEW.center[0] });
+  const zoom = useRef(WORLD_VIEW.zoom);
 
   // "Save a place" from the Compass opens the Atlas ready to choose a spot.
   useEffect(() => {
     if (params.add === '1') {
+      closeAll();
       setAdding(true);
       router.setParams({ add: undefined });
     }
   }, [params.add, router]);
 
   const all = places.status === 'ready' ? places.destinations : undefined;
-  // Planned routes in ink and recorded journeys in terracotta, under the markers (PRODUCT_SPEC D-1).
-  const routes = useMemo<MapRoute[] | undefined>(
+  const lines = useMemo<MapRoute[]>(
     () =>
       savedRoutes.status === 'ready'
         ? [
+            // Planned routes in ink and recorded journeys in terracotta (PRODUCT_SPEC D-1).
             ...savedRoutes.data.routes.map((r) => ({
               id: r.id,
               points: r.waypoints,
               travelMode: r.travelMode,
             })),
-            // Journeys you recorded, in terracotta (PRODUCT_SPEC D-1).
             ...savedRoutes.data.journeys.map((j) => ({
               id: j.id,
               points: j.path,
@@ -76,7 +94,7 @@ export default function AtlasScreen() {
               kind: 'journey' as const,
             })),
           ]
-        : undefined,
+        : [],
     [savedRoutes],
   );
   const pins = useMemo<MapPin[] | undefined>(
@@ -92,6 +110,50 @@ export default function AtlasScreen() {
         })),
     [all, hidden],
   );
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(DESTINATION_STATUSES.map((s) => [s, 0])) as Record<
+      DestinationStatus,
+      number
+    >;
+    for (const d of all ?? []) c[d.status] += 1;
+    return c;
+  }, [all]);
+  const people = useMemo<MapPerson[]>(
+    () =>
+      me
+        ? [
+            {
+              key: 'me',
+              ...me,
+              label: 'You are here',
+              marker: <View style={styles.meDot} />,
+            },
+          ]
+        : [],
+    [me],
+  );
+  const place = all?.find((d) => d.id === selected) ?? null;
+  const empty = places.status === 'ready' && places.destinations.length === 0;
+
+  function closeAll() {
+    setPanel('none');
+    setFound(null);
+    setSelected(null);
+    setLocateNote(null);
+  }
+
+  // Back closes whatever card is open before it leaves the Atlas.
+  const somethingOpen = adding || panel !== 'none' || !!found || !!selected || !!locateNote;
+  useEffect(() => {
+    if (!somethingOpen) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setAdding(false);
+      closeAll();
+      return true;
+    });
+    return () => sub.remove();
+  }, [somethingOpen]);
+
   const toggle = (s: DestinationStatus) =>
     setHidden((h) => {
       const next = new Set(h);
@@ -100,10 +162,13 @@ export default function AtlasScreen() {
       return next;
     });
 
+  const flyTo = (at: { lat: number; lng: number }, z: number, key: string) =>
+    setFocus({ key: `${key}-${Date.now()}`, ...at, zoom: z });
+
   const showResult = (r: PlaceResult) => {
-    setAdding(false);
+    closeAll();
     setFound(r);
-    setFocus({ key: `${r.placeRef}-${Date.now()}`, ...r.location, zoom: zoomFor(r) });
+    flyTo(r.location, zoomFor(r), r.placeRef);
   };
 
   const addFound = (r: PlaceResult) => {
@@ -118,116 +183,176 @@ export default function AtlasScreen() {
       },
     });
   };
-  const counts = useMemo(() => {
-    const c = Object.fromEntries(DESTINATION_STATUSES.map((s) => [s, 0])) as Record<
-      DestinationStatus,
-      number
-    >;
-    for (const d of all ?? []) c[d.status] += 1;
-    return c;
-  }, [all]);
 
   const addAt = (at: { lat: number; lng: number }) => {
     setAdding(false);
+    closeAll();
+    holdHintDone();
     router.push({
       pathname: '/place/new',
       params: { lat: at.lat.toFixed(6), lng: at.lng.toFixed(6) },
     });
   };
 
-  const empty = places.status === 'ready' && places.destinations.length === 0;
+  const findMe = async () => {
+    closeAll();
+    const r = await locateMe();
+    if ('error' in r) return setLocateNote(r.error);
+    setMe(r);
+    flyTo(r, Math.max(zoom.current, 12), 'me');
+  };
+
+  const footer = adding ? (
+    <MapCard title="Move the map so the crosshair is on the place.">
+      <View style={styles.buttons}>
+        <View style={styles.grow}>
+          <Button label="Cancel" variant="secondary" onPress={() => setAdding(false)} />
+        </View>
+        <View style={styles.grow}>
+          <Button label="Place it here" onPress={() => addAt(center.current)} />
+        </View>
+      </View>
+    </MapCard>
+  ) : found ? (
+    <MapCard
+      title={found.name}
+      subtitle={found.context || undefined}
+      onClose={() => setFound(null)}
+    >
+      {places.status === 'ready' ? (
+        <Button label="Add to my atlas" onPress={() => addFound(found)} />
+      ) : null}
+    </MapCard>
+  ) : place ? (
+    <MapCard
+      title={place.name}
+      subtitle={
+        <View style={styles.statusRow}>
+          <StatusMarker status={place.status} size={16} />
+          <Text variant="bodySm" color={theme.color.textSecondary} numberOfLines={1}>
+            {[theme.status[place.status].label, place.intention].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+      }
+      onClose={() => setSelected(null)}
+      testID="place-peek"
+    >
+      <Button
+        label="Open place"
+        variant="secondary"
+        onPress={() => {
+          setSelected(null);
+          router.push({ pathname: '/place/[id]', params: { id: place.id } });
+        }}
+      />
+    </MapCard>
+  ) : panel === 'layers' && all ? (
+    <LayersCard
+      counts={counts}
+      hidden={hidden}
+      onToggle={toggle}
+      showLines={showLines}
+      lineCount={lines.length}
+      onToggleLines={() => setShowLines((v) => !v)}
+      onClose={() => setPanel('none')}
+    />
+  ) : locateNote ? (
+    <MapCard title={locateNote} onClose={() => setLocateNote(null)} />
+  ) : places.status === 'unavailable' ? (
+    <MapCard title={places.message} />
+  ) : holdHint || empty ? (
+    <View style={styles.hint} accessibilityRole="text">
+      <Text variant="bodySm" color={theme.color.textOnParchment} style={styles.grow}>
+        {empty
+          ? 'Your atlas is waiting. Hold anywhere on the map to mark a place you dream of, plan or have been.'
+          : 'Hold anywhere on the map to save a place.'}
+      </Text>
+      {!empty ? (
+        <Button label="Got it" size="compact" variant="ghost" onPress={holdHintDone} />
+      ) : null}
+    </View>
+  ) : null;
 
   return (
     <MapScreen
-      expression="atlas"
-      eyebrow="My Wandering"
       title="Atlas"
-      accessory={<ProfileButton />}
+      expression="atlas"
+      inTabs
+      corner={<ProfileCorner />}
+      top={
+        panel === 'search' ? (
+          <PlaceSearch near={() => center.current} onChoose={showResult} autoFocus />
+        ) : null
+      }
+      actions={
+        <>
+          <MapButton
+            icon={SearchIcon}
+            label={panel === 'search' ? 'Close search' : 'Search places'}
+            active={panel === 'search'}
+            onPress={() => {
+              const open = panel !== 'search';
+              closeAll();
+              if (open) setPanel('search');
+            }}
+          />
+          <MapButton
+            icon={LayersIcon}
+            label="What the map shows"
+            hint="Show or hide places by status, and routes"
+            active={panel === 'layers'}
+            onPress={() => {
+              const open = panel !== 'layers';
+              closeAll();
+              if (open) setPanel('layers');
+            }}
+          />
+          <MapButton
+            icon={LocateIcon}
+            label="Show where I am"
+            hint="Asks for your location once, to centre the map on you"
+            onPress={() => void findMe()}
+          />
+          <MapButton
+            icon={PlusIcon}
+            label="Add a place"
+            hint="Choose a spot by moving the map under a crosshair"
+            active={adding}
+            onPress={() => {
+              closeAll();
+              setAdding(true);
+            }}
+          />
+        </>
+      }
+      notice={offline ? <MapOfflineNote /> : null}
       map={
         <View style={styles.fill}>
           <WanderingMap
             experience="atlas"
             accessibilityLabel="Your atlas map"
             pins={pins}
-            onSelectPin={(pin) => router.push({ pathname: '/place/[id]', params: { id: pin.id } })}
+            onSelectPin={(pin) => {
+              closeAll();
+              setSelected(pin.id);
+              flyTo(pin.location, Math.max(zoom.current, 9), pin.id);
+            }}
             onLongPress={addAt}
-            onPress={() => (adding ? undefined : setImmersive(!immersive))}
+            onPress={() => (adding ? undefined : closeAll())}
+            onGestureStart={startMoving}
+            onGestureEnd={stopMoving}
             focus={focus}
-            routes={routes}
+            routes={showLines ? lines : undefined}
+            people={people}
             onViewportChange={(v: MapViewport) => {
               center.current = v.center;
+              zoom.current = v.zoom;
             }}
           />
           {adding ? <Crosshair /> : null}
         </View>
       }
-      overlay={
-        <>
-          <PlaceSearch near={() => center.current} onChoose={showResult} />
-          <DeviceSyncStatus style={styles.status} />
-          {offline ? <MapOfflineNote /> : null}
-          <MapLegend
-            counts={all ? counts : undefined}
-            hidden={hidden}
-            onToggle={all ? toggle : undefined}
-          />
-        </>
-      }
-      footer={
-        adding ? (
-          <View style={styles.footer}>
-            <Text variant="label">Move the map so the crosshair is on the place.</Text>
-            <View style={styles.buttons}>
-              <View style={styles.grow}>
-                <Button label="Cancel" variant="secondary" onPress={() => setAdding(false)} />
-              </View>
-              <View style={styles.grow}>
-                <Button label="Place it here" onPress={() => addAt(center.current)} />
-              </View>
-            </View>
-          </View>
-        ) : found ? (
-          <View style={styles.footer}>
-            <Text variant="h3">{found.name}</Text>
-            {found.context ? (
-              <Text variant="bodySm" color={theme.color.textSecondary}>
-                {found.context}
-              </Text>
-            ) : null}
-            <View style={styles.buttons}>
-              <View style={styles.grow}>
-                <Button label="Close" variant="secondary" onPress={() => setFound(null)} />
-              </View>
-              {places.status === 'ready' ? (
-                <View style={styles.grow}>
-                  <Button label="Add to my atlas" onPress={() => addFound(found)} />
-                </View>
-              ) : null}
-            </View>
-          </View>
-        ) : places.status === 'unavailable' ? (
-          <View style={styles.footer}>
-            <Text variant="bodySm" color={theme.color.textSecondary}>
-              {places.message}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.footer}>
-            {empty ? (
-              <Text variant="fieldNote" color={theme.color.textOnParchment}>
-                Your atlas is waiting. Long-press the map, or add a place, to mark somewhere you
-                dream of, plan or have been.
-              </Text>
-            ) : null}
-            <Button
-              label="Add a place"
-              variant={empty ? 'primary' : 'secondary'}
-              onPress={() => setAdding(true)}
-              accessibilityHint="Choose a spot by moving the map under a crosshair"
-            />
-          </View>
-        )
-      }
+      footer={footer}
     />
   );
 }
@@ -235,23 +360,29 @@ export default function AtlasScreen() {
 const CROSS = 28;
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  status: {
-    paddingHorizontal: theme.space.md,
-    paddingVertical: theme.space.xs,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.palette.parchment[50],
-  },
-  footer: {
+  buttons: { flexDirection: 'row', gap: theme.space.sm },
+  grow: { flex: 1 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
+  hint: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: theme.space.sm,
-    padding: theme.space.lg,
-    borderRadius: theme.radius.lg,
+    paddingVertical: theme.space.sm,
+    paddingHorizontal: theme.space.lg,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
     borderColor: theme.hairline,
     backgroundColor: theme.palette.parchment[50],
     ...theme.shadow,
   },
-  buttons: { flexDirection: 'row', gap: theme.space.sm },
-  grow: { flex: 1 },
+  meDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 3,
+    borderColor: theme.palette.parchment[50],
+    backgroundColor: theme.palette.terracotta[600],
+  },
   crosshairWrap: {
     position: 'absolute',
     left: '50%',

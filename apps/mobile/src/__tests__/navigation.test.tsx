@@ -54,7 +54,14 @@ describe('signed in', () => {
 
   it('opens the on-device database and shows its sync status', async () => {
     await renderRouter('./src/app', { initialUrl: '/atlas' });
-    expect(await screen.findByLabelText('Sync status: All changes synced')).toBeTruthy();
+    // All synced: the Atlas shows no sync note at all, only the profile photo (ADR 0019).
+    expect(await screen.findByTestId('profile-button')).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        mockClient.calls.some((c) => c.method === 'rpc' && c.args === 'sync_pull_destinations'),
+      ).toBe(true),
+    );
+    expect(screen.queryByLabelText(/^Sync status/)).toBeNull();
     expect(
       mockClient.calls.some((c) => c.method === 'rpc' && c.args === 'sync_pull_destinations'),
     ).toBe(true);

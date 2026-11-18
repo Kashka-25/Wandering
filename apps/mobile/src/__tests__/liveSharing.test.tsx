@@ -154,13 +154,11 @@ describe('live location sharing (Phase 4b)', () => {
       },
     ];
     await renderRouter('./src/app', { initialUrl: '/social' });
-    // The panel starts folded; open it.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
     expect(
       await screen.findByRole('button', { name: /^Bea Lindqvist, Live\. Open$/ }),
     ).toBeTruthy();
     expect(screen.queryByText('Cal Okafor')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Share my location' })).toBeTruthy();
   });
 });
 
@@ -183,8 +181,6 @@ describe('meeting up (Phase 4e)', () => {
     mockClient.social.relation.set(BEA, 'friends');
     mockClient.social.sharingWithMe = [bea()];
     await renderRouter('./src/app', { initialUrl: '/social' });
-    // The panel starts folded; open it.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
     await fireEvent.press(
       await screen.findByRole('button', {
         name: /^Bea Lindqvist, Live, “At the kiosk till 5”\. Open$/,
@@ -243,7 +239,7 @@ describe('meeting up (Phase 4e)', () => {
 });
 
 describe('build notes, 11 Nov 2026', () => {
-  it('folds the panel away, with a summary, and shows you on the map while you share', async () => {
+  it('keeps the map clear: round buttons, a sharing card, and you on the map while you share', async () => {
     mockClient.social.relation.set(BEA, 'friends');
     mockClient.social.session = {
       id: 'session-1',
@@ -256,8 +252,9 @@ describe('build notes, 11 Nov 2026', () => {
     };
     await renderRouter('./src/app', { initialUrl: '/social' });
     expect(await screen.findByText('You’re sharing your location')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Friends/ })).toBeNull(); // folded
+    // Immersive map (ADR 0019): actions are round buttons, not a panel.
+    expect(screen.getByRole('button', { name: 'Sharing options' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Friends (1)' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'You, sharing your location' })).toBeTruthy();
   });
 });

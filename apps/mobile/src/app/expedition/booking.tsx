@@ -7,6 +7,7 @@ import {
   type BookingKind,
   type BookingStatus,
   type ExpeditionDocument,
+  type LatLngPoint,
 } from '@wandering/local-data';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -24,7 +25,9 @@ import {
   timeLabels,
 } from '@/features/expeditions/bookingCopy';
 import { parseAmount } from '@/features/expeditions/expeditionCopy';
-import { openTicket, pickTicket } from '@/features/expeditions/ticketFiles';
+import { locateBookingEnd } from '@/features/expeditions/bookingPlaces';
+import { openTicket, pickTicket, type PickedTicket } from '@/features/expeditions/ticketFiles';
+import { bookingsFromTicket, readPdfTicket } from '@/features/expeditions/ticketReader';
 import { removeLocalFile } from '@/features/photos/storageFiles';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -136,6 +139,15 @@ export default function BookingScreen() {
   const [busy, setBusy] = useState(false);
   /** Just added on this screen: the list may not have caught up yet. */
   const [created, setCreated] = useState(false);
+  /** A PDF read on this screen: attached to the booking when it is saved. */
+  const [pending, setPending] = useState<PickedTicket | null>(null);
+  /** Other flights on that ticket, added as their own bookings when this one is saved. */
+  const [extra, setExtra] = useState<Omit<Booking, 'id'>[]>([]);
+  /** Map points found with the ticket, for the From and To they were found for. */
+  const [found, setFound] = useState<{
+    origin?: [string, LatLngPoint];
+    destination?: [string, LatLngPoint];
+  }>({});
 
   const x = q.status === 'ready' ? q.data.expedition : null;
   const existing = x && bookingId ? (x.bookings.find((b) => b.id === bookingId) ?? null) : null;
@@ -157,24 +169,41 @@ export default function BookingScreen() {
   const fail = (e: unknown, fallback: string) =>
     setNote({ text: e instanceof ValidationError ? e.message : fallback, tone: 'error' });
 
-  const save = async () => {
-    if (state.status !== 'ready' || !x || !draft) return;
+  /** Where From or To is on the map: kept if unchanged, else the ticket's airport, else looked up. */
+  const pointFor = async (end: 'origin' | 'destination', text: string) => {
+    const t = text.trim();
+    if (!t) return undefined;
+    const saved =
+      existing?.[end] === t
+        ? existing?.[end === 'origin' ? 'originAt' : 'destinationAt']
+        : undefined;
+    if (saved) return saved;
+    const fromTicket = found[end];
+    if (fromTicket && fromTicket[0] === t) return fromTicket[1];
+    return (await locateBookingEnd(client, draft?.kind ?? 'other', t)) ?? undefined;
+  };
+
+  const save = async (): Promise<boolean> => {
+    if (state.status !== 'ready' || !x || !draft) return false;
     setNote(null);
     const amount = parseAmount(draft.amount);
     const currency = draft.currency.trim().toUpperCase();
     if (amount === 'invalid') {
       setNote({ text: 'Write the price as a number, like 419 or 1,200.50.', tone: 'error' });
-      return;
+      return false;
     }
     if ((amount === null) !== (currency === '')) {
       setNote({ text: 'A price needs both an amount and a currency.', tone: 'error' });
-      return;
+      return false;
     }
     if (!draft.title.trim()) {
       setNote({ text: 'Give the booking a name, like “Lisbon → Mumbai”.', tone: 'error' });
-      return;
+      return false;
     }
     const id = bookingId ?? uuidv7(randomBytes);
+    setBusy(true);
+    const originAt = draft.kind === 'stay' ? undefined : await pointFor('origin', draft.origin);
+    const destinationAt = await pointFor('destination', draft.destination);
     const next: Booking = {
       id,
       kind: draft.kind,
@@ -192,25 +221,110 @@ export default function BookingScreen() {
       ...(draft.reference.trim() ? { reference: draft.reference.trim() } : {}),
       ...(amount !== null ? { price: { amount, currency } } : {}),
       ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
+      ...(originAt ? { originAt } : {}),
+      ...(destinationAt ? { destinationAt } : {}),
     };
+    const others: Booking[] = extra.map((b) => ({ ...b, id: uuidv7(randomBytes) }));
     try {
       await state.expeditions.update(x.id, (cur) => ({
-        bookings: cur.bookings.some((b) => b.id === id)
-          ? cur.bookings.map((b) => (b.id === id ? next : b))
-          : [...cur.bookings, next],
+        bookings: [
+          ...(cur.bookings.some((b) => b.id === id)
+            ? cur.bookings.map((b) => (b.id === id ? next : b))
+            : [...cur.bookings, next]),
+          ...others,
+        ],
       }));
+      setExtra([]);
+      if (pending) {
+        await state.documents.add({ ...pending, expeditionId: x.id, bookingId: id });
+        setPending(null);
+      }
       notifyLocalChange();
+      const more = others.length
+        ? ` ${others.length === 1 ? 'The other flight was' : `The other ${others.length} flights were`} added too.`
+        : '';
       if (!bookingId) {
         setBookingId(id);
         setCreated(true);
         router.setParams({ bookingId: id });
-        setNote({ text: 'Booking saved. You can attach its tickets below.', tone: 'ok' });
+        setNote({ text: `Booking saved.${more} You can attach its tickets below.`, tone: 'ok' });
       } else {
-        setNote({ text: 'Booking saved.', tone: 'ok' });
+        setNote({ text: `Booking saved.${more}`, tone: 'ok' });
       }
+      return true;
     } catch (e) {
       fail(e, 'That booking could not be saved on this phone.');
+      return false;
+    } finally {
+      setBusy(false);
     }
+  };
+
+  /** Fills the form from a PDF ticket. Nothing is saved until you save the booking. */
+  const fillFromTicket = async () => {
+    setNote(null);
+    setBusy(true);
+    try {
+      const picked = await pickTicket('files');
+      if (picked.ok === 'cancelled') return;
+      if (picked.ok === false) {
+        setNote({ text: picked.message, tone: 'error' });
+        return;
+      }
+      if (picked.ticket.mimeType !== 'application/pdf') {
+        removeLocalFile(picked.ticket.localUri);
+        setNote({
+          text: 'Only PDF tickets can be read. You can still attach a photo of it once the booking is saved.',
+          tone: 'error',
+        });
+        return;
+      }
+      if (pending) removeLocalFile(pending.localUri);
+      setPending(picked.ticket);
+      const read = bookingsFromTicket(await readPdfTicket(client, picked.ticket.localUri));
+      const first = read[0];
+      if (!first) {
+        setNote({
+          text: 'No flight details were found in this PDF. Fill in the booking below; the PDF is attached when you save.',
+          tone: 'error',
+        });
+        return;
+      }
+      setDraft(toDraft({ ...first, id: '' }));
+      setFound({
+        ...(first.origin && first.originAt ? { origin: [first.origin, first.originAt] } : {}),
+        ...(first.destination && first.destinationAt
+          ? { destination: [first.destination, first.destinationAt] }
+          : {}),
+      });
+      setExtra(read.slice(1));
+      setNote({
+        text:
+          read.length > 1
+            ? `Filled in from the ticket. It has ${read.length} flights: the first is below, and the others are added as their own bookings when you save. Check the details, then tap Done.`
+            : 'Filled in from the ticket. Check the details, then tap Done.',
+        tone: 'ok',
+      });
+    } catch (e) {
+      setNote({
+        text: e instanceof Error && e.message ? e.message : 'The ticket couldn’t be read.',
+        tone: 'error',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Saves what changed, then goes back to the expedition. */
+  const done = async () => {
+    const changed =
+      !draft ||
+      (existing
+        ? JSON.stringify(toDraft(existing)) !== JSON.stringify(draft)
+        : draft.title.trim() !== '') ||
+      extra.length > 0 ||
+      pending !== null;
+    if (!changed || (await save())) close();
   };
 
   const remove = async () => {
@@ -328,6 +442,24 @@ export default function BookingScreen() {
         >
           {note.text}
         </Text>
+      ) : null}
+
+      {Platform.OS !== 'web' ? (
+        <Card>
+          <View style={styles.section}>
+            <Text variant="h3">Fill in from a ticket</Text>
+            <Text variant="caption" color={theme.color.textSecondary}>
+              Choose the PDF e-ticket or confirmation. Wandering reads the flights, times, booking
+              reference and price for you to check. Your server reads the text and keeps nothing.
+            </Text>
+            <Button
+              label="Read a PDF ticket"
+              variant="secondary"
+              loading={busy}
+              onPress={() => void fillFromTicket()}
+            />
+          </View>
+        </Card>
       ) : null}
 
       <Card tone="parchment">
@@ -478,7 +610,7 @@ export default function BookingScreen() {
             maxLength={2000}
             placeholder="Add a checked bag. 19-hour layover in Abu Dhabi."
           />
-          <Button label="Save booking" onPress={() => void save()} />
+          <Button label="Save booking" variant="secondary" onPress={() => void save()} />
         </View>
       </Card>
 
@@ -572,6 +704,12 @@ export default function BookingScreen() {
         </View>
       </Card>
 
+      <Button
+        label="Done"
+        onPress={() => void done()}
+        loading={busy}
+        accessibilityHint="Saves any changes and closes the booking"
+      />
       {existing ? (
         <Button label="Remove booking" variant="destructive" onPress={() => void remove()} />
       ) : null}

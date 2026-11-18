@@ -77,7 +77,7 @@ describe('expeditions', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     await fireEvent.press(screen.getByLabelText(/^Atlas, tab/));
     expect(await screen.findByRole('button', { name: 'Lisbon, Planned' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show map legend' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'What the map shows' }));
     expect(screen.getByRole('checkbox', { name: 'Planned, 2 places' })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Wishlist, 1 place' })).toBeTruthy();
   });
@@ -160,6 +160,36 @@ describe('adding places by search', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Ubud, Bali, Indonesia' }));
     expect(await screen.findByText('Ubud is already in this itinerary.')).toBeTruthy();
     expect(screen.queryByLabelText('Stop 2: Ubud')).toBeNull();
+
+    // The trip on a full-screen map: its stops, and search to add another (tester feedback,
+    // 15 Nov 2026).
+    await fireEvent.press(screen.getByRole('button', { name: 'See on map' }));
+    expect(await screen.findByText('1 stop')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Stop 1: Ubud. Open' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Waypoint 1: Ubud' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Search for a stop to add' }));
+    mockClient.setGeocode(() => ({
+      status: 200,
+      body: {
+        results: [
+          {
+            providerId: 'photon',
+            placeRef: 'N456',
+            name: 'Canggu',
+            context: 'Bali, Indonesia',
+            kind: 'village',
+            countryCode: 'ID',
+            location: { lat: -8.6478, lng: 115.1385 },
+          },
+        ],
+      },
+    }));
+    await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Canggu');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Canggu, Bali, Indonesia' }));
+    expect(
+      await screen.findByText('Canggu added to the itinerary and saved to your atlas.'),
+    ).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Stop 2: Canggu. Open' })).toBeTruthy();
   });
 });
 

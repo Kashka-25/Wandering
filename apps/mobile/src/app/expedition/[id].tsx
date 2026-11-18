@@ -1,4 +1,3 @@
-import { canTransition } from '@wandering/domain';
 import {
   moveItem,
   uuidv7,
@@ -29,10 +28,15 @@ import {
   parseAmount,
   STATUS_LABEL,
 } from '@/features/expeditions/expeditionCopy';
+import {
+  addSearchedToItinerary,
+  itineraryCentre,
+  itineraryStops,
+} from '@/features/expeditions/itinerary';
 import { dayLabel } from '@/features/journal/momentTime';
 import { formatDistance, routeSummary } from '@/features/routes/routeCopy';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
-import { placeRefFor, type PlaceResult } from '@/features/search/searchApi';
+import type { PlaceResult } from '@/features/search/searchApi';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { IconButton } from '@/ui/IconButton';
@@ -111,46 +115,14 @@ export default function ExpeditionScreen() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/plan'));
 
-  /**
-   * Adds a searched place to the itinerary. A place already in the atlas (same search result) is
-   * reused; otherwise it is saved to the atlas first. Either way it becomes Planned, as when an
-   * expedition gathers places.
-   */
+  /** Adds a searched place to the itinerary, saving it to the atlas first when it is new. */
   const addSearched = async (r: PlaceResult) => {
     if (state.status !== 'ready' || !x) return;
     setNote(null);
     try {
-      const known = places.find(
-        (p) =>
-          (p.placeRef as { ref?: unknown } | null)?.ref === r.placeRef ||
-          (p.name === r.name &&
-            Math.abs(p.location.lat - r.location.lat) < 0.0005 &&
-            Math.abs(p.location.lng - r.location.lng) < 0.0005),
-      );
-      const place =
-        known ??
-        (await state.destinations.create({
-          name: r.name,
-          location: r.location,
-          placeRef: placeRefFor(r),
-          status: 'wishlist',
-        }));
-      if (place.status !== 'planned' && canTransition(place.status, 'planned'))
-        await state.destinations.setStatus(place.id, 'planned');
-      if (x.itinerary.some((s) => s.destinationId === place.id)) {
-        setNote({ text: `${place.name} is already in this itinerary.`, tone: 'ok' });
-        return;
-      }
-      await state.expeditions.update(x.id, (cur) => ({
-        itinerary: [...cur.itinerary, { destinationId: place.id }],
-      }));
+      const text = await addSearchedToItinerary(state, x, places, r);
       notifyLocalChange();
-      setNote({
-        text: known
-          ? `${place.name} added to the itinerary.`
-          : `${place.name} added to the itinerary and saved to your atlas.`,
-        tone: 'ok',
-      });
+      setNote({ text, tone: 'ok' });
     } catch (e) {
       setNote({
         text: e instanceof ValidationError ? e.message : 'That place could not be added.',
@@ -160,16 +132,7 @@ export default function ExpeditionScreen() {
   };
 
   /** Rank search results near this trip: the middle of its stops, when there are any. */
-  const searchNear = () => {
-    const stops = x?.itinerary
-      .map((s) => places.find((p) => p.id === s.destinationId)?.location)
-      .filter((l): l is { lat: number; lng: number } => !!l);
-    if (!stops || stops.length === 0) return { lat: 0, lng: 0 };
-    return {
-      lat: stops.reduce((a, l) => a + l.lat, 0) / stops.length,
-      lng: stops.reduce((a, l) => a + l.lng, 0) / stops.length,
-    };
-  };
+  const searchNear = () => (x && itineraryCentre(itineraryStops(x, places))) ?? { lat: 0, lng: 0 };
 
   const change = async (patch: (cur: Expedition) => Partial<ExpeditionInput>, ok?: string) => {
     if (state.status !== 'ready' || !x) return;
@@ -358,7 +321,18 @@ export default function ExpeditionScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Itinerary</Text>
+          <View style={styles.headRow}>
+            <Text variant="h3" style={styles.grow}>
+              Itinerary
+            </Text>
+            <Button
+              label="See on map"
+              size="compact"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/expedition/map', params: { id: x.id } })}
+              accessibilityHint="Opens this trip on a full-screen map, where you can add stops"
+            />
+          </View>
           {x.itinerary.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
               No places yet.
@@ -756,6 +730,7 @@ export default function ExpeditionScreen() {
 
 const styles = StyleSheet.create({
   section: { gap: theme.space.md },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   searchBlock: { gap: theme.space.sm },
   row: { flexDirection: 'row', gap: theme.space.md },
   grow: { flex: 1 },
