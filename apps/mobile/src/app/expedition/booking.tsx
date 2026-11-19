@@ -10,7 +10,7 @@ import {
   type LatLngPoint,
 } from '@wandering/local-data';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
 import { randomBytes } from '@/data/openLocalDatabase';
@@ -119,7 +119,12 @@ const fileSize = (bytes: number) =>
 
 /** Adds or edits one booking of an expedition, with its tickets. */
 export default function BookingScreen() {
-  const params = useLocalSearchParams<{ expeditionId: string; bookingId?: string }>();
+  const params = useLocalSearchParams<{
+    expeditionId: string;
+    bookingId?: string;
+    /** Open straight onto reading a PDF ticket (from the planning trail, ADR 0021). */
+    read?: string;
+  }>();
   const expeditionId = String(params.expeditionId);
   const router = useRouter();
   const { client } = useSignedIn();
@@ -314,6 +319,16 @@ export default function BookingScreen() {
       setBusy(false);
     }
   };
+
+  // From the trail's "Read a PDF ticket": open the file picker once the form is ready.
+  const readOnOpen = useRef(params.read === '1' && !params.bookingId && Platform.OS !== 'web');
+  useEffect(() => {
+    if (!readOnOpen.current || !draft) return;
+    readOnOpen.current = false;
+    void fillFromTicket();
+    // fillFromTicket reads the latest state when it runs; this only needs to fire once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
 
   /** Saves what changed, then goes back to the expedition. */
   const done = async () => {

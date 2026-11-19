@@ -141,6 +141,8 @@ Social and a new expedition map fill the screen with round buttons and small car
 bookings (and plans routes) via the `ticket-text` Edge Function (text only, nothing kept); booked legs are
 drawn from a built-in airport table (`node scripts/build-airports.mjs <airports.csv>` regenerates it). One
 migration and one new function: deploy with `npx supabase functions deploy ticket-text`.
+Same branch, 18 Nov 2026 (ADR 0021): the planning trail (five self-ticking steps, guided step screens) and
+passport stamps (`charted_on`, `completed_on`; migration `20261118002700`, pgTAP 024).
 
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
 and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender

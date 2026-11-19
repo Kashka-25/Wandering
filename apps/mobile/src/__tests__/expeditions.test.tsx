@@ -60,9 +60,13 @@ describe('expeditions', () => {
     await startWithPlaces(['Lisbon', 'Porto', 'Sintra']);
     await fireEvent.press(await screen.findByRole('button', { name: 'Plan an expedition' }));
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'Portugal by train');
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Porto' }));
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Lisbon' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // The guided steps (ADR 0021): the dream, then places from the atlas, in order.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add Porto' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add Lisbon' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
 
     expect(await screen.findByLabelText('Stop 1: Porto')).toBeTruthy();
     expect(screen.getByLabelText('Stop 2: Lisbon')).toBeTruthy();
@@ -85,7 +89,10 @@ describe('expeditions', () => {
   it('keeps a checklist, companions, details and status', async () => {
     await renderRouter('./src/app', { initialUrl: '/expedition/new' });
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'Japan in spring');
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // Straight to the trail, skipping the guided steps (ADR 0021).
+    await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
 
     await fireEvent.changeText(await screen.findByLabelText('New item'), 'JR Pass');
     await fireEvent.press(screen.getByRole('button', { name: 'Add to checklist' }));
@@ -110,14 +117,21 @@ describe('expeditions', () => {
     expect(await screen.findByText('Details saved.')).toBeTruthy();
     expect(screen.getByText(/3,500\.75 AUD|3500\.75 AUD/)).toBeTruthy();
 
+    // Completing the trip presses its stamp into the passport (ADR 0021).
     await fireEvent.press(screen.getByRole('button', { name: 'Mark completed' }));
+    expect(await screen.findByText('is complete.')).toBeTruthy();
+    expect(screen.getByRole('image', { name: /^Stamp: expedition complete/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'See the trip' }));
     expect(await screen.findByRole('button', { name: 'Back to planning' })).toBeTruthy();
   });
 
   it('deletes an expedition only after confirmation', async () => {
     await renderRouter('./src/app', { initialUrl: '/expedition/new' });
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'Maybe');
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // Straight to the trail, skipping the guided steps (ADR 0021).
+    await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
     jest.spyOn(Alert, 'alert').mockImplementationOnce((_t, _m, buttons?: AlertButton[]) => {
       buttons?.find((b) => b.text === 'Delete')?.onPress?.();
     });
@@ -147,7 +161,10 @@ describe('adding places by search', () => {
     }));
     await renderRouter('./src/app', { initialUrl: '/expedition/new' });
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'India, Bali, home');
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // Straight to the trail, skipping the guided steps (ADR 0021).
+    await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Add a place' }));
     await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Ubud');
     await fireEvent.press(await screen.findByRole('button', { name: 'Ubud, Bali, Indonesia' }));

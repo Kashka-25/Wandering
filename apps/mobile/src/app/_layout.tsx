@@ -93,6 +93,13 @@ function AppShell() {
                     <Stack.Screen name="expedition/new" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="expedition/[id]" />
                     <Stack.Screen name="expedition/booking" />
+                    <Stack.Screen name="expedition/step" />
+                    <Stack.Screen name="expedition/map" />
+                    <Stack.Screen
+                      name="expedition/stamp"
+                      options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+                    />
+                    <Stack.Screen name="passport" />
                     <Stack.Screen name="route/new" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="route/[id]" />
                     <Stack.Screen name="journey/new" options={{ presentation: 'modal' }} />

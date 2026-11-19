@@ -108,7 +108,10 @@ beforeEach(() => {
 async function newExpedition(title: string) {
   await renderRouter('./src/app', { initialUrl: '/expedition/new' });
   await fireEvent.changeText(await screen.findByLabelText('Title'), title);
-  await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+  // Straight to the trail, skipping the guided steps (ADR 0021).
+  await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
   expect(await screen.findByText('Bookings')).toBeTruthy();
 }
 

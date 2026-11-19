@@ -145,6 +145,10 @@ Shared elements:
 
 The map is the screen. Top left: the profile photo (or Back). Top right: a column of round buttons. Bottom: at most one small card, shown only when asked for. On the Atlas and Social tabs the tab bar floats over the map; it and the buttons fade out while a finger moves the map and return 0.7 s after it settles (no fade with reduced motion). Holding the Atlas saves a place there, taught once by a tip.
 
+### Planning trail and passport (ADR 0021)
+
+An expedition shows five planning steps on a vertical trail: brass discs with a tick when done, a brass ring for the next step, dashed sandstone for the rest, joined by a line that turns brass as it fills. One brass button names the next step. Finishing earns a **stamp**: a double brass ring with the compass, "Expedition / Charted" or "Complete" in Fraunces and the date, slightly tilted as if pressed by hand, shown on deep forest green. Stamps gather in the **Passport**. Brass here is earned, never decoration.
+
 ## 8. Navigation
 
 ```

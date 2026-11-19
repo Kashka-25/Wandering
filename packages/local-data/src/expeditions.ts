@@ -77,6 +77,10 @@ export interface Expedition {
   checklist: ChecklistItem[];
   companions: Companion[];
   bookings: Booking[];
+  /** The day planning was charted: all five planning steps done (ADR 0021). Earns a stamp. */
+  chartedOn: string | null;
+  /** The day the expedition was marked completed. Earns a second stamp. */
+  completedOn: string | null;
   createdAt: string;
   updatedAt: string;
   syncState: SyncState;
@@ -105,6 +109,8 @@ interface ExpeditionRow {
   checklist: string;
   companions: string;
   bookings: string;
+  charted_on: string | null;
+  completed_on: string | null;
   created_at: string;
   local_updated_at: string;
   server_updated_at: string | null;
@@ -210,6 +216,9 @@ function validate(x: Expedition): void {
     throw new ValidationError('Give the expedition a title (up to 200 characters).');
   for (const d of [x.startDate, x.endDate])
     if (d !== null && !DATE.test(d)) throw new ValidationError('Dates must look like 2027-05-01.');
+  for (const d of [x.chartedOn, x.completedOn])
+    if (d !== null && !DATE.test(d))
+      throw new ValidationError('Stamp dates must look like 2026-11-18.');
   if (x.startDate && x.endDate && x.endDate < x.startDate)
     throw new ValidationError('The expedition ends before it starts.');
   if (x.budget) {
@@ -306,6 +315,8 @@ function rowToExpedition(r: ExpeditionRow): Expedition {
     checklist: JSON.parse(r.checklist) as ChecklistItem[],
     companions: JSON.parse(r.companions) as Companion[],
     bookings: (JSON.parse(r.bookings ?? '[]') as Record<string, unknown>[]).map(bookingFromWire),
+    chartedOn: r.charted_on ?? null,
+    completedOn: r.completed_on ?? null,
     createdAt: r.created_at,
     updatedAt: r.local_updated_at,
     syncState: r.sync_state,
@@ -328,6 +339,8 @@ const toPayload = (x: Expedition) => ({
   checklist: x.checklist.map((c) => ({ id: c.id, label: c.label.trim(), done: c.done })),
   companions: x.companions.map((c) => ({ name: c.name.trim() })),
   bookings: x.bookings.map(bookingToWire),
+  charted_on: x.chartedOn,
+  completed_on: x.completedOn,
 });
 
 const values = (x: Expedition) => {
@@ -347,6 +360,8 @@ const values = (x: Expedition) => {
     JSON.stringify(p.checklist),
     JSON.stringify(p.companions),
     JSON.stringify(p.bookings),
+    p.charted_on,
+    p.completed_on,
   ];
 };
 
@@ -396,6 +411,8 @@ export class ExpeditionsRepository {
       checklist: input.checklist ?? [],
       companions: input.companions ?? [],
       bookings: input.bookings ?? [],
+      chartedOn: input.chartedOn ?? null,
+      completedOn: input.completedOn ?? null,
       createdAt: ts,
       updatedAt: ts,
       syncState: 'pending',
@@ -405,8 +422,8 @@ export class ExpeditionsRepository {
       await tx.run(
         `INSERT INTO expeditions (id, owner_id, title, description, region_name, start_date, end_date, budget_amount,
            budget_currency, intention, prep_notes, status, itinerary, checklist, companions, bookings,
-           created_at, local_updated_at, sync_state)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+           charted_on, completed_on, created_at, local_updated_at, sync_state)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
         [x.id, x.ownerId, ...values(x), ts, ts],
       );
       await enqueue(tx, {
@@ -445,7 +462,8 @@ export class ExpeditionsRepository {
       await tx.run(
         `UPDATE expeditions SET title = ?, description = ?, region_name = ?, start_date = ?, end_date = ?,
            budget_amount = ?, budget_currency = ?, intention = ?, prep_notes = ?, status = ?, itinerary = ?,
-           checklist = ?, companions = ?, bookings = ?, local_updated_at = ?, sync_state = 'pending'
+           checklist = ?, companions = ?, bookings = ?, charted_on = ?, completed_on = ?,
+           local_updated_at = ?, sync_state = 'pending'
          WHERE id = ?`,
         [...values(next), ts, id],
       );
@@ -515,14 +533,15 @@ export const expeditionsSpec: SyncTableSpec = {
     await tx.run(
       `INSERT INTO expeditions (id, owner_id, title, description, region_name, start_date, end_date, budget_amount,
          budget_currency, intention, prep_notes, status, itinerary, checklist, companions, bookings,
-         created_at, local_updated_at, server_updated_at, deleted_at, sync_state)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+         charted_on, completed_on, created_at, local_updated_at, server_updated_at, deleted_at, sync_state)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
        ON CONFLICT (id) DO UPDATE SET
          title = excluded.title, description = excluded.description, region_name = excluded.region_name,
          start_date = excluded.start_date, end_date = excluded.end_date, budget_amount = excluded.budget_amount,
          budget_currency = excluded.budget_currency, intention = excluded.intention, prep_notes = excluded.prep_notes,
          status = excluded.status, itinerary = excluded.itinerary, checklist = excluded.checklist,
          companions = excluded.companions, bookings = excluded.bookings,
+         charted_on = excluded.charted_on, completed_on = excluded.completed_on,
          local_updated_at = excluded.local_updated_at,
          server_updated_at = excluded.server_updated_at, deleted_at = excluded.deleted_at, sync_state = 'synced'`,
       [
@@ -542,6 +561,8 @@ export const expeditionsSpec: SyncTableSpec = {
         JSON.stringify(r.checklist ?? []),
         JSON.stringify(r.companions ?? []),
         JSON.stringify(r.bookings ?? []),
+        (r.charted_on as string | null) ?? null,
+        (r.completed_on as string | null) ?? null,
         String(r.created_at ?? r.updated_at),
         r.updated_at,
         r.updated_at,
