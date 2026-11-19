@@ -1,80 +1,85 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, type ReactNode } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
-import { useImmersive } from '@/features/map/immersive';
+import { useCallback, type ReactNode } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useImmersive } from '@/features/map/immersive';
 import { Text } from './Text';
 import { theme } from './theme';
 
+/** The tab bar's height above the system navigation bar. Map tabs draw under it. */
+export const TAB_BAR_HEIGHT = 72;
+
 export interface MapScreenProps {
-  eyebrow: string;
+  /** Spoken as the screen's heading. There is no visible title: the map is the screen. */
   title: string;
   expression: 'atlas' | 'social';
-  /** Header-right content, e.g. the profile button. */
-  accessory?: ReactNode;
   /** The full-bleed map. */
   map: ReactNode;
-  /** Small controls under the header (legend, status). They never cover the middle of the map. */
-  overlay?: ReactNode;
-  /** A card pinned to the bottom of the map. */
+  /** Top-left: the profile photo, or a back button. */
+  corner?: ReactNode;
+  /** Top middle: an open search box, a trip name, a row of Stories. */
+  top?: ReactNode;
+  /** Top right: a column of round map buttons. They fade while the map moves. */
+  actions?: ReactNode;
+  /** Small notes under the top row, such as "Offline". */
+  notice?: ReactNode;
+  /** A card pinned to the bottom of the map: a peek at a place, the layers, a hint. */
   footer?: ReactNode;
+  /** True on a tab: the tab bar floats over the map, so the footer sits above it. */
+  inTabs?: boolean;
 }
 
-/** A map that fills the screen, with a compact floating header (DESIGN_SYSTEM: the map is the hero). */
+/**
+ * A map that fills the screen with as little on top as possible (ADR 0019, DESIGN_SYSTEM §6:
+ * the map is the hero). Round buttons replace panels; cards appear only when you ask for them.
+ */
 export function MapScreen({
-  eyebrow,
   title,
   expression,
-  accessory,
   map,
-  overlay,
+  corner,
+  top,
+  actions,
+  notice,
   footer,
+  inTabs = false,
 }: MapScreenProps) {
   const insets = useSafeAreaInsets();
-  const atlas = expression === 'atlas';
-  const { immersive, setImmersive } = useImmersive();
-  // Leaving the screen, or pressing Back, brings everything back.
-  useFocusEffect(useCallback(() => () => setImmersive(false), [setImmersive]));
-  useEffect(() => {
-    if (!immersive) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setImmersive(false);
-      return true;
-    });
-    return () => sub.remove();
-  }, [immersive, setImmersive]);
+  const { chrome, reset } = useImmersive();
+  // Leaving the screen brings everything back.
+  useFocusEffect(useCallback(() => () => reset(), [reset]));
+  const bottom = (inTabs ? TAB_BAR_HEIGHT : 0) + insets.bottom + theme.space.md;
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, expression === 'atlas' ? styles.rootAtlas : styles.rootSocial]}>
       <View style={StyleSheet.absoluteFill}>{map}</View>
-      {immersive ? null : (
-        <View
-          style={[styles.top, { paddingTop: insets.top + theme.space.sm }]}
-          pointerEvents="box-none"
-        >
-          <View style={[styles.header, atlas ? styles.headerAtlas : styles.headerSocial]}>
-            <View style={styles.headerText}>
-              <Text
-                variant="caption"
-                color={atlas ? theme.palette.olive[600] : theme.social.accent}
-                style={styles.eyebrow}
-              >
-                {eyebrow.toUpperCase()}
-              </Text>
-              <Text variant="h2" color={theme.color.brand}>
-                {title}
-              </Text>
-            </View>
-            {accessory}
+      <Text accessibilityRole="header" style={styles.srOnly}>
+        {title}
+      </Text>
+      <View
+        style={[styles.top, { paddingTop: insets.top + theme.space.sm }]}
+        pointerEvents="box-none"
+      >
+        <View style={styles.row} pointerEvents="box-none">
+          <Animated.View style={{ opacity: chrome }} pointerEvents="box-none">
+            {corner}
+          </Animated.View>
+          <View style={styles.middle} pointerEvents="box-none">
+            {top}
           </View>
-          {overlay ? (
-            <View style={styles.overlay} pointerEvents="box-none">
-              {overlay}
-            </View>
+          {actions ? (
+            <Animated.View style={[styles.actions, { opacity: chrome }]} pointerEvents="box-none">
+              {actions}
+            </Animated.View>
           ) : null}
         </View>
-      )}
-      {footer && !immersive ? (
-        <View style={styles.footer} pointerEvents="box-none">
+        {notice ? (
+          <View style={styles.notice} pointerEvents="box-none">
+            {notice}
+          </View>
+        ) : null}
+      </View>
+      {footer ? (
+        <View style={[styles.footer, { bottom }]} pointerEvents="box-none">
           {footer}
         </View>
       ) : null}
@@ -83,7 +88,10 @@ export function MapScreen({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: theme.palette.parchment[100] },
+  root: { flex: 1 },
+  rootAtlas: { backgroundColor: theme.palette.parchment[100] },
+  rootSocial: { backgroundColor: '#F2F2EE' },
+  srOnly: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   top: {
     position: 'absolute',
     left: 0,
@@ -92,25 +100,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     gap: theme.space.sm,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.md,
-    paddingHorizontal: theme.space.lg,
-    paddingVertical: theme.space.sm,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    ...theme.shadow,
-  },
-  headerAtlas: { backgroundColor: theme.palette.parchment[50], borderColor: theme.hairline },
-  headerSocial: { backgroundColor: '#FFFFFF', borderColor: '#D4D4CD' },
-  headerText: { flex: 1 },
-  eyebrow: { letterSpacing: 1.5 },
-  overlay: { gap: theme.space.sm, alignItems: 'flex-start' },
-  footer: {
-    position: 'absolute',
-    left: theme.space.md,
-    right: theme.space.md,
-    bottom: theme.space.xl,
-  },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.sm },
+  middle: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  actions: { gap: theme.space.sm },
+  notice: { alignItems: 'flex-start', gap: theme.space.sm },
+  footer: { position: 'absolute', left: theme.space.md, right: theme.space.md },
 });

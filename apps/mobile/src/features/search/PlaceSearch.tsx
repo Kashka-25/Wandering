@@ -15,10 +15,13 @@ const DEBOUNCE_MS = 350;
 export function PlaceSearch({
   near,
   onChoose,
+  autoFocus = false,
 }: {
   /** The map centre, read when a search runs. */
   near: () => { lat: number; lng: number };
   onChoose: (r: PlaceResult) => void;
+  /** Open the keyboard at once (the search box was opened on purpose). */
+  autoFocus?: boolean;
 }) {
   const { client } = useSignedIn();
   const offline = useIsOffline();
@@ -77,6 +80,7 @@ export function PlaceSearch({
         accessibilityHint="Results appear below as you type"
         autoCorrect={false}
         returnKeyType="search"
+        autoFocus={autoFocus}
         style={styles.input}
       />
       {busy ? (

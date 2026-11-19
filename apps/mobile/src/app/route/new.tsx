@@ -1,9 +1,13 @@
 import { ValidationError, type RouteWaypoint, type TravelMode } from '@wandering/local-data';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
 import { useLocalQuery } from '@/data/useLocalQuery';
+import { useSignedIn } from '@/features/auth/AuthProvider';
+import { pickTicket } from '@/features/expeditions/ticketFiles';
+import { readPdfTicket } from '@/features/expeditions/ticketReader';
+import { removeLocalFile } from '@/features/photos/storageFiles';
 import { TRAVEL_MODE_CHOICES } from '@/features/routes/routeCopy';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -21,6 +25,7 @@ export default function NewRouteScreen() {
   const router = useRouter();
   const { expeditionId } = useLocalSearchParams<{ expeditionId?: string }>();
   const { state, notifyLocalChange } = useData();
+  const { client } = useSignedIn();
   const q = useLocalQuery(
     async (d) => {
       const x = expeditionId ? await d.expeditions.get(String(expeditionId)) : null;
@@ -41,6 +46,10 @@ export default function NewRouteScreen() {
   const [fromItinerary, setFromItinerary] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Airports read from a ticket, in flying order (ADR 0020). They replace the itinerary. */
+  const [fromTicket, setFromTicket] = useState<RouteWaypoint[] | null>(null);
+  const [reading, setReading] = useState(false);
+  const [ticketNote, setTicketNote] = useState<string | null>(null);
 
   const expedition = q.status === 'ready' ? q.data.expedition : null;
   const stops = q.status === 'ready' ? q.data.stops : [];
@@ -53,8 +62,9 @@ export default function NewRouteScreen() {
     setBusy(true);
     setError(null);
     try {
-      const waypoints: RouteWaypoint[] =
-        canUseItinerary && fromItinerary
+      const waypoints: RouteWaypoint[] = fromTicket
+        ? fromTicket
+        : canUseItinerary && fromItinerary
           ? stops.map((p) => ({
               lat: p.location.lat,
               lng: p.location.lng,
@@ -75,6 +85,41 @@ export default function NewRouteScreen() {
         e instanceof ValidationError ? e.message : 'The route could not be saved on this phone.',
       );
       setBusy(false);
+    }
+  };
+
+  /** Reads a PDF ticket and plans the route through its airports. The PDF isn't kept. */
+  const readTicketFile = async () => {
+    setTicketNote(null);
+    setReading(true);
+    let uri: string | null = null;
+    try {
+      const picked = await pickTicket('files');
+      if (picked.ok === 'cancelled') return;
+      if (picked.ok === false) return setTicketNote(picked.message);
+      uri = picked.ticket.localUri;
+      if (picked.ticket.mimeType !== 'application/pdf')
+        return setTicketNote('Only PDF tickets can be read.');
+      const t = await readPdfTicket(client, uri);
+      const stops: RouteWaypoint[] = [];
+      for (const f of t.flights)
+        for (const a of [f.from, f.to])
+          if (stops.at(-1)?.label !== `${a.town} (${a.code})`)
+            stops.push({ lat: a.lat, lng: a.lng, label: `${a.town} (${a.code})` });
+      if (stops.length < 2)
+        return setTicketNote(
+          'No flights were found in this PDF. Add waypoints on the next screen.',
+        );
+      setFromTicket(stops);
+      setMode('flight');
+      const first = t.flights[0];
+      const last = t.flights.at(-1);
+      if (!name.trim() && first && last) setName(`${first.from.town} → ${last.to.town}`);
+    } catch (e) {
+      setTicketNote(e instanceof Error && e.message ? e.message : 'The ticket couldn’t be read.');
+    } finally {
+      if (uri) removeLocalFile(uri);
+      setReading(false);
     }
   };
 
@@ -101,7 +146,28 @@ export default function NewRouteScreen() {
             value={mode}
             onChange={setMode}
           />
-          {canUseItinerary ? (
+          {Platform.OS !== 'web' ? (
+            <View style={styles.ticket}>
+              <Button
+                label={fromTicket ? 'Read a different ticket' : 'Plan it from a PDF ticket'}
+                variant="secondary"
+                loading={reading}
+                onPress={() => void readTicketFile()}
+                accessibilityHint="Reads the flights on an e-ticket and plans the route through their airports"
+              />
+              {fromTicket ? (
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  From the ticket: {fromTicket.map((w) => w.label).join(' → ')}
+                </Text>
+              ) : null}
+              {ticketNote ? (
+                <Text variant="caption" color={theme.color.danger} accessibilityRole="alert">
+                  {ticketNote}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          {fromTicket ? null : canUseItinerary ? (
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: fromItinerary }}
@@ -137,6 +203,7 @@ export default function NewRouteScreen() {
 
 const styles = StyleSheet.create({
   section: { gap: theme.space.md },
+  ticket: { gap: theme.space.xs },
   grow: { flex: 1, gap: 2 },
   option: {
     minHeight: 56,

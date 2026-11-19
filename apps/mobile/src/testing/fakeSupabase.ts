@@ -54,6 +54,10 @@ export function createFakeSupabase(initial: FakeSession | null) {
     body.mode === 'reverse'
       ? { status: 200, body: { results: [geocodeFixture[1]] } }
       : { status: 200, body: { results: geocodeFixture } };
+  let ticketText: () => { status: number; body: unknown } = () => ({
+    status: 200,
+    body: { text: '' },
+  });
   const tables = {
     profiles: {
       handle: 'amelia_e',
@@ -257,6 +261,10 @@ export function createFakeSupabase(initial: FakeSession | null) {
     setGeocode: (fn: typeof geocode) => {
       geocode = fn;
     },
+    /** What the ticket-text function answers (ADR 0020). By default: a PDF with no text. */
+    setTicketText: (fn: typeof ticketText) => {
+      ticketText = fn;
+    },
     /** Private photo storage: the paths of files "uploaded". */
     stored: new Set<string>(),
     storage: {
@@ -280,10 +288,11 @@ export function createFakeSupabase(initial: FakeSession | null) {
       }),
     },
     functions: {
-      invoke: async (name: string, opts: { body: Record<string, unknown> }) => {
+      invoke: async (name: string, opts: { body: Record<string, unknown> | ArrayBuffer }) => {
         calls.push({ method: `functions:${name}`, args: opts.body });
         if (name === 'feedback-to-notion') return { data: { filed: 1 }, error: null };
-        const res = geocode(opts.body);
+        const res =
+          name === 'ticket-text' ? ticketText() : geocode(opts.body as Record<string, unknown>);
         if (res.status === 200) return { data: res.body, error: null };
         return {
           data: null,

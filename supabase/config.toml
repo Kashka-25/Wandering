@@ -443,6 +443,10 @@ verify_jwt = true
 
 # Removes deleted photos' files (Phase 2d). Called by pg_cron with a shared secret, not a user session.
 # Files tester feedback into Notion Build Notes. Called by the app with the person's own session.
+# Reads the text of a PDF ticket for the booking form (ADR 0020). Signed-in users only.
+[functions.ticket-text]
+verify_jwt = true
+
 [functions.feedback-to-notion]
 verify_jwt = true
 

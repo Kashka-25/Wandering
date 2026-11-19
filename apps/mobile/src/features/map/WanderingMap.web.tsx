@@ -45,6 +45,8 @@ export function WanderingMap({
   onLongPress,
   onPress,
   onViewportChange,
+  onGestureStart,
+  onGestureEnd,
   focus,
   routes,
   waypoints,
@@ -71,9 +73,9 @@ export function WanderingMap({
   const lines = useMemo(() => routeFeatures(drawn, ink), [drawn, ink]);
 
   // Callbacks change on every render; the map listeners read the latest ones through a ref.
-  const handlers = useRef({ onLongPress, onPress, onViewportChange });
+  const handlers = useRef({ onLongPress, onPress, onViewportChange, onGestureStart, onGestureEnd });
   useEffect(() => {
-    handlers.current = { onLongPress, onPress, onViewportChange };
+    handlers.current = { onLongPress, onPress, onViewportChange, onGestureStart, onGestureEnd };
   });
 
   useEffect(() => {
@@ -87,10 +89,10 @@ export function WanderingMap({
     });
     mapRef.current = map;
     setMapGeneration((g) => g + 1);
-    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
-    // Keep the zoom buttons clear of the floating header.
-    const topRight = container.current.querySelector<HTMLElement>('.maplibregl-ctrl-top-right');
-    if (topRight) topRight.style.top = '140px';
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-left');
+    // Zoom buttons sit under the profile photo, clear of the round map buttons on the right.
+    const topLeft = container.current.querySelector<HTMLElement>('.maplibregl-ctrl-top-left');
+    if (topLeft) topLeft.style.top = '72px';
     let loaded = false;
     const report = () => {
       const v = readViewport(map);
@@ -103,6 +105,18 @@ export function WanderingMap({
       report();
     });
     map.on('moveend', report);
+    // A move with an originalEvent came from a finger or mouse, not from flyTo.
+    let gesture = false;
+    map.on('movestart', (e) => {
+      if (!(e as { originalEvent?: unknown }).originalEvent || gesture) return;
+      gesture = true;
+      handlers.current.onGestureStart?.();
+    });
+    map.on('moveend', () => {
+      if (!gesture) return;
+      gesture = false;
+      handlers.current.onGestureEnd?.();
+    });
     // Right-click on a desktop, long-press on a touch screen (browsers send both as contextmenu).
     map.on('contextmenu', (e) =>
       handlers.current.onLongPress?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }),
@@ -133,7 +147,7 @@ export function WanderingMap({
   useEffect(() => {
     if (fit)
       mapRef.current?.fitBounds(fit.bounds, {
-        padding: { top: 64, right: 48, bottom: 64, left: 48 },
+        padding: fit.padding ?? { top: 64, right: 48, bottom: 64, left: 48 },
         duration: 800,
       });
   }, [fit, mapGeneration]);

@@ -134,8 +134,15 @@ final name and a domain). Phase 3e (device test matrix) needs Cassidy outdoors w
 
 Bookings and tickets on expeditions (ADR 0018, branch `feat/expedition-bookings`, 17 Nov 2026): a Bookings
 timeline per expedition with status and local times, and ticket files (PDF or re-encoded JPEG) in the
-owner-only `private-documents` bucket. Adds `expo-document-picker`, so phones need a new build; pgTAP 022
-was written without Docker and still needs a run (`npm run db:test`).
+owner-only `private-documents` bucket. Merged (PR #13) and released as 0.3.0; pgTAP 022 passed in CI.
+
+Immersive maps and ticket reading (branch `feat/immersive-atlas`, 17 Nov 2026, ADRs 0019 and 0020): the Atlas,
+Social and a new expedition map fill the screen with round buttons and small cards; "Read a PDF ticket" fills
+bookings (and plans routes) via the `ticket-text` Edge Function (text only, nothing kept); booked legs are
+drawn from a built-in airport table (`node scripts/build-airports.mjs <airports.csv>` regenerates it). One
+migration and one new function: deploy with `npx supabase functions deploy ticket-text`.
+Same branch, 18 Nov 2026 (ADR 0021): the planning trail (five self-ticking steps, guided step screens) and
+passport stamps (`charted_on`, `completed_on`; migration `20261118002700`, pgTAP 024).
 
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
 and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender

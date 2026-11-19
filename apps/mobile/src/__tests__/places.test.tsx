@@ -59,8 +59,8 @@ describe('places on the Atlas', () => {
     await addPlace('Lisbon', 'Planned');
     expect(await screen.findByRole('button', { name: 'Lisbon, Planned' })).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Show map legend' }));
-    expect(screen.getByTestId('map-legend-items')).toHaveTextContent(/Planned\s*1/);
+    await fireEvent.press(screen.getByRole('button', { name: 'What the map shows' }));
+    expect(screen.getByTestId('map-layers')).toHaveTextContent(/Planned\s*1/);
   });
 
   it('asks for a name before saving', async () => {
@@ -80,6 +80,7 @@ describe('places on the Atlas', () => {
   it('opens the card from the marker, moves it along the lifecycle and records it', async () => {
     await addPlace('Kyoto', 'Wishlist', 35.0116, 135.7681);
     await fireEvent.press(await screen.findByRole('button', { name: 'Kyoto, Wishlist' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open place' }));
     // Only allowed next steps are offered (wishlist → planned / in progress / visited / saved).
     expect(await screen.findByRole('button', { name: 'Plan a trip' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Move to wishlist' })).toBeNull();
@@ -94,6 +95,7 @@ describe('places on the Atlas', () => {
   it('saves details, cleaning up tags, with dates from the calendar', async () => {
     await addPlace('Porto', 'Wishlist', 41.1579, -8.6291);
     await fireEvent.press(await screen.findByRole('button', { name: 'Porto, Wishlist' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open place' }));
 
     await fireEvent.changeText(await screen.findByLabelText('Tags'), 'Food, coast , food');
     await fireEvent.press(screen.getByRole('button', { name: 'From (approx.): not set' }));
@@ -102,6 +104,7 @@ describe('places on the Atlas', () => {
     // Saved: back to the Atlas. Opening the place again shows what was kept.
     await waitFor(() => expect(screen).toHavePathname('/atlas'));
     await fireEvent.press(await screen.findByRole('button', { name: 'Porto, Wishlist' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open place' }));
     expect((await screen.findByLabelText('Tags')).props.value).toBe('food, coast');
     expect(
       screen.getByRole('button', { name: /^From \(approx\.\): \d+ [A-Z][a-z]{2} \d{4}$/ }),
@@ -111,6 +114,7 @@ describe('places on the Atlas', () => {
   it('saves a stay picked in either order: a later start clears an earlier end', async () => {
     await addPlace('Terra Sangha', 'Wishlist', -28.64, 153.56);
     await fireEvent.press(await screen.findByRole('button', { name: 'Terra Sangha, Wishlist' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open place' }));
     // To first: tomorrow-ish (next month's 1st), then From: a month later.
     await fireEvent.press(await screen.findByRole('button', { name: 'To (approx.): not set' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
@@ -130,6 +134,7 @@ describe('places on the Atlas', () => {
   it('removes a place only after confirmation', async () => {
     await addPlace('Oslo', 'Saved', 59.91, 10.75);
     await fireEvent.press(await screen.findByRole('button', { name: 'Oslo, Saved' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open place' }));
 
     answerAlert('Cancel');
     await fireEvent.press(await screen.findByRole('button', { name: 'Remove from my atlas' }));
@@ -148,6 +153,31 @@ describe('places on the Atlas', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Place it here' }));
     await waitFor(() => expect(screen).toHavePathname('/place/new'));
     expect(await screen.findByLabelText('Name')).toBeTruthy();
+  });
+});
+
+describe('the immersive Atlas (ADR 0019)', () => {
+  it('peeks at a place on the map before opening it', async () => {
+    await addPlace('Lisbon', 'Planned');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Lisbon, Planned' }));
+    expect(await screen.findByTestId('place-peek')).toHaveTextContent(/Lisbon.*Planned/);
+    expect(screen).toHavePathname('/atlas');
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTestId('place-peek')).toBeNull();
+  });
+
+  it('keeps the map clear: a tip once, and layers only when asked for', async () => {
+    await addPlace('Lisbon', 'Planned');
+    expect(await screen.findByText('Hold anywhere on the map to save a place.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByText('Hold anywhere on the map to save a place.')).toBeNull();
+
+    expect(screen.queryByTestId('map-layers')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'What the map shows' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Routes and journeys, 0' }));
+    expect(screen.getByRole('checkbox', { name: 'Routes and journeys, 0' })).not.toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close layers' }));
+    expect(screen.queryByTestId('map-layers')).toBeNull();
   });
 });
 
