@@ -1,6 +1,6 @@
 # Celestial Atlas: audit, research and proposed design
 
-*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A–D (engine, birth details, map, meaning) are built and tested. It answers Stages 1–3 of the Celestial Atlas
+*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A–E (engine, birth details, map, meaning, travel) are built and tested. It answers Stages 1–3 of the Celestial Atlas
 brief: what Wandering already has, how the astronomy should be calculated, what the licences allow, and
 how the feature fits in. It becomes ADR 0022 when the first code merges.*
 
@@ -346,7 +346,7 @@ Each stage ends with `npm run check` green and a PR.
 | **B. Birth details** ✓ | Screen with place search, date and time pickers, accuracy levels, offset explanation and override; local table and migration | A |
 | **C. Map** ✓ | Celestial layer, approximate-time bands, legend and toggles in the layers card, planet tokens with contrast tests, web demo chart for Rowan | A, B, immersive branch merged |
 | **D. Meaning** ✓ | 40 interpretations, location report, compare places, disclaimer | A; texts approved (§9.5) |
-| **E. Travel** | Place-screen row, expedition card, save to places, reflection Moments | C, D |
+| **E. Travel** ✓ | Place-screen row, expedition card, save to places, reflection Moments | C, D |
 | **F. Premium** | Entitlements table + RLS + pgTAP, billing library, verification, paywall, tester grants | Decisions 9.1–9.2; Play account |
 | **H. Ask the atlas** | `ask-atlas` Edge Function, question screen, facts-only prompt, rate limits, tests | D, F |
 | **G. Privacy and release** | Optional backup table + pgTAP, export and deletion, policy, Data safety, store listing text | B, F |
@@ -436,3 +436,23 @@ patterns that already exist. F depends on the Play Console set-up more than on c
   places. Each gets "Leans towards …" and the lines that touch it. There are no scores, ranks or "best
   place"; a test checks that no number appears in the comparison sentences.
 - The disclaimer is shown on every reading and comparison.
+
+## 15. Stage E notes (20 November 2026)
+
+- **From a reading:**
+  - **Write a reflection** opens a new Moment titled "<place>: a celestial reflection". Its body starts
+    with the nearest line's question, it is tagged `celestial`, and it is linked to the place when the
+    reading is for a saved place.
+  - **Save to my places** (shown when the reading isn't already for a saved place) opens the new-place
+    form. The intention is filled in ("Celestial Atlas: leans towards …") and the tag is `celestial`;
+    both can be changed before saving.
+- **A place's screen** shows a "Celestial connection" row when one of your lines passes within 500 km
+  (e.g. "Jupiter AC · Strong and 2 more"), with a way into the full reading.
+- **An expedition** shows "Your celestial connection": its stops that sit near your lines, which lines,
+  and what they may bring. "Hide for this expedition" hides it; the choice is remembered on this phone
+  (SecureStore), and "Show your celestial connection" brings it back.
+- **No new tables.** Saved places and reflections are ordinary places and Moments, with a `celestial`
+  tag. What syncs is only what the person saves: the place, its intention words and the Moment text.
+  Birth details still never leave the phone.
+- **Not yet:** no new Atlas tab or onboarding card. The entry points are Profile → Birth details, the
+  layers card, place cards, search results, place screens and expeditions.

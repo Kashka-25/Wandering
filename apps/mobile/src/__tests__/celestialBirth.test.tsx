@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Alert, type AlertButton } from 'react-native';
 import {
   celestialEnabled,
@@ -161,7 +161,7 @@ describe('Celestial Atlas birth details', () => {
     expect(
       await screen.findByText('Your birth details were deleted from this phone.'),
     ).toBeTruthy();
-    await waitFor(async () => expect(await rows()).toHaveLength(0));
+    expect(await rows()).toHaveLength(0);
   });
 });
 

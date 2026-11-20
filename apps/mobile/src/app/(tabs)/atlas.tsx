@@ -78,12 +78,12 @@ export default function AtlasScreen() {
   const [hiddenBodies, setHiddenBodies] = useState<ReadonlySet<CelestialBody>>(new Set());
   const chart = birth.status === 'ready' ? birth.data : null;
   const celestialReady = celestialOn && !!chart?.utcInstant;
-  const openReading = (name: string, at: { lat: number; lng: number }) => {
+  const openReading = (name: string, at: { lat: number; lng: number }, placeId?: string) => {
     setSelected(null);
     setFound(null);
     router.push({
       pathname: '/celestial/report',
-      params: { lat: String(at.lat), lng: String(at.lng), name },
+      params: { lat: String(at.lat), lng: String(at.lng), name, ...(placeId ? { placeId } : {}) },
     });
   };
   const celestial = useMemo(
@@ -282,7 +282,7 @@ export default function AtlasScreen() {
         <Button
           label="Celestial reading"
           variant="ghost"
-          onPress={() => openReading(place.name, place.location)}
+          onPress={() => openReading(place.name, place.location, place.id)}
         />
       ) : null}
     </MapCard>

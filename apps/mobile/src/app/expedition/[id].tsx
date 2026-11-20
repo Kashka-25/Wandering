@@ -41,6 +41,7 @@ import { dayLabel } from '@/features/journal/momentTime';
 import { formatDistance, routeSummary } from '@/features/routes/routeCopy';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
 import type { PlaceResult } from '@/features/search/searchApi';
+import { ExpeditionCelestialCard } from '@/features/celestial/CelestialConnection';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { IconButton } from '@/ui/IconButton';
@@ -347,6 +348,15 @@ export default function ExpeditionScreen() {
       {x.status === 'planning' || x.status === 'active' ? (
         <PlanningTrailCard expedition={x} onOpen={openStep} />
       ) : null}
+
+      <ExpeditionCelestialCard
+        expeditionId={x.id}
+        stops={itineraryStops(x, places).map((p) => ({
+          id: p.id,
+          name: p.name,
+          location: p.location,
+        }))}
+      />
 
       <Button
         label={showAll ? 'Hide details' : 'All details'}

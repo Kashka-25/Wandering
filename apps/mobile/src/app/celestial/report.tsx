@@ -19,7 +19,14 @@ import { theme } from '@/ui/theme';
  */
 export default function CelestialReportScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ lat?: string; lng?: string; name?: string }>();
+  const params = useLocalSearchParams<{
+    lat?: string;
+    lng?: string;
+    name?: string;
+    /** The saved place this reading is for, if it is one. */
+    placeId?: string;
+  }>();
+  const placeId = typeof params.placeId === 'string' ? params.placeId : null;
   const lat = Number(params.lat);
   const lng = Number(params.lng);
   const valid = Number.isFinite(lat) && Number.isFinite(lng);
@@ -110,6 +117,42 @@ export default function CelestialReportScreen() {
             </Card>
           ) : null}
 
+          <Button
+            label="Write a reflection"
+            onPress={() =>
+              router.push({
+                pathname: '/moment/new',
+                params: {
+                  ...(placeId ? { destinationId: placeId } : {}),
+                  title: `${name}: a celestial reflection`,
+                  body: `${report.lines[0]?.interpretation.invitation ?? 'What do you hope this place holds for you?'}
+
+`,
+                  tags: 'celestial',
+                },
+              })
+            }
+          />
+          {!placeId ? (
+            <Button
+              label="Save to my places"
+              variant="secondary"
+              onPress={() =>
+                router.push({
+                  pathname: '/place/new',
+                  params: {
+                    lat: String(lat),
+                    lng: String(lng),
+                    name: params.name ?? '',
+                    intention: report.themes.length
+                      ? `Celestial Atlas: leans towards ${themeList(report.themes)}`
+                      : 'Celestial Atlas',
+                    tags: 'celestial',
+                  },
+                })
+              }
+            />
+          ) : null}
           <Button
             label="Compare with other places"
             variant="secondary"
