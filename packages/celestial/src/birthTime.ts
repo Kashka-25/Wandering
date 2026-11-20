@@ -144,3 +144,53 @@ export function formatOffset(seconds: number): string {
   const ss = s % 60;
   return `UTC${sign}${hh}:${mm}${ss ? `:${String(ss).padStart(2, '0')}` : ''}`;
 }
+
+/**
+ * Reads an offset a person typed: "+10", "+10:00", "-5:30", "UTC+10:04:52", "−05:00".
+ * Returns seconds east of UTC, or null if it isn't one. Real offsets lie within −12 and +14 hours.
+ */
+export function parseOffset(text: string): number | null {
+  const m = /^\s*(?:UTC|GMT)?\s*([+\-−])\s*(\d{1,2})(?::?(\d{2}))?(?::(\d{2}))?\s*$/i.exec(text);
+  if (!m) return null;
+  const [, sign = '+', h = '0', mi = '0', se = '0'] = m;
+  const hours = Number(h);
+  const minutes = Number(mi);
+  const seconds = Number(se);
+  if (minutes > 59 || seconds > 59) return null;
+  const total = (sign === '+' ? 1 : -1) * (hours * 3600 + minutes * 60 + seconds);
+  if (total < -12 * 3600 || total > 14 * 3600) return null;
+  return total;
+}
+
+/** A birth time known only within a window: both ends in UTC, and the middle as the chart moment. */
+export interface WindowReading extends Reading {
+  start: Date;
+  end: Date;
+}
+
+/**
+ * Resolves a time window (e.g. 06:00–09:00). A repeated hour takes its first reading and a skipped
+ * one its later reading, since the window is approximate anyway.
+ */
+export function resolveBirthWindow(
+  birth: Omit<LocalBirth, 'time' | 'fold'>,
+  start: string,
+  end: string,
+): WindowReading {
+  const one = (time: string): Reading => {
+    const r = resolveBirthTime({ ...birth, time, fold: 'earlier' });
+    if (r.status === 'ok') return r;
+    if (r.status === 'skipped') return r.after;
+    return r.readings[0];
+  };
+  const a = one(start);
+  const b = one(end);
+  if (b.utc.getTime() <= a.utc.getTime())
+    throw new Error('The latest time must be after the earliest.');
+  return {
+    ...a,
+    utc: new Date(Math.round((a.utc.getTime() + b.utc.getTime()) / 2)),
+    start: a.utc,
+    end: b.utc,
+  };
+}

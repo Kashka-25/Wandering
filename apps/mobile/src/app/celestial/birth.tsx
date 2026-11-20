@@ -1,0 +1,311 @@
+import type { BirthChart } from '@wandering/local-data';
+import { Redirect, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useData } from '@/data/DataProvider';
+import {
+  celestialEnabled,
+  checkBirth,
+  emptyForm,
+  formFromChart,
+  type BirthForm,
+} from '@/features/celestial/birthDetails';
+import { PlaceSearch } from '@/features/search/PlaceSearch';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { ChoiceGroup } from '@/ui/ChoiceGroup';
+import { DateField, TimeField } from '@/ui/DateField';
+import { formatDay, today } from '@/ui/calendar';
+import { Screen } from '@/ui/Screen';
+import { Skeleton } from '@/ui/Skeleton';
+import { Text } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
+import { theme } from '@/ui/theme';
+
+const ACCURACY = [
+  { value: 'exact', label: 'I know the exact time' },
+  { value: 'window', label: 'Roughly, within a few hours' },
+  { value: 'unknown', label: 'I don’t know it yet' },
+] as const;
+
+function confirm(title: string, message: string, action: string): Promise<boolean> {
+  if (Platform.OS === 'web')
+    return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
+  return new Promise((resolve) =>
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: action, style: 'destructive', onPress: () => resolve(true) },
+    ]),
+  );
+}
+
+/**
+ * Celestial Atlas: the moment and place of birth. Kept on this phone only. The time zone history
+ * of the birthplace turns the local time into UTC, and the screen shows that working so people can
+ * check it against what they know.
+ */
+export default function BirthDetailsScreen() {
+  const router = useRouter();
+  const { state, notifyLocalChange } = useData();
+  const [saved, setSaved] = useState<BirthChart | null | undefined>(undefined);
+  const [form, setForm] = useState<BirthForm>(emptyForm);
+  const [searching, setSearching] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
+  const repo = state.status === 'ready' ? state.birthCharts : null;
+
+  useEffect(() => {
+    if (!repo) return;
+    let live = true;
+    void repo.mine().then((c) => {
+      if (!live) return;
+      setSaved(c);
+      if (c) setForm(formFromChart(c));
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo]);
+
+  const check = useMemo(() => checkBirth(form), [form]);
+  const change = (patch: Partial<BirthForm>) => {
+    setNote(null);
+    setForm((f) => ({ ...f, ...patch }));
+  };
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+
+  if (!celestialEnabled()) return <Redirect href="/profile" />;
+
+  const save = async () => {
+    if (!repo || check.status !== 'ready') return;
+    setBusy(true);
+    try {
+      setSaved(await repo.save(check.input));
+      notifyLocalChange();
+      setNote({ text: 'Saved on this phone.', tone: 'ok' });
+    } catch (e) {
+      setNote({ text: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!repo) return;
+    const ok = await confirm(
+      'Delete your birth details?',
+      'They are removed from this phone for good. Your Celestial Atlas lines go with them.',
+      'Delete',
+    );
+    if (!ok) return;
+    await repo.remove();
+    notifyLocalChange();
+    setSaved(null);
+    setForm(emptyForm);
+    setNote({ text: 'Your birth details were deleted from this phone.', tone: 'ok' });
+  };
+
+  return (
+    <Screen
+      eyebrow="Celestial Atlas"
+      title="Your birth details"
+      subtitle="Kept on this phone only. Never shared with friends."
+      accessory={<Button label="Done" variant="ghost" onPress={close} />}
+    >
+      <Card tone="parchment">
+        <Text variant="bodySm" color={theme.color.textSecondary}>
+          Your lines depend on the exact moment and place you were born. Four minutes changes them
+          by about 110 km, so a time from a birth certificate is best.
+        </Text>
+      </Card>
+
+      {saved === undefined ? (
+        <Skeleton height={240} />
+      ) : (
+        <Card>
+          <View style={styles.section}>
+            <Text variant="label">Where you were born</Text>
+            {form.place && !searching ? (
+              <View style={styles.placeRow}>
+                <Text variant="body" style={styles.placeName}>
+                  {form.place.name}
+                </Text>
+                <Button label="Change place" variant="ghost" onPress={() => setSearching(true)} />
+              </View>
+            ) : (
+              <PlaceSearch
+                autoFocus={searching}
+                onChoose={(r) => {
+                  setSearching(false);
+                  change({
+                    place: { name: [r.name, r.context].filter(Boolean).join(', '), ...r.location },
+                    fold: null,
+                  });
+                }}
+              />
+            )}
+
+            <DateField
+              label="Date of birth"
+              value={form.date}
+              onChange={(date) => change({ date, fold: null })}
+              min="1800-01-01"
+              max={formatDay(today())}
+              openAt={formatDay(today())}
+              placeholder="Choose the date"
+              hint="Tap the month to jump to a year."
+            />
+
+            <ChoiceGroup
+              label="Time of birth"
+              options={ACCURACY}
+              value={form.accuracy}
+              onChange={(accuracy) => change({ accuracy, fold: null })}
+            />
+
+            {form.accuracy === 'exact' ? (
+              <TimeField
+                label="Time"
+                value={form.time}
+                onChange={(time) => change({ time, fold: null })}
+                precise
+                hint="Local time where you were born, to the minute if you know it."
+              />
+            ) : form.accuracy === 'window' ? (
+              <View style={styles.row}>
+                <View style={styles.half}>
+                  <TimeField
+                    label="Earliest"
+                    value={form.windowStart}
+                    onChange={(windowStart) => change({ windowStart })}
+                  />
+                </View>
+                <View style={styles.half}>
+                  <TimeField
+                    label="Latest"
+                    value={form.windowEnd}
+                    onChange={(windowEnd) => change({ windowEnd })}
+                  />
+                </View>
+              </View>
+            ) : (
+              <Text variant="bodySm" color={theme.color.textSecondary}>
+                Without a time, the lines could be anywhere on Earth, so none are drawn. You can
+                save your date and place now, and add a time when you find it (a birth certificate,
+                a hospital record, or family).
+              </Text>
+            )}
+
+            {form.accuracy === 'window' ? (
+              <Text variant="caption" color={theme.color.textSecondary}>
+                Your lines will be drawn as soft bands covering the whole window.
+              </Text>
+            ) : null}
+
+            {form.accuracy !== 'unknown' ? (
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: form.overriding }}
+                accessibilityLabel="The offset was different"
+                accessibilityHint="Type the offset from UTC yourself, e.g. from a wartime or family record"
+                onPress={() => change({ overriding: !form.overriding, fold: null })}
+                style={styles.check}
+              >
+                <View style={[styles.box, form.overriding && styles.boxOn]}>
+                  {form.overriding ? (
+                    <Text variant="caption" color={theme.palette.parchment[50]}>
+                      ✓
+                    </Text>
+                  ) : null}
+                </View>
+                <Text variant="bodySm">The offset was different</Text>
+              </Pressable>
+            ) : null}
+            {form.overriding && form.accuracy !== 'unknown' ? (
+              <TextField
+                label="Offset from UTC"
+                value={form.overrideText}
+                onChangeText={(overrideText) => change({ overrideText })}
+                placeholder="+10:00"
+                autoCapitalize="none"
+                hint="Only if you know the clocks were set differently from the usual history."
+              />
+            ) : null}
+          </View>
+        </Card>
+      )}
+
+      {saved !== undefined ? (
+        <Card tone={check.status === 'problem' ? 'plain' : 'parchment'}>
+          <View style={styles.section}>
+            {check.status === 'ready' ? (
+              <>
+                <Text variant="label">How Wandering reads it</Text>
+                <Text variant="body" accessibilityLabel="Birth time explanation">
+                  {check.explanation}
+                </Text>
+              </>
+            ) : check.status === 'ambiguous' ? (
+              <ChoiceGroup
+                label="Which one?"
+                hint={check.message}
+                options={check.options.map((o) => ({ value: o.fold, label: o.label }))}
+                value={form.fold ?? ('' as 'earlier')}
+                onChange={(fold) => change({ fold })}
+              />
+            ) : (
+              <Text
+                variant="bodySm"
+                color={check.status === 'problem' ? theme.color.danger : theme.color.textSecondary}
+                accessibilityRole={check.status === 'problem' ? 'alert' : undefined}
+              >
+                {check.message}
+              </Text>
+            )}
+            <Button
+              label="Save birth details"
+              onPress={() => void save()}
+              loading={busy}
+              disabled={check.status !== 'ready'}
+            />
+            {note ? (
+              <Text
+                variant="bodySm"
+                color={note.tone === 'ok' ? theme.palette.olive[600] : theme.color.danger}
+                accessibilityRole="alert"
+              >
+                {note.text}
+              </Text>
+            ) : null}
+            {saved ? (
+              <Button
+                label="Delete my birth details"
+                variant="destructive"
+                onPress={() => void remove()}
+              />
+            ) : null}
+          </View>
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: theme.space.md },
+  placeRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  placeName: { flex: 1 },
+  row: { flexDirection: 'row', gap: theme.space.sm },
+  half: { flex: 1 },
+  check: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 44 },
+  box: {
+    width: 22,
+    height: 22,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: theme.color.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxOn: { backgroundColor: theme.color.brand },
+});

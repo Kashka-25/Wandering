@@ -15,6 +15,7 @@ import {
   type ProfileEdit,
 } from '@/features/profile/profileApi';
 import { inviteFriend, versionLabel } from '@/features/beta/beta';
+import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -253,6 +254,22 @@ export default function ProfileScreen() {
           />
         </View>
       </Card>
+
+      {celestialEnabled() ? (
+        <Card>
+          <View style={styles.section}>
+            <Text variant="h3">Celestial Atlas</Text>
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              In development. Your birth details, kept on this phone only.
+            </Text>
+            <Button
+              label="Birth details"
+              variant="secondary"
+              onPress={() => router.push('/celestial/birth')}
+            />
+          </View>
+        </Card>
+      ) : null}
 
       <Card>
         <View style={styles.section}>

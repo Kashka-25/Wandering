@@ -1,6 +1,6 @@
 # Celestial Atlas: audit, research and proposed design
 
-*Proposal, 20 November 2026; decisions recorded the same day (§9). Stage A (the engine, `packages/celestial`) is built and tested. It answers Stages 1–3 of the Celestial Atlas
+*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A (the engine) and B (birth details) are built and tested. It answers Stages 1–3 of the Celestial Atlas
 brief: what Wandering already has, how the astronomy should be calculated, what the licences allow, and
 how the feature fits in. It becomes ADR 0022 when the first code merges.*
 
@@ -343,7 +343,7 @@ Each stage ends with `npm run check` green and a PR.
 | Stage | What | Depends on |
 |---|---|---|
 | **A. Engine** ✓ | `packages/celestial`: ephemeris adapter, birth-time resolver with bundled tz data, 40 lines, proximity, crossings; Horizons and time zone fixtures | Nothing |
-| **B. Birth details** | Screen with place search, date and time pickers, accuracy levels, offset explanation and override; local table and migration | A |
+| **B. Birth details** ✓ | Screen with place search, date and time pickers, accuracy levels, offset explanation and override; local table and migration | A |
 | **C. Map** | Celestial layer, approximate-time bands, legend and toggles in the layers card, planet tokens with contrast tests, web demo chart for Rowan | A, B, immersive branch merged |
 | **D. Meaning** | 40 interpretations, location report, compare places, disclaimer | A; texts approved (§9.5) |
 | **E. Travel** | Place-screen row, expedition card, save to places, reflection Moments | C, D |
@@ -365,6 +365,27 @@ patterns that already exist. F depends on the Play Console set-up more than on c
   accepted and written down.
 - The time-zone tests caught a real case: **Queensland had daylight saving in 1989–92** (a trial), as well
   as in 1971–72. That's exactly why the history is bundled instead of guessed.
-- The time zone history is IANA 2026f, bundled as a 715 KB source file (`scripts/build-tzdata.mjs`). It is
-  only loaded when the Celestial Atlas is opened.
+- The time zone history is IANA 2026f, bundled with the app as a 715 KB source file
+  (`scripts/build-tzdata.mjs`). Each zone is unpacked only when it is first needed.
 - Re-fetch the NASA fixtures with `node scripts/fetch-horizons-fixtures.mjs`.
+
+## 12. Stage B notes (20 November 2026)
+
+- **Profile → Celestial Atlas → Birth details** (`/celestial/birth`). It shows in development builds, or
+  when a build sets `EXPO_PUBLIC_CELESTIAL=1`, and is hidden in release builds for friends (decision 7).
+- The birthplace comes from the existing place search, with no map position sent. The date uses the
+  calendar with a new year chooser (tap the month), and future dates can't be picked. The time can be set
+  to any minute.
+- Three time levels: exact, a window (earliest and latest), or not known yet (saved with no time, offset
+  or UTC moment).
+- The screen shows its working, e.g. "14:07 local time (WEST, UTC+01:00) is 13:07 UTC on Sunday 15 July
+  1990":
+  - a repeated hour asks "the first or the second 02:30?";
+  - a skipped hour is refused, with an explanation;
+  - local mean time is named;
+  - "The offset was different" accepts a typed offset such as `+10:00`.
+- The details are kept in the local `birth_charts` table (schema v12). Nothing is queued for sync: tests
+  check that the outbox stays empty and that no request mentions the birth date. "Delete my birth
+  details" removes the row for good. The "Back up privately" switch comes with Stage G.
+- The schema version follows `feat/immersive-atlas` (v11), so this branch is built on top of it
+  (PR #14).

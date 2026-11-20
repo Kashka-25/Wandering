@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatOffset, resolveBirthTime, zoneForPlace, type LocalBirth } from './birthTime';
+import {
+  formatOffset,
+  parseOffset,
+  resolveBirthTime,
+  resolveBirthWindow,
+  zoneForPlace,
+  type LocalBirth,
+} from './birthTime';
 
 const SYDNEY = { lat: -33.8688, lng: 151.2093 };
 const LONDON = { lat: 51.5072, lng: -0.1276 };
@@ -187,4 +194,35 @@ describe('offsets in words', () => {
     [20700, 'UTC+05:45'],
     [0, 'UTC+00:00'],
   ])('%i → %s', (s, text) => expect(formatOffset(s)).toBe(text));
+});
+
+describe('offsets people type', () => {
+  it.each([
+    ['+10', 36000],
+    ['+10:00', 36000],
+    ['UTC+10:04:52', 36292],
+    ['-5:30', -19800],
+    ['−05:00', -18000],
+    ['GMT+0545', 20700],
+  ])('%s', (text, seconds) => expect(parseOffset(text)).toBe(seconds));
+
+  it.each(['10', '+15', '+10:75', 'Sydney', ''])('refuses %s', (text) =>
+    expect(parseOffset(text)).toBeNull(),
+  );
+});
+
+describe('time windows', () => {
+  it('uses the middle of the window, and keeps both ends', () => {
+    const r = resolveBirthWindow({ ...SYDNEY, date: '1990-01-15' }, '06:00', '09:00');
+    expect(r.utc.toISOString()).toBe('1990-01-14T20:30:00.000Z');
+    expect(r.start.toISOString()).toBe('1990-01-14T19:00:00.000Z');
+    expect(r.end.toISOString()).toBe('1990-01-14T22:00:00.000Z');
+    expect(r.abbreviation).toBe('AEDT');
+  });
+
+  it('copes with a window over a clock change', () => {
+    const r = resolveBirthWindow({ ...SYDNEY, date: '2023-10-01' }, '01:00', '04:00');
+    expect(r.start.toISOString()).toBe('2023-09-30T15:00:00.000Z');
+    expect(r.end.toISOString()).toBe('2023-09-30T17:00:00.000Z');
+  });
 });

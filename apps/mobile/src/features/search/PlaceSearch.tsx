@@ -17,8 +17,8 @@ export function PlaceSearch({
   onChoose,
   autoFocus = false,
 }: {
-  /** The map centre, read when a search runs. */
-  near: () => { lat: number; lng: number };
+  /** The map centre, read when a search runs. Leave out when there is no map (e.g. a birthplace). */
+  near?: () => { lat: number; lng: number };
   onChoose: (r: PlaceResult) => void;
   /** Open the keyboard at once (the search box was opened on purpose). */
   autoFocus?: boolean;
@@ -47,7 +47,7 @@ export function PlaceSearch({
     const t = setTimeout(async () => {
       setBusy(true);
       try {
-        const r = await searchPlaces(client, text, nearRef.current());
+        const r = await searchPlaces(client, text, nearRef.current?.());
         if (ticket !== latest.current) return; // a newer search has started
         setResults(r);
         setMessage(r.length === 0 ? `Nothing found for “${text}”.` : null);
