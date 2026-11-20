@@ -118,6 +118,21 @@ export default function CelestialReportScreen() {
           ) : null}
 
           <Button
+            label="Ask the atlas"
+            onPress={() =>
+              router.push({
+                pathname: '/celestial/ask',
+                params: {
+                  lat: String(lat),
+                  lng: String(lng),
+                  name,
+                  ...(placeId ? { placeId } : {}),
+                },
+              })
+            }
+          />
+          <Button
+            variant="secondary"
             label="Write a reflection"
             onPress={() =>
               router.push({

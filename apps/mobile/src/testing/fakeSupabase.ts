@@ -54,6 +54,12 @@ export function createFakeSupabase(initial: FakeSession | null) {
     body.mode === 'reverse'
       ? { status: 200, body: { results: [geocodeFixture[1]] } }
       : { status: 200, body: { results: geocodeFixture } };
+  /** Celestial Atlas membership, and what the ask-atlas function answers. */
+  let member = false;
+  let askAtlas: (body: Record<string, unknown>) => { status: number; body: unknown } = () => ({
+    status: 200,
+    body: { answer: 'Lisbon may bring warmth and connection. What would you love to share there?' },
+  });
   let ticketText: () => { status: number; body: unknown } = () => ({
     status: 200,
     body: { text: '' },
@@ -245,6 +251,8 @@ export function createFakeSupabase(initial: FakeSession | null) {
         return 'feedback-1';
       case 'nearby_friends':
         return social.nearby;
+      case 'has_entitlement':
+        return member;
       case 'my_blocks':
         return social.people
           .filter((p) => social.blocked.has(p.id))
@@ -266,6 +274,13 @@ export function createFakeSupabase(initial: FakeSession | null) {
     /** What the ticket-text function answers (ADR 0020). By default: a PDF with no text. */
     setTicketText: (fn: typeof ticketText) => {
       ticketText = fn;
+    },
+    /** Makes the signed-in person a Celestial Atlas member (or not). */
+    setMember: (on: boolean) => {
+      member = on;
+    },
+    setAskAtlas: (fn: typeof askAtlas) => {
+      askAtlas = fn;
     },
     /** Private photo storage: the paths of files "uploaded". */
     stored: new Set<string>(),
@@ -293,8 +308,13 @@ export function createFakeSupabase(initial: FakeSession | null) {
       invoke: async (name: string, opts: { body: Record<string, unknown> | ArrayBuffer }) => {
         calls.push({ method: `functions:${name}`, args: opts.body });
         if (name === 'feedback-to-notion') return { data: { filed: 1 }, error: null };
+        const body = opts.body as Record<string, unknown>;
         const res =
-          name === 'ticket-text' ? ticketText() : geocode(opts.body as Record<string, unknown>);
+          name === 'ticket-text'
+            ? ticketText()
+            : name === 'ask-atlas'
+              ? askAtlas(body)
+              : geocode(body);
         if (res.status === 200) return { data: res.body, error: null };
         return {
           data: null,

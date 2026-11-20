@@ -447,6 +447,9 @@ verify_jwt = true
 [functions.ticket-text]
 verify_jwt = true
 
+[functions.ask-atlas]
+verify_jwt = true
+
 [functions.feedback-to-notion]
 verify_jwt = true
 

@@ -120,6 +120,26 @@ Stopping or failing one has no effect on the other.
   intention words) or a Moment. These are ordinary owner-only rows.
 - Interpretations come with a disclaimer that astrocartography is reflective, not scientific.
 
+### Ask the atlas (members)
+
+- A question about one place is sent to Wandering's `ask-atlas` function with only the facts the
+  phone worked out for that place: lines within 500 km (planet, angle, band, rounded distance), up to
+  five nearby crossings, the themes, and whether the birth time is exact or a window.
+- Never sent: the birth date, time, place or offset, or the whole chart (the function refuses any
+  other field). Sending all 40 lines would let someone work back to the birth moment, so it is
+  deliberately limited to one place.
+- The function checks membership and a daily limit (20) through `note_atlas_question`, which records
+  only who asked and when (`private.atlas_questions`, rows kept two days). It then asks Claude
+  (Anthropic's API) for the answer. The question, facts and answer are not stored or logged by
+  Wandering. Anthropic is a processor for this, under its commercial API terms.
+- An answer is kept only if the member taps "Keep as a Moment": an ordinary owner-only Moment.
+
+### Memberships (`entitlements`)
+
+- People can read their own entitlement rows; only the server grants or revokes them (a verified
+  Google Play purchase in Stage F, or a tester grant by hand). Included in the export; deleted with the
+  account (pgTAP 026).
+
 ## 4b. Place search
 
 Place search goes through Wandering's `geocode` Edge Function, never straight from the phone to a provider (ADR 0004):
@@ -169,3 +189,5 @@ For users **A** (owner), **B** (friend), **C** (stranger), **D** (blocked by A):
 10. Account deletion removes every row owned by A. Export contains every row owned by A and nothing owned by anyone else.
 11. (Celestial Atlas) B, C and anon cannot read, change or delete A's birth-details backup, and A can't
     write one for anyone else (pgTAP 025).
+12. (Celestial Atlas) Nobody can grant themselves an entitlement or read the question log, and only
+    members within the daily limit can ask the atlas (pgTAP 026).

@@ -23,6 +23,7 @@ chose is a feature you start, which Google counts as user-initiated and not "sha
 | Files and docs | Yes | Optional | App functionality | Tickets and booking confirmations attached to expeditions (owner-only, ADR 0018). A PDF you choose to read is processed on Wandering's server for its text and not kept (ADR 0020) |
 | Messages → Other in-app messages | Yes | Optional | App functionality | Story replies |
 | App activity → Other user-generated content | Yes | Optional | App functionality | Moments, places, routes, expeditions, Stories |
+| App activity → Other user-generated content (Ask the atlas questions) | Yes, when it launches | Optional | App functionality | Sent to Anthropic as a service provider to write the answer; not stored by Wandering. Counts as processed ephemerally for this item |
 | App activity → In-app search history | No | | | Searches aren't stored |
 | App info and performance → Crash logs | No | | | (Change to Yes if Sentry is added: PRIVACY_MODEL T14) |
 | Device or other IDs | No | | | No advertising ID is used |

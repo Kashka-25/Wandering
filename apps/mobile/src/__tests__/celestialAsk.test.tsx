@@ -1,0 +1,159 @@
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { computeChart } from '@wandering/celestial';
+import { rowanBirthInput } from '@/demo/rowanBirth';
+import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
+
+let mockClient: ReturnType<typeof createFakeSupabase>;
+jest.mock('@/lib/supabase', () => ({
+  get supabase() {
+    return mockClient;
+  },
+  supabaseConfigError: null,
+}));
+
+const mockDb: { current: unknown } = { current: null };
+jest.mock('@/data/openLocalDatabase', () => {
+  const { LocalDatabase, migrate } = jest.requireActual('@wandering/local-data');
+  const { nodeDriver, testRandomBytes } = jest.requireActual(
+    '@wandering/local-data/src/testing/nodeDriver',
+  );
+  return {
+    LocalStorageUnavailableError: class extends Error {},
+    randomBytes: testRandomBytes,
+    openLocalDatabase: async () => {
+      if (!mockDb.current) {
+        const db = new LocalDatabase(nodeDriver());
+        await migrate(db);
+        mockDb.current = db;
+      }
+      return mockDb.current;
+    },
+    removeLocalData: jest.fn(async () => undefined),
+  };
+});
+
+beforeEach(() => {
+  mockClient = createFakeSupabase(makeSession());
+  mockDb.current = null;
+});
+
+async function saveRowan() {
+  const { BirthChartsRepository } = jest.requireActual('@wandering/local-data');
+  const { openLocalDatabase, randomBytes } = jest.requireMock('@/data/openLocalDatabase') as {
+    openLocalDatabase: () => Promise<never>;
+    randomBytes: (n: number) => Uint8Array;
+  };
+  await new BirthChartsRepository({
+    db: await openLocalDatabase(),
+    ownerId: makeSession().user.id,
+    randomBytes,
+  }).save(rowanBirthInput());
+}
+
+/** A point on Rowan's Venus setting line. */
+function onVenusDc() {
+  const chart = computeChart(new Date(rowanBirthInput().utcInstant ?? ''));
+  const line = chart.lines.find((l) => l.body === 'venus' && l.angle === 'DC');
+  const p = line?.segments.flat().find((q) => Math.abs(q.lat - 40) < 1e-9);
+  if (!p) throw new Error('no point');
+  return p;
+}
+
+async function openAsk() {
+  const p = onVenusDc();
+  await renderRouter('./src/app', {
+    initialUrl: `/celestial/ask?lat=${p.lat}&lng=${p.lng}&name=Somewhere`,
+  });
+}
+
+const askCalls = () => mockClient.calls.filter((c) => c.method === 'functions:ask-atlas');
+
+describe('Ask the atlas', () => {
+  it('sends only the question and the facts for that place, and shows the answer', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    await openAsk();
+    await fireEvent.changeText(
+      await screen.findByLabelText('Your question'),
+      'Would this be a good place to fall in love?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    expect(
+      await screen.findByText(
+        'Lisbon may bring warmth and connection. What would you love to share there?',
+      ),
+    ).toBeTruthy();
+
+    const [call] = askCalls();
+    const body = call?.args as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual([
+      'crossings',
+      'lines',
+      'placeName',
+      'question',
+      'themes',
+      'timeAccuracy',
+    ]);
+    expect(body.question).toBe('Would this be a good place to fall in love?');
+    expect(body.lines).toContainEqual(
+      expect.objectContaining({ body: 'venus', angle: 'DC', band: 'strong' }),
+    );
+    // Never the birth details.
+    const sent = JSON.stringify(body);
+    expect(sent).not.toContain('1991');
+    expect(sent).not.toContain('Edinburgh');
+    expect(sent).not.toContain('07:42');
+  });
+
+  it('asks a suggested question in one tap, and keeps the answer as a Moment', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    await openAsk();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ask: What might this place bring up for me?' }),
+    );
+    await screen.findByLabelText("The atlas's answer");
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep as a Moment' }));
+    await waitFor(() => expect(screen).toHavePathname('/moment/new'));
+    expect(screen.getByLabelText('Title').props.value).toBe('Somewhere: asking the atlas');
+    expect(screen.getByLabelText('What happened?').props.value).toMatch(
+      /^What might this place bring up for me\?\n\nLisbon may bring/,
+    );
+  });
+
+  it('is part of the membership', async () => {
+    await saveRowan();
+    await openAsk();
+    expect(await screen.findByText('Part of the Celestial Atlas membership')).toBeTruthy();
+    expect(screen.queryByLabelText('Your question')).toBeNull();
+    expect(askCalls()).toHaveLength(0);
+  });
+
+  it('passes on what the server says, e.g. the daily limit', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    mockClient.setAskAtlas(() => ({
+      status: 429,
+      body: { error: 'You’ve asked 20 questions today. Ask again tomorrow.' },
+    }));
+    await openAsk();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ask: What might this place bring up for me?' }),
+    );
+    expect(
+      await screen.findByText('You’ve asked 20 questions today. Ask again tomorrow.'),
+    ).toBeTruthy();
+  });
+
+  it('opens from a reading', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    const p = onVenusDc();
+    await renderRouter('./src/app', {
+      initialUrl: `/celestial/report?lat=${p.lat}&lng=${p.lng}&name=Somewhere`,
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ask the atlas' }));
+    await waitFor(() => expect(screen).toHavePathname('/celestial/ask'));
+    expect(await screen.findByText('About Somewhere')).toBeTruthy();
+  });
+});

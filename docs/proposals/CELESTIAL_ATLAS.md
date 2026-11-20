@@ -1,6 +1,6 @@
 # Celestial Atlas: audit, research and proposed design
 
-*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A–E and G (engine, birth details, map, meaning, travel, privacy) are built and tested; F (payments) and H (Ask the atlas) wait on decisions. It answers Stages 1–3 of the Celestial Atlas
+*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A–E, G and H are built and tested. In F, the entitlements are built; billing waits on decision 2. It answers Stages 1–3 of the Celestial Atlas
 brief: what Wandering already has, how the astronomy should be calculated, what the licences allow, and
 how the feature fits in. It becomes ADR 0022 when the first code merges.*
 
@@ -347,8 +347,8 @@ Each stage ends with `npm run check` green and a PR.
 | **C. Map** ✓ | Celestial layer, approximate-time bands, legend and toggles in the layers card, planet tokens with contrast tests, web demo chart for Rowan | A, B, immersive branch merged |
 | **D. Meaning** ✓ | 40 interpretations, location report, compare places, disclaimer | A; texts approved (§9.5) |
 | **E. Travel** ✓ | Place-screen row, expedition card, save to places, reflection Moments | C, D |
-| **F. Premium** | Entitlements table + RLS + pgTAP, billing library, verification, paywall, tester grants | Decisions 9.1–9.2; Play account |
-| **H. Ask the atlas** | `ask-atlas` Edge Function, question screen, facts-only prompt, rate limits, tests | D, F |
+| **F. Premium** (entitlements ✓; billing waits on decision 2) | Entitlements table + RLS + pgTAP, billing library, verification, paywall, tester grants | Decisions 9.1–9.2; Play account |
+| **H. Ask the atlas** ✓ | `ask-atlas` Edge Function, question screen, facts-only prompt, rate limits, tests | D, F |
 | **G. Privacy and release** ✓ (backup and documents; store text at launch) | Optional backup table + pgTAP, export and deletion, policy, Data safety, store listing text | B, F |
 
 Rough size: A and B are the careful core (about a third of the work). C–E are mostly UI on top of
@@ -479,3 +479,45 @@ patterns that already exist. F depends on the Play Console set-up more than on c
   ready to try against staging (needs Cassidy's OK, as always).
 - **At launch:** add the Celestial Atlas to the store listing text, and answer "Yes" to the Data safety
   row.
+
+## 17. Stage H notes (20 November 2026)
+
+- **Ask the atlas** (`/celestial/ask`), from **Ask the atlas** on any reading:
+  - Members type a question or tap a suggestion. The answer appears with the disclaimer, and **Keep as
+    a Moment** saves the question and answer as a Moment tagged `celestial`.
+  - Non-members see that it is part of the membership.
+- **What is sent:** the question, the place's name, the lines within 500 km of it (planet, angle,
+  band, rounded km), up to five nearby crossings, the themes, and whether the time is exact or a
+  window.
+  - The `ask-atlas` function refuses any other field, so birth details can't reach it even by mistake
+    (tested).
+  - Only one place's lines are sent, never the whole chart, which could be worked back to the birth
+    moment.
+- **The `ask-atlas` function** (`supabase/functions/ask-atlas`):
+  - It checks sign-in, membership and the daily limit (20), through `note_atlas_question`, which keeps
+    only who asked and when.
+  - It then calls Claude with the official SDK (`npm:@anthropic-ai/sdk@1.6.0`, type-checked against
+    that version): model `claude-opus-5-5`, effort `low`, and server-side refusal fallback (`fallbacks:
+    "default"`).
+  - The system prompt is fixed and cached. It holds the voice rules: reflective, never fatalistic, no
+    scores, no advice on health, money, safety, legal or relationship decisions, under 160 words,
+    ending with a question.
+  - A declined answer gets a kind message. Nothing is stored.
+- **Entitlements** (the payment-agnostic half of Stage F, migration `20261120002900`, pgTAP 026):
+  - `entitlements` is readable by its owner and writable only by the server.
+  - `has_entitlement`, plus `grant_entitlement` and `revoke_entitlement` (service role only).
+  - Grant a tester:
+    `npx supabase db query --linked "select public.grant_entitlement('<user id>', 'celestial_atlas', 'tester')"`.
+- **Cost:** each question is one short Claude Opus 5.5 call ($4 / $20 per million tokens). Roughly
+  1,500 tokens in (the system prompt is cached after the first) and up to ~300 words out, so about a
+  cent per question at most. Effort `low` keeps thinking short. A cheaper model (Claude Sonnet 5.5 or
+  Haiku 5.5) is a one-line change if Cassidy prefers.
+- **To switch it on against staging** (each needs Cassidy's OK):
+  1. Push the migrations: `npx supabase db push`.
+  2. Set the key: `npx supabase secrets set ANTHROPIC_API_KEY=...` (Cassidy creates the key in the
+     Anthropic Console; it is never written to the repo).
+  3. Deploy: `npx supabase functions deploy ask-atlas`.
+  4. Grant testers access as above.
+- **Not yet:** questions across many places ("where in Europe for a creative retreat?"). Answering
+  those would mean sending the whole chart, so it needs a different, privacy-safe design (e.g. the
+  phone shortlisting places first).
