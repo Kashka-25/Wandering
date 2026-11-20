@@ -1,8 +1,8 @@
 # Celestial Atlas: audit, research and proposed design
 
-*Proposal, 20 November 2026. Nothing here is built yet. It answers Stages 1–3 of the Celestial Atlas
+*Proposal, 20 November 2026; decisions recorded the same day (§9). Stage A (the engine, `packages/celestial`) is built and tested. It answers Stages 1–3 of the Celestial Atlas
 brief: what Wandering already has, how the astronomy should be calculated, what the licences allow, and
-how the feature fits in. Once Cassidy has made the decisions in §9, it becomes ADR 0022 and work starts.*
+how the feature fits in. It becomes ADR 0022 when the first code merges.*
 
 ## 1. The short version
 
@@ -301,22 +301,40 @@ Pricing (§9.1) decides whether the product is a one-off **in-app product** or a
 - **Naming**: "Astro\*Carto\*Graphy" is a trademark of its originator's estate. Wandering uses
   "astrocartography" (generic) and "Celestial Atlas" only.
 
-## 9. Decisions needed from Cassidy
+## 9. Decisions (Cassidy, 20 November 2026)
 
-1. **Price model.** A one-off unlock (e.g. A$9.99), or a subscription (e.g. A$3.99 a month), or a
-   one-off unlock now with paid extras later? *Suggestion: one-off unlock. It is simpler, needs no
-   upkeep, and fits a feature that is mostly calculated once.*
-2. **Payments.** RevenueCat (faster, a hosted third party, which means another processor in the privacy
-   policy) or `react-native-iap` with our own verification (more work, fully in-house)? *Suggestion:
-   RevenueCat.*
-3. **Birth details storage.** Kept only on the phone (lost with the phone, unless exported), or with an
-   optional private backup? *Suggestion: phone only by default, with a "Back up privately" switch.*
-4. **Unknown birth time.** Agree with the three levels in §3.4, including showing **no lines** when the
-   time is fully unknown?
-5. **Who writes the 40 interpretations?** I draft all 40 in the house voice for you to edit, or you (or an
-   astrologer) write them and I check them for tone and consistency?
-6. **Timing.** Start after `feat/immersive-atlas` merges (recommended, as it reworks the map this feature
-   draws on), and after the app's final name, since Play Billing needs the store listing?
+1. **Price model: a subscription.** Members keep their chart, the map and reports, and can **ask the atlas
+   questions** about places (§9.1). The ongoing cost of answering questions is what the subscription pays for.
+2. **Payments: still open.** RevenueCat was explained, and Cassidy asked about using the donation tool
+   from The Art of Free Flow. Play's rules allow only Google Play Billing for unlocking features in an
+   Android app, so a donation link can't unlock the subscription. It could still sit beside it as a "support
+   the maker" link where Play's donation rules allow. To be settled before Stage F.
+3. **Birth details: kept on the phone by default**, with a "Back up privately" switch.
+4. **Birth time matters.** A time is asked for, with a clear reason. An approximate window is accepted and
+   drawn as bands. With no time at all, no angular lines are drawn (§3.4).
+5. **Interpretations: Claude drafts all 40.** Cassidy may send them to an astrologer to review before
+   release.
+6. **All 40 lines, with a Simple view.** A switch at the top of the legend changes between **Simple** (Sun,
+   Moon, Venus, Mars and Jupiter on all four angles: 20 lines, the default for a first chart) and **All
+   40**. Single planets can still be turned on or off in either view.
+7. **Build now, release later.** The feature is built now, behind a switch that is off in release builds,
+   and launched once the rest of the app is in a really good place.
+
+### 9.1 Ask the atlas (new, from decision 1)
+
+Members can ask things like *"What might Lisbon bring up for me?"* or *"Where is good for a creative
+retreat in Europe?"*. The design:
+
+- The **phone** works out the facts first: which lines pass near the place, at what distance and with
+  which themes, using the same engine as the reports.
+- Only those facts and the question go to a new `ask-atlas` Edge Function, which asks a language model
+  (Claude, through Anthropic's API) to answer in Wandering's voice.
+  - **The birth date, time and place are never sent.** The function checks the subscription first.
+- The answers follow the same rules as everything else: reflective, never fatalistic, no scores, and the
+  disclaimer every time.
+- Questions and answers are kept only on the phone, unless saved as a Moment.
+- Anthropic becomes a processor named in the privacy policy, and the policy line "we don't use your data
+  to train AI" still holds.
 
 ## 10. Implementation plan (after the decisions)
 
@@ -324,13 +342,29 @@ Each stage ends with `npm run check` green and a PR.
 
 | Stage | What | Depends on |
 |---|---|---|
-| **A. Engine** | `packages/celestial`: ephemeris adapter, birth-time resolver with bundled tz data, 40 lines, proximity, crossings; Horizons and time zone fixtures | Nothing |
+| **A. Engine** ✓ | `packages/celestial`: ephemeris adapter, birth-time resolver with bundled tz data, 40 lines, proximity, crossings; Horizons and time zone fixtures | Nothing |
 | **B. Birth details** | Screen with place search, date and time pickers, accuracy levels, offset explanation and override; local table and migration | A |
 | **C. Map** | Celestial layer, approximate-time bands, legend and toggles in the layers card, planet tokens with contrast tests, web demo chart for Rowan | A, B, immersive branch merged |
 | **D. Meaning** | 40 interpretations, location report, compare places, disclaimer | A; texts approved (§9.5) |
 | **E. Travel** | Place-screen row, expedition card, save to places, reflection Moments | C, D |
 | **F. Premium** | Entitlements table + RLS + pgTAP, billing library, verification, paywall, tester grants | Decisions 9.1–9.2; Play account |
+| **H. Ask the atlas** | `ask-atlas` Edge Function, question screen, facts-only prompt, rate limits, tests | D, F |
 | **G. Privacy and release** | Optional backup table + pgTAP, export and deletion, policy, Data safety, store listing text | B, F |
 
 Rough size: A and B are the careful core (about a third of the work). C–E are mostly UI on top of
 patterns that already exist. F depends on the Play Console set-up more than on code.
+
+## 11. Stage A notes (20 November 2026)
+
+- `packages/celestial` holds the engine: `computeChart`, `resolveBirthTime`, `linesNear`, `findCrossings`
+  and `LINE_VIEWS` (Simple and All 40). 174 tests.
+- Every one of the 90 positions (10 bodies × 9 dates, 1850–2095) is within 1.5′ of NASA JPL Horizons, and
+  every line is within 0.05° (MC/IC) or 0.1° (AC/DC) of the same line drawn from NASA's positions.
+- Sidereal time differs from Horizons by up to 0.4 s. That is UT1 − UTC, which Horizons applies and the
+  engine doesn't, and it moves a line by about 0.2 km. The phone has no live UT1 data, so this is
+  accepted and written down.
+- The time-zone tests caught a real case: **Queensland had daylight saving in 1989–92** (a trial), as well
+  as in 1971–72. That's exactly why the history is bundled instead of guessed.
+- The time zone history is IANA 2026f, bundled as a 715 KB source file (`scripts/build-tzdata.mjs`). It is
+  only loaded when the Celestial Atlas is opened.
+- Re-fetch the NASA fixtures with `node scripts/fetch-horizons-fixtures.mjs`.
