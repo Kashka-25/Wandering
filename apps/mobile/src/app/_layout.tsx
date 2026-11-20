@@ -112,6 +112,8 @@ function AppShell() {
                     <Stack.Screen name="activity" />
                     <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="celestial/birth" />
+                    <Stack.Screen name="celestial/report" />
+                    <Stack.Screen name="celestial/compare" />
                     <Stack.Screen name="friends/index" />
                     <Stack.Screen name="friends/groups" />
                     <Stack.Screen name="friends/blocked" />

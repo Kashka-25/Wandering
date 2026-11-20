@@ -77,6 +77,15 @@ export default function AtlasScreen() {
   const [celestialView, setCelestialView] = useState<CelestialView>('simple');
   const [hiddenBodies, setHiddenBodies] = useState<ReadonlySet<CelestialBody>>(new Set());
   const chart = birth.status === 'ready' ? birth.data : null;
+  const celestialReady = celestialOn && !!chart?.utcInstant;
+  const openReading = (name: string, at: { lat: number; lng: number }) => {
+    setSelected(null);
+    setFound(null);
+    router.push({
+      pathname: '/celestial/report',
+      params: { lat: String(at.lat), lng: String(at.lng), name },
+    });
+  };
   const celestial = useMemo(
     () => (celestialOn ? overlayFor(chart, celestialView, hiddenBodies) : null),
     [celestialOn, chart, celestialView, hiddenBodies],
@@ -239,6 +248,13 @@ export default function AtlasScreen() {
       {places.status === 'ready' ? (
         <Button label="Add to my atlas" onPress={() => addFound(found)} />
       ) : null}
+      {celestialReady ? (
+        <Button
+          label="Celestial reading"
+          variant="secondary"
+          onPress={() => openReading(found.name, found.location)}
+        />
+      ) : null}
     </MapCard>
   ) : place ? (
     <MapCard
@@ -262,6 +278,13 @@ export default function AtlasScreen() {
           router.push({ pathname: '/place/[id]', params: { id: place.id } });
         }}
       />
+      {celestialReady ? (
+        <Button
+          label="Celestial reading"
+          variant="ghost"
+          onPress={() => openReading(place.name, place.location)}
+        />
+      ) : null}
     </MapCard>
   ) : panel === 'layers' && all ? (
     <LayersCard

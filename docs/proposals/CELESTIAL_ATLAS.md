@@ -1,6 +1,6 @@
 # Celestial Atlas: audit, research and proposed design
 
-*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A (engine), B (birth details) and C (map) are built and tested. It answers Stages 1–3 of the Celestial Atlas
+*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A–D (engine, birth details, map, meaning) are built and tested. It answers Stages 1–3 of the Celestial Atlas
 brief: what Wandering already has, how the astronomy should be calculated, what the licences allow, and
 how the feature fits in. It becomes ADR 0022 when the first code merges.*
 
@@ -345,7 +345,7 @@ Each stage ends with `npm run check` green and a PR.
 | **A. Engine** ✓ | `packages/celestial`: ephemeris adapter, birth-time resolver with bundled tz data, 40 lines, proximity, crossings; Horizons and time zone fixtures | Nothing |
 | **B. Birth details** ✓ | Screen with place search, date and time pickers, accuracy levels, offset explanation and override; local table and migration | A |
 | **C. Map** ✓ | Celestial layer, approximate-time bands, legend and toggles in the layers card, planet tokens with contrast tests, web demo chart for Rowan | A, B, immersive branch merged |
-| **D. Meaning** | 40 interpretations, location report, compare places, disclaimer | A; texts approved (§9.5) |
+| **D. Meaning** ✓ | 40 interpretations, location report, compare places, disclaimer | A; texts approved (§9.5) |
 | **E. Travel** | Place-screen row, expedition card, save to places, reflection Moments | C, D |
 | **F. Premium** | Entitlements table + RLS + pgTAP, billing library, verification, paywall, tester grants | Decisions 9.1–9.2; Play account |
 | **H. Ask the atlas** | `ask-atlas` Edge Function, question screen, facts-only prompt, rate limits, tests | D, F |
@@ -413,3 +413,26 @@ patterns that already exist. F depends on the Play Console set-up more than on c
   just west of Edinburgh, which fits a birth just after sunrise there.
 - **Not yet**: the view and hidden planets aren't remembered between visits. Tapping the map for a
   location report comes with Stage D.
+
+## 14. Stage D notes (20 November 2026)
+
+- **The 40 interpretations** live in `packages/celestial/src/interpretations.ts` (version
+  `2026-11-20-draft`). Each has a summary, a reflection, an invitation (a question) and 2–3 themes from
+  a fixed list of 20.
+  - They are Claude's original draft. Tests check that every entry is complete and distinct, and that
+    none uses fatalistic words.
+- **For the astrologer:** `npm run celestial:interpretations` writes `docs/celestial/INTERPRETATIONS.md`,
+  a readable copy with space for reviewer notes under each entry. Edit the `.ts` file, then re-run.
+- **A celestial reading** (`/celestial/report`) opens from **Celestial reading** on a place card or a
+  search result on the Atlas. It shows:
+  - the themes the place leans towards, as words;
+  - each line within 500 km, nearest first, with its band ("Strong · about 40 km away"), what the angle
+    means, and the interpretation;
+  - where lines cross within 300 km;
+  - the disclaimer.
+  - Distances are rounded ("about 140 km") so they never look more precise than they are. Everything is
+    worked out on the phone.
+- **Compare places** (`/celestial/compare`): up to four places, the one you came from plus any saved
+  places. Each gets "Leans towards …" and the lines that touch it. There are no scores, ranks or "best
+  place"; a test checks that no number appears in the comparison sentences.
+- The disclaimer is shown on every reading and comparison.
