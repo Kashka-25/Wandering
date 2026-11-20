@@ -19,7 +19,7 @@ chose is a feature you start, which Google counts as user-initiated and not "sha
 | Personal info → Email address | Yes | Required | Account management | Sign-in |
 | Personal info → User IDs | Yes | Required | Account management | @handle and account id |
 | Photos and videos → Photos | Yes | Optional | App functionality | Moments, Stories, profile photo. Re-encoded; location details removed |
-| Files and docs | Yes | Optional | App functionality | Tickets and booking confirmations attached to expeditions (owner-only, ADR 0018) |
+| Files and docs | Yes | Optional | App functionality | Tickets and booking confirmations attached to expeditions (owner-only, ADR 0018). A PDF you choose to read is processed on Wandering's server for its text and not kept (ADR 0020) |
 | Messages → Other in-app messages | Yes | Optional | App functionality | Story replies |
 | App activity → Other user-generated content | Yes | Optional | App functionality | Moments, places, routes, expeditions, Stories |
 | App activity → In-app search history | No | | | Searches aren't stored |

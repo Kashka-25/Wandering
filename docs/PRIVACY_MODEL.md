@@ -97,6 +97,12 @@ Stopping or failing one has no effect on the other.
 - Opening a ticket hands the file to a viewer the person picks through the system share sheet; nothing is sent anywhere else.
 - Deleting a ticket, its booking, its expedition or the account removes the files (within about 15 minutes, by `media-cleanup`). Files are picked through the system document picker, so no storage permission is requested.
 
+### Reading a ticket (ADR 0020)
+
+- "Read a PDF ticket" sends that one PDF to Wandering's own `ticket-text` function, signed in. It returns the text printed in the PDF and keeps nothing: no file, no text, no log. No outside company sees it.
+- The flights, times, reference and price are found on the phone from that text. Photos and screenshots are never sent for reading.
+- To draw a booking on the expedition's map, flights are placed with a built-in airport table, on the phone. Other bookings' From and To text is looked up once, when saved, through the place search proxy (§4b): only that text and no position are sent. The points are stored inside the owner-only booking.
+
 ## 4b. Place search
 
 Place search goes through Wandering's `geocode` Edge Function, never straight from the phone to a provider (ADR 0004):

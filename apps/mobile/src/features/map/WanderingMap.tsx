@@ -9,6 +9,7 @@ import {
 import type { MapExperience } from '@wandering/geo';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
 import { theme } from '@/ui/theme';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
@@ -50,6 +51,10 @@ export interface WanderingMapProps {
   /** A plain tap on the map (not on a marker): used to go full screen. */
   onPress?: () => void;
   onViewportChange?: (viewport: MapViewport) => void;
+  /** A finger started moving the map (not an animated camera move). */
+  onGestureStart?: () => void;
+  /** The map settled after a finger moved it. */
+  onGestureEnd?: () => void;
   /** Move the camera here. A new `key` moves it again, even to the same spot. */
   focus?: MapFocus;
   /** Planned routes to draw as ink lines. */
@@ -79,7 +84,11 @@ export interface MapPerson {
 export interface MapFit {
   key: string;
   bounds: [west: number, south: number, east: number, north: number];
+  /** Room to keep clear around the fitted area, e.g. above a card at the bottom. */
+  padding?: { top: number; right: number; bottom: number; left: number };
 }
+
+export const DEFAULT_FIT_PADDING = { top: 64, right: 48, bottom: 64, left: 48 };
 
 export interface MapFocus {
   key: string;
@@ -101,6 +110,8 @@ export function WanderingMap({
   onLongPress,
   onPress,
   onViewportChange,
+  onGestureStart,
+  onGestureEnd,
   focus,
   routes,
   waypoints,
@@ -117,6 +128,8 @@ export function WanderingMap({
     zoom: WORLD_VIEW.zoom,
   });
   const camera = useRef<CameraRef>(null);
+  const gesture = useRef(false);
+  const insets = useSafeAreaInsets();
   const style = mapStyleFor(experience);
   const items = useMapItems(pins, viewport);
   const drawn = useDrawnRoutes(routes);
@@ -134,7 +147,7 @@ export function WanderingMap({
   useEffect(() => {
     if (fit && loaded)
       camera.current?.fitBounds(fit.bounds, {
-        padding: { top: 64, right: 48, bottom: 64, left: 48 },
+        padding: fit.padding ?? DEFAULT_FIT_PADDING,
         duration: 800,
       });
   }, [fit, loaded]);
@@ -166,6 +179,8 @@ export function WanderingMap({
         attributionPosition={{ bottom: 8, right: 8 }}
         logo={false}
         compass
+        // Under the profile photo: the right edge belongs to the round map buttons (ADR 0019).
+        compassPosition={{ top: insets.top + 64, left: 16 }}
         tintColor={experience === 'atlas' ? theme.color.brand : theme.social.accent}
         onDidFailLoadingMap={() => setFailed(true)}
         onDidFinishLoadingMap={() => setLoaded(true)}
@@ -174,8 +189,17 @@ export function WanderingMap({
           onLongPress?.({ lat, lng });
         }}
         onPress={() => onPress?.()}
+        onRegionWillChange={(e) => {
+          if (!e.nativeEvent.userInteraction || gesture.current) return;
+          gesture.current = true;
+          onGestureStart?.();
+        }}
         onRegionDidChange={(e) => {
           const v = e.nativeEvent;
+          if (gesture.current) {
+            gesture.current = false;
+            onGestureEnd?.();
+          }
           setViewport({ bounds: v.bounds, zoom: v.zoom });
           onViewportChange?.({
             bounds: v.bounds,

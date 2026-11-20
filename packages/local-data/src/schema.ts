@@ -307,6 +307,14 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
         WHERE deleted_at IS NULL;
     `,
   },
+  {
+    // Passport stamps (ADR 0021): the days an expedition was charted and completed.
+    version: 11,
+    sql: `
+      ALTER TABLE expeditions ADD COLUMN charted_on TEXT;
+      ALTER TABLE expeditions ADD COLUMN completed_on TEXT;
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

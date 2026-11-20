@@ -60,9 +60,13 @@ describe('expeditions', () => {
     await startWithPlaces(['Lisbon', 'Porto', 'Sintra']);
     await fireEvent.press(await screen.findByRole('button', { name: 'Plan an expedition' }));
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'Portugal by train');
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Porto' }));
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Lisbon' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // The guided steps (ADR 0021): the dream, then places from the atlas, in order.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add Porto' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add Lisbon' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
 
     expect(await screen.findByLabelText('Stop 1: Porto')).toBeTruthy();
     expect(screen.getByLabelText('Stop 2: Lisbon')).toBeTruthy();
@@ -77,7 +81,7 @@ describe('expeditions', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     await fireEvent.press(screen.getByLabelText(/^Atlas, tab/));
     expect(await screen.findByRole('button', { name: 'Lisbon, Planned' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show map legend' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'What the map shows' }));
     expect(screen.getByRole('checkbox', { name: 'Planned, 2 places' })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Wishlist, 1 place' })).toBeTruthy();
   });
@@ -85,7 +89,10 @@ describe('expeditions', () => {
   it('keeps a checklist, companions, details and status', async () => {
     await renderRouter('./src/app', { initialUrl: '/expedition/new' });
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'Japan in spring');
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // Straight to the trail, skipping the guided steps (ADR 0021).
+    await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
 
     await fireEvent.changeText(await screen.findByLabelText('New item'), 'JR Pass');
     await fireEvent.press(screen.getByRole('button', { name: 'Add to checklist' }));
@@ -110,14 +117,21 @@ describe('expeditions', () => {
     expect(await screen.findByText('Details saved.')).toBeTruthy();
     expect(screen.getByText(/3,500\.75 AUD|3500\.75 AUD/)).toBeTruthy();
 
+    // Completing the trip presses its stamp into the passport (ADR 0021).
     await fireEvent.press(screen.getByRole('button', { name: 'Mark completed' }));
+    expect(await screen.findByText('is complete.')).toBeTruthy();
+    expect(screen.getByRole('image', { name: /^Stamp: expedition complete/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'See the trip' }));
     expect(await screen.findByRole('button', { name: 'Back to planning' })).toBeTruthy();
   });
 
   it('deletes an expedition only after confirmation', async () => {
     await renderRouter('./src/app', { initialUrl: '/expedition/new' });
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'Maybe');
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // Straight to the trail, skipping the guided steps (ADR 0021).
+    await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
     jest.spyOn(Alert, 'alert').mockImplementationOnce((_t, _m, buttons?: AlertButton[]) => {
       buttons?.find((b) => b.text === 'Delete')?.onPress?.();
     });
@@ -147,7 +161,10 @@ describe('adding places by search', () => {
     }));
     await renderRouter('./src/app', { initialUrl: '/expedition/new' });
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'India, Bali, home');
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // Straight to the trail, skipping the guided steps (ADR 0021).
+    await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Add a place' }));
     await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Ubud');
     await fireEvent.press(await screen.findByRole('button', { name: 'Ubud, Bali, Indonesia' }));
@@ -160,6 +177,36 @@ describe('adding places by search', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Ubud, Bali, Indonesia' }));
     expect(await screen.findByText('Ubud is already in this itinerary.')).toBeTruthy();
     expect(screen.queryByLabelText('Stop 2: Ubud')).toBeNull();
+
+    // The trip on a full-screen map: its stops, and search to add another (tester feedback,
+    // 15 Nov 2026).
+    await fireEvent.press(screen.getByRole('button', { name: 'See on map' }));
+    expect(await screen.findByText('1 stop')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Stop 1: Ubud. Open' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Waypoint 1: Ubud' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Search for a stop to add' }));
+    mockClient.setGeocode(() => ({
+      status: 200,
+      body: {
+        results: [
+          {
+            providerId: 'photon',
+            placeRef: 'N456',
+            name: 'Canggu',
+            context: 'Bali, Indonesia',
+            kind: 'village',
+            countryCode: 'ID',
+            location: { lat: -8.6478, lng: 115.1385 },
+          },
+        ],
+      },
+    }));
+    await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Canggu');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Canggu, Bali, Indonesia' }));
+    expect(
+      await screen.findByText('Canggu added to the itinerary and saved to your atlas.'),
+    ).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Stop 2: Canggu. Open' })).toBeTruthy();
   });
 });
 
