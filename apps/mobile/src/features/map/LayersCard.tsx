@@ -1,5 +1,6 @@
 import { DESTINATION_STATUSES, type DestinationStatus } from '@wandering/domain';
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MapCard } from '@/ui/MapCard';
 import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
@@ -17,6 +18,7 @@ export function LayersCard({
   lineCount,
   onToggleLines,
   onClose,
+  children,
 }: {
   counts: Record<DestinationStatus, number>;
   hidden: ReadonlySet<DestinationStatus>;
@@ -25,10 +27,12 @@ export function LayersCard({
   lineCount: number;
   onToggleLines: () => void;
   onClose: () => void;
+  /** More layers below the places and routes (the Celestial Atlas). */
+  children?: ReactNode;
 }) {
   return (
     <MapCard title="On the map" onClose={onClose} closeLabel="Close layers" testID="map-layers">
-      <View style={styles.list}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
         {DESTINATION_STATUSES.map((s) => {
           const on = !hidden.has(s);
           const n = counts[s];
@@ -68,12 +72,14 @@ export function LayersCard({
             {showLines ? lineCount : 'hidden'}
           </Text>
         </Pressable>
-      </View>
+        {children}
+      </ScrollView>
     </MapCard>
   );
 }
 
 const styles = StyleSheet.create({
+  scroll: { maxHeight: 420 },
   list: { gap: 2 },
   item: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   label: { flex: 1 },

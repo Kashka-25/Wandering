@@ -1,6 +1,6 @@
 # Celestial Atlas: audit, research and proposed design
 
-*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A (the engine) and B (birth details) are built and tested. It answers Stages 1–3 of the Celestial Atlas
+*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A (engine), B (birth details) and C (map) are built and tested. It answers Stages 1–3 of the Celestial Atlas
 brief: what Wandering already has, how the astronomy should be calculated, what the licences allow, and
 how the feature fits in. It becomes ADR 0022 when the first code merges.*
 
@@ -344,7 +344,7 @@ Each stage ends with `npm run check` green and a PR.
 |---|---|---|
 | **A. Engine** ✓ | `packages/celestial`: ephemeris adapter, birth-time resolver with bundled tz data, 40 lines, proximity, crossings; Horizons and time zone fixtures | Nothing |
 | **B. Birth details** ✓ | Screen with place search, date and time pickers, accuracy levels, offset explanation and override; local table and migration | A |
-| **C. Map** | Celestial layer, approximate-time bands, legend and toggles in the layers card, planet tokens with contrast tests, web demo chart for Rowan | A, B, immersive branch merged |
+| **C. Map** ✓ | Celestial layer, approximate-time bands, legend and toggles in the layers card, planet tokens with contrast tests, web demo chart for Rowan | A, B, immersive branch merged |
 | **D. Meaning** | 40 interpretations, location report, compare places, disclaimer | A; texts approved (§9.5) |
 | **E. Travel** | Place-screen row, expedition card, save to places, reflection Moments | C, D |
 | **F. Premium** | Entitlements table + RLS + pgTAP, billing library, verification, paywall, tester grants | Decisions 9.1–9.2; Play account |
@@ -389,3 +389,27 @@ patterns that already exist. F depends on the Play Console set-up more than on c
   details" removes the row for good. The "Back up privately" switch comes with Stage G.
 - The schema version follows `feat/immersive-atlas` (v11), so this branch is built on top of it
   (PR #14).
+
+## 13. Stage C notes (20 November 2026)
+
+- **The Atlas draws your lines.** In "What the map shows" there is a new Celestial Atlas section:
+  - **Off / Simple / All 40.** Simple, the default, shows the Sun, Moon, Venus, Mars and Jupiter
+    (20 lines).
+  - Each planet can be switched on and off.
+  - A key explains the angles: MC solid, IC thin, AC long dash, DC short dash.
+  - Lines are labelled along their length (e.g. "Venus AC"). They sit under routes and journeys, on a
+    parchment casing.
+- **Without birth details**, the section offers "Add birth details". With details but no time, it asks
+  for a time, even a rough one, and draws nothing.
+- **A time window** is drawn as its middle line, plus a soft band of faint lines every 15 minutes across
+  the window.
+- **Planet colours** are design tokens (`planet` in `packages/design-tokens`):
+  - Sun `#8A5E0E` gold, Moon `#56626E` silver-slate, Mercury `#2F6658`, Venus `#A63A62` rose,
+    Mars `#A8291F` red, Jupiter `#4F3F9E` violet, Saturn `#4F4A3F` umber, Uranus `#176575` teal,
+    Neptune `#284F8C` sea blue, Pluto `#6B2E5F` plum.
+  - A test checks each reaches 3:1 on every land, park, wood and water colour of both map styles.
+- **The web demo**: Rowan has fictional birth details (Edinburgh, 12 March 1991, 07:42 GMT). They only
+  appear in a demo built with `EXPO_PUBLIC_CELESTIAL=1`. Checked in a browser: Rowan's Sun AC line runs
+  just west of Edinburgh, which fits a birth just after sunrise there.
+- **Not yet**: the view and hidden planets aren't remembered between visits. Tapping the map for a
+  location report comes with Stage D.
