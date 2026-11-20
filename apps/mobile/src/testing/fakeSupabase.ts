@@ -79,6 +79,8 @@ export function createFakeSupabase(initial: FakeSession | null) {
     destination_status_events: [] as Record<string, unknown>[],
     /** The newest test build, as app_releases holds it (null: none published). */
     app_releases: null as Record<string, unknown> | null,
+    /** The Celestial Atlas private backup (null: none). */
+    birth_charts: null as Record<string, unknown> | null,
   };
 
   /**
@@ -379,6 +381,7 @@ export function createFakeSupabase(initial: FakeSession | null) {
     /** Minimal query builder over one row per table (enough for the screens under test). */
     from: (table: keyof typeof tables) => {
       let patch: Record<string, unknown> | null = null;
+      let deleting = false;
       const row = () =>
         table === 'profiles' ? { ...tables.profiles, id: session?.user.id } : tables[table];
       const builder = {
@@ -391,12 +394,27 @@ export function createFakeSupabase(initial: FakeSession | null) {
           }
           return { data: null, error: null };
         },
+        /** Upsert: the row replaces the table's one row (one per account, as on the server). */
+        upsert: async (r: Record<string, unknown>) => {
+          calls.push({ method: `upsert:${table}`, args: r });
+          (tables as Record<string, unknown>)[table] = r;
+          return { data: null, error: null };
+        },
+        delete: () => {
+          deleting = true;
+          return builder;
+        },
         select: () => builder,
         eq: () => builder,
         is: () => builder,
         order: () => builder,
         /** Awaiting the query itself (no .single()) returns the table as a list. */
         then: (resolve: (v: { data: unknown; error: null }) => unknown) => {
+          if (deleting) {
+            calls.push({ method: `delete:${table}`, args: null });
+            (tables as Record<string, unknown>)[table] = null;
+            return Promise.resolve(resolve({ data: null, error: null }));
+          }
           // An update awaited without .single(): only a profile photo stamp is accepted.
           if (patch) {
             calls.push({ method: `update:${table}`, args: patch });

@@ -1,6 +1,6 @@
 # Celestial Atlas: audit, research and proposed design
 
-*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A–E (engine, birth details, map, meaning, travel) are built and tested. It answers Stages 1–3 of the Celestial Atlas
+*Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A–E and G (engine, birth details, map, meaning, travel, privacy) are built and tested; F (payments) and H (Ask the atlas) wait on decisions. It answers Stages 1–3 of the Celestial Atlas
 brief: what Wandering already has, how the astronomy should be calculated, what the licences allow, and
 how the feature fits in. It becomes ADR 0022 when the first code merges.*
 
@@ -349,7 +349,7 @@ Each stage ends with `npm run check` green and a PR.
 | **E. Travel** ✓ | Place-screen row, expedition card, save to places, reflection Moments | C, D |
 | **F. Premium** | Entitlements table + RLS + pgTAP, billing library, verification, paywall, tester grants | Decisions 9.1–9.2; Play account |
 | **H. Ask the atlas** | `ask-atlas` Edge Function, question screen, facts-only prompt, rate limits, tests | D, F |
-| **G. Privacy and release** | Optional backup table + pgTAP, export and deletion, policy, Data safety, store listing text | B, F |
+| **G. Privacy and release** ✓ (backup and documents; store text at launch) | Optional backup table + pgTAP, export and deletion, policy, Data safety, store listing text | B, F |
 
 Rough size: A and B are the careful core (about a third of the work). C–E are mostly UI on top of
 patterns that already exist. F depends on the Play Console set-up more than on code.
@@ -456,3 +456,26 @@ patterns that already exist. F depends on the Play Console set-up more than on c
   Birth details still never leave the phone.
 - **Not yet:** no new Atlas tab or onboarding card. The entry points are Profile → Birth details, the
   layers card, place cards, search results, place screens and expeditions.
+
+## 16. Stage G notes (20 November 2026)
+
+- **Back up privately** (decision 3) is on the birth details screen, off by default.
+  - Switching it on writes one row to `public.birth_charts` (migration `20261120002800`): owner-only for
+    select, insert, update and delete. The row carries no owner id from the app; the server fills it in
+    from the signed-in user.
+  - Saving updates the copy. Switching it off deletes it. "Delete my birth details" deletes both copies.
+  - On a new phone with nothing saved, the screen offers "Restore my birth details".
+- **pgTAP 025** checks that:
+  - the owner can read, change, export and delete the row;
+  - a friend, a stranger and anon can't see it or change it;
+  - nobody can write a row for someone else;
+  - impossible combinations are refused;
+  - deleting the account deletes the row.
+- **Export** includes `birth_chart` (without the account id). Account deletion cascades.
+- **Documents updated:** `PRIVACY_MODEL.md` (§4f and test 11), `DATABASE_SCHEMA.md`, the privacy
+  policy (a new row and a retention line) and the Data safety draft (Personal info → Other info, plus a
+  note to add Purchase history when the subscription launches). All are marked "when it launches".
+- **Staging:** the migration is not pushed yet. Push it with `npx supabase db push` when the feature is
+  ready to try against staging (needs Cassidy's OK, as always).
+- **At launch:** add the Celestial Atlas to the store listing text, and answer "Yes" to the Data safety
+  row.

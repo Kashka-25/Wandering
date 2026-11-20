@@ -158,9 +158,7 @@ describe('Celestial Atlas birth details', () => {
     expect(await screen.findByText('Lisbon, Portugal')).toBeTruthy();
     answerAlert('Delete');
     await fireEvent.press(screen.getByRole('button', { name: 'Delete my birth details' }));
-    expect(
-      await screen.findByText('Your birth details were deleted from this phone.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Your birth details were deleted.')).toBeTruthy();
     expect(await rows()).toHaveLength(0);
   });
 });

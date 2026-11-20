@@ -35,6 +35,7 @@ for as long as you chose.
 | Stories (text, a photo, a place name you type) | When you post one | To share a moment with friends | The friends you chose, until it ends (1 to 7 days) |
 | Friends, groups, blocks, reports | When you use them | To run Social Wandering safely | Friendships: the two people. Groups and blocks: only you. Reports: you and our moderators |
 | Reactions and replies to Stories | When you send them | Conversation | You and the Story's author |
+| Birth date, time and place (Celestial Atlas, when it launches) | If you add them | To draw your planetary lines and readings, worked out on your phone | Only you. Kept on your phone; a copy is kept on our server only if you switch on “Back up privately” |
 | Basic security logs (sign-ins, account changes) | Automatically | To keep accounts safe | You, and us when investigating abuse |
 
 Photos are re-encoded on your phone before they are stored, which removes hidden details such as where
@@ -61,6 +62,7 @@ your identity.
 | Stories | Until they end, then deleted within about a day |
 | Notifications | 90 days |
 | Deleted items | Removed from our servers within 30 days |
+| Birth details backup (Celestial Atlas) | Until you switch the backup off, delete your birth details or delete your account |
 
 ## Your choices and rights
 

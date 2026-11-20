@@ -103,6 +103,23 @@ Stopping or failing one has no effect on the other.
 - The flights, times, reference and price are found on the phone from that text. Photos and screenshots are never sent for reading.
 - To draw a booking on the expedition's map, flights are placed with a built-in airport table, on the phone. Other bookings' From and To text is looked up once, when saved, through the place search proxy (§4b): only that text and no position are sent. The points are stored inside the owner-only booking.
 
+## 4f. Celestial Atlas birth details (in development; proposal in `docs/proposals/CELESTIAL_ATLAS.md`)
+
+- Birth date, time and place are treated as sensitive: together with a name they can help someone
+  guess security answers.
+- **On the phone by default**: in the local `birth_charts` table (SQLCipher), never in the outbox,
+  never synced. "Delete my birth details" removes the row for good (no tombstone). "Remove my data from
+  this phone" removes it with everything else.
+- **Optional private backup**: only when the owner switches on "Back up privately" does the app write
+  one row to `public.birth_charts`, readable and writable by the owner only. Friends, other users and
+  anon can't read it or tell that it exists (pgTAP 025). Switching the backup off, or deleting the birth
+  details, deletes the row. Deleting the account deletes it (cascade). It is included in the export.
+- **All astronomy runs on the phone.** Lines, readings and comparisons are never sent anywhere. A
+  birthplace search sends only the typed text, with no map position and no date (§4b).
+- What syncs is only what the owner saves from a reading: a place (with a `celestial` tag and the
+  intention words) or a Moment. These are ordinary owner-only rows.
+- Interpretations come with a disclaimer that astrocartography is reflective, not scientific.
+
 ## 4b. Place search
 
 Place search goes through Wandering's `geocode` Edge Function, never straight from the phone to a provider (ADR 0004):
@@ -150,3 +167,5 @@ For users **A** (owner), **B** (friend), **C** (stranger), **D** (blocked by A):
 8. Notifications contain no coordinates.
 9. After A blocks D: no friendship remains, no group membership remains, and no access path exists.
 10. Account deletion removes every row owned by A. Export contains every row owned by A and nothing owned by anyone else.
+11. (Celestial Atlas) B, C and anon cannot read, change or delete A's birth-details backup, and A can't
+    write one for anyone else (pgTAP 025).

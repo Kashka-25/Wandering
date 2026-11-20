@@ -1,8 +1,17 @@
-import type { BirthChart } from '@wandering/local-data';
+import type { BirthChart, BirthChartInput } from '@wandering/local-data';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
+import { useSignedIn } from '@/features/auth/AuthProvider';
+import {
+  backUp,
+  backupEnabled,
+  findBackup,
+  markRestored,
+  turnBackupOff,
+  turnBackupOn,
+} from '@/features/celestial/backupApi';
 import {
   celestialEnabled,
   checkBirth,
@@ -40,7 +49,8 @@ function confirm(title: string, message: string, action: string): Promise<boolea
 }
 
 /**
- * Celestial Atlas: the moment and place of birth. Kept on this phone only. The time zone history
+ * Celestial Atlas: the moment and place of birth. Kept on this phone, with an optional private
+ * backup (owner-only on the server) that the person switches on. The time zone history
  * of the birthplace turns the local time into UTC, and the screen shows that working so people can
  * check it against what they know.
  */
@@ -53,6 +63,27 @@ export default function BirthDetailsScreen() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
   const repo = state.status === 'ready' ? state.birthCharts : null;
+  const { client } = useSignedIn();
+  const [backup, setBackup] = useState<boolean | null>(null);
+  const [restorable, setRestorable] = useState<BirthChartInput | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void backupEnabled().then((on) => live && setBackup(on));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // A new phone with nothing saved yet: offer the private backup, if there is one.
+  useEffect(() => {
+    if (saved !== null) return;
+    let live = true;
+    void findBackup(client).then((b) => live && setRestorable(b));
+    return () => {
+      live = false;
+    };
+  }, [saved, client]);
 
   useEffect(() => {
     if (!repo) return;
@@ -80,9 +111,19 @@ export default function BirthDetailsScreen() {
     if (!repo || check.status !== 'ready') return;
     setBusy(true);
     try {
-      setSaved(await repo.save(check.input));
+      const chart = await repo.save(check.input);
+      setSaved(chart);
       notifyLocalChange();
-      setNote({ text: 'Saved on this phone.', tone: 'ok' });
+      if (backup) {
+        try {
+          await backUp(client, chart);
+          setNote({ text: 'Saved on this phone and in your private backup.', tone: 'ok' });
+        } catch (e) {
+          setNote({ text: `Saved on this phone. ${(e as Error).message}`, tone: 'error' });
+        }
+      } else {
+        setNote({ text: 'Saved on this phone.', tone: 'ok' });
+      }
     } catch (e) {
       setNote({ text: (e as Error).message, tone: 'error' });
     } finally {
@@ -94,22 +135,72 @@ export default function BirthDetailsScreen() {
     if (!repo) return;
     const ok = await confirm(
       'Delete your birth details?',
-      'They are removed from this phone for good. Your Celestial Atlas lines go with them.',
+      backup
+        ? 'They are removed from this phone and from your private backup, for good. Your Celestial Atlas lines go with them.'
+        : 'They are removed from this phone for good. Your Celestial Atlas lines go with them.',
       'Delete',
     );
     if (!ok) return;
+    if (backup) {
+      try {
+        await turnBackupOff(client);
+        setBackup(false);
+      } catch (e) {
+        setNote({ text: (e as Error).message, tone: 'error' });
+        return;
+      }
+    }
     await repo.remove();
     notifyLocalChange();
     setSaved(null);
     setForm(emptyForm);
-    setNote({ text: 'Your birth details were deleted from this phone.', tone: 'ok' });
+    setNote({ text: 'Your birth details were deleted.', tone: 'ok' });
+  };
+
+  const toggleBackup = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      if (backup) {
+        await turnBackupOff(client);
+        setBackup(false);
+        setNote({
+          text: 'Your private backup was deleted. Your details stay on this phone.',
+          tone: 'ok',
+        });
+      } else {
+        await turnBackupOn(client, saved ?? null);
+        setBackup(true);
+        setNote({ text: 'Backed up privately. Only you can read it.', tone: 'ok' });
+      }
+    } catch (e) {
+      setNote({ text: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async () => {
+    if (!repo || !restorable) return;
+    const chart = await repo.save(restorable);
+    await markRestored();
+    setBackup(true);
+    setRestorable(null);
+    setSaved(chart);
+    setForm(formFromChart(chart));
+    notifyLocalChange();
+    setNote({ text: 'Restored from your private backup.', tone: 'ok' });
   };
 
   return (
     <Screen
       eyebrow="Celestial Atlas"
       title="Your birth details"
-      subtitle="Kept on this phone only. Never shared with friends."
+      subtitle={
+        backup
+          ? 'On this phone, with a private backup. Never shared with friends.'
+          : 'Kept on this phone only. Never shared with friends.'
+      }
       accessory={<Button label="Done" variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
@@ -118,6 +209,15 @@ export default function BirthDetailsScreen() {
           by about 110 km, so a time from a birth certificate is best.
         </Text>
       </Card>
+
+      {restorable && !saved ? (
+        <Card>
+          <View style={styles.section}>
+            <Text variant="body">A private backup of your birth details was found.</Text>
+            <Button label="Restore my birth details" onPress={() => void restore()} />
+          </View>
+        </Card>
+      ) : null}
 
       {saved === undefined ? (
         <Skeleton height={240} />
@@ -278,6 +378,32 @@ export default function BirthDetailsScreen() {
               </Text>
             ) : null}
             {saved ? (
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: !!backup, disabled: busy }}
+                accessibilityLabel="Back up privately"
+                accessibilityHint="Keeps a copy only you can read, so a new phone can restore it"
+                disabled={busy || backup === null}
+                onPress={() => void toggleBackup()}
+                style={styles.check}
+              >
+                <View style={[styles.box, backup && styles.boxOn]}>
+                  {backup ? (
+                    <Text variant="caption" color={theme.palette.parchment[50]}>
+                      ✓
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={styles.grow}>
+                  <Text variant="bodySm">Back up privately</Text>
+                  <Text variant="caption" color={theme.color.textSecondary}>
+                    Keeps a copy on Wandering’s server so a new phone can restore it. Only you can
+                    read it; friends never see it. Switch off to delete the copy.
+                  </Text>
+                </View>
+              </Pressable>
+            ) : null}
+            {saved ? (
               <Button
                 label="Delete my birth details"
                 variant="destructive"
@@ -308,4 +434,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: theme.color.brand },
+  grow: { flex: 1 },
 });

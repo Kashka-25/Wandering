@@ -64,6 +64,7 @@ job_status           : requested | processing | ready | failed | expired | cance
 | `activities` | `id`, `owner_id`, `destination_id` (nullable), `expedition_id` (nullable), `title`, `notes`, `done bool`, `position int` | 🟠 | Check: exactly one parent |
 | `expeditions` | `id`, `owner_id`, `title`, `description`, `region_name`, `start_date`, `end_date`, `budget_amount numeric(12,2)`, `budget_currency char(3)`, `intention`, `prep_notes`, `status expedition_status`, plus `itinerary`, `checklist`, `companions` and `bookings` as validated JSONB lists (built 2e, ADR 0013; `bookings` added by ADR 0018, with optional `origin_lat/lng` and `destination_lat/lng` map points by ADR 0020; `charted_on` and `completed_on` stamp dates by ADR 0021; cover and region box later) | 🟠 | Owner only. Synced by `sync_push/pull_expeditions`. Included in the export. The separate `expedition_destinations`, `checklist_items` and `expedition_companions` tables below are replaced by the lists (ADR 0013). |
 | `expedition_documents` | `id`, `owner_id`, `expedition_id` (FK, cascades), `booking_id` (nullable: the whole expedition), `file_name`, `mime_type` (PDF or JPEG), `object_path` = `{owner_id}/{id}.pdf\|.jpg`, `bytes`, `position`, timestamps, `deleted_at`, `file_removed_at` (ADR 0018) | 🔴 | Ticket and confirmation files. Owner only; refused until its file is in the `private-documents` bucket. Deleting the expedition deletes them, and `media-cleanup` removes the files. Synced by `sync_push/pull_expedition_documents`. Listed in the export. |
+| `birth_charts` | `owner_id` (PK, FK to the user, cascades), `birth_date`, `birth_time` (`HH:MM`, exact only), `time_accuracy` (`exact`, `window`, `unknown`), `window_start`, `window_end`, `place_name`, `lat`, `lng`, `tz_name`, `utc_offset_seconds`, `offset_overridden`, `utc_instant`, `engine_version`, timestamps | 🔴 | Celestial Atlas private backup, one row per account, written only when the owner switches on "Back up privately". Owner only, for all of select, insert, update and delete (pgTAP 025). Deleted for good when switched off. Included in the export. |
 | `expedition_destinations` | `expedition_id`, `destination_id`, `owner_id`, `position int`, `planned_arrival`, `planned_departure`, `notes`; PK (`expedition_id`, `destination_id`) | 🟠 | Unique (`expedition_id`, `position`) deferrable, for reordering |
 | `expedition_companions` | `id`, `expedition_id`, `owner_id`, `friend_id` (nullable), `display_name` | 🟠 | Informational only. **Grants no access** to the companion. |
 | `checklist_items` | `id`, `expedition_id`, `owner_id`, `label`, `done`, `position` | 🟠 | |
@@ -194,5 +195,7 @@ It adds these local-only tables:
 - `conflict_log`
 - `media_upload_queue`
 - `pending_review_journeys`
+- `birth_charts`: the Celestial Atlas birth details (schema v12). Never queued for sync. It is backed up
+  to the server table of the same name only when the owner switches that on.
 
 Social tables are not mirrored (ADR 0005).
