@@ -70,7 +70,8 @@ Deno.serve(async (req) => {
   const client = new Anthropic({ apiKey });
   try {
     const response = await client.beta.messages.create({
-      model: 'claude-opus-5-5',
+      // Sonnet 5.5: careful with the voice rules at half Opus's cost (Cassidy, 21 November 2026).
+      model: 'claude-sonnet-5-5',
       max_tokens: 16000,
       // A short, warm reply: low effort is plenty.
       output_config: { effort: 'low' },

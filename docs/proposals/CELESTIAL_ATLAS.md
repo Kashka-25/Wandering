@@ -497,7 +497,7 @@ patterns that already exist. F depends on the Play Console set-up more than on c
   - It checks sign-in, membership and the daily limit (20), through `note_atlas_question`, which keeps
     only who asked and when.
   - It then calls Claude with the official SDK (`npm:@anthropic-ai/sdk@1.6.0`, type-checked against
-    that version): model `claude-opus-5-5`, effort `low`, and server-side refusal fallback (`fallbacks:
+    that version): model `claude-sonnet-5-5` (Cassidy's choice, 21 November 2026), effort `low`, and server-side refusal fallback (`fallbacks:
     "default"`).
   - The system prompt is fixed and cached. It holds the voice rules: reflective, never fatalistic, no
     scores, no advice on health, money, safety, legal or relationship decisions, under 160 words,
@@ -508,10 +508,13 @@ patterns that already exist. F depends on the Play Console set-up more than on c
   - `has_entitlement`, plus `grant_entitlement` and `revoke_entitlement` (service role only).
   - Grant a tester:
     `npx supabase db query --linked "select public.grant_entitlement('<user id>', 'celestial_atlas', 'tester')"`.
-- **Cost:** each question is one short Claude Opus 5.5 call ($4 / $20 per million tokens). Roughly
-  1,500 tokens in (the system prompt is cached after the first) and up to ~300 words out, so about a
-  cent per question at most. Effort `low` keeps thinking short. A cheaper model (Claude Sonnet 5.5 or
-  Haiku 5.5) is a one-line change if Cassidy prefers.
+- **Cost:** each question is one short Claude Sonnet 5.5 call ($2 / $10 per million tokens). That is
+  roughly 0.5–1¢ including thinking at effort `low`: about half of Claude Opus 5.5 (1–2¢) and well
+  above Claude Haiku 5.5 (under 0.1¢).
+  - A member asking the full 20 a day for a month would cost about US$3–5. Most will ask far fewer.
+    Keep that in mind when setting the price and the daily limit.
+  - Sonnet was chosen over Haiku for its care with the voice rules and with tricky questions. Over
+    Opus, it keeps that quality at half the cost.
 - **To switch it on against staging** (each needs Cassidy's OK):
   1. Push the migrations: `npx supabase db push`.
   2. Set the key: `npx supabase secrets set ANTHROPIC_API_KEY=...` (Cassidy creates the key in the
