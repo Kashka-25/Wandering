@@ -1,6 +1,7 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { computeChart } from '@wandering/celestial';
 import { rowanBirthInput } from '@/demo/rowanBirth';
+import { resetKnownAccess } from '@/features/celestial/membership';
 import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
 
 let mockClient: ReturnType<typeof createFakeSupabase>;
@@ -121,10 +122,12 @@ describe('Ask the atlas', () => {
     );
   });
 
-  it('is part of the membership', async () => {
+  it('is part of the membership: others are taken to the membership screen', async () => {
     await saveRowan();
+    mockClient.setMember(false);
+    resetKnownAccess();
     await openAsk();
-    expect(await screen.findByText('Part of the Celestial Atlas membership')).toBeTruthy();
+    await waitFor(() => expect(screen).toHavePathname('/celestial'));
     expect(screen.queryByLabelText('Your question')).toBeNull();
     expect(askCalls()).toHaveLength(0);
   });

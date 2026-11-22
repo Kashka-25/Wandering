@@ -75,6 +75,7 @@ async function chooseDate() {
 describe('Celestial Atlas birth details', () => {
   it('turns a local birth time into UTC, shows the working, and saves it on this phone only', async () => {
     await renderRouter('./src/app', { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open the Celestial Atlas' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Birth details' }));
     expect(await screen.findByText('Your birth details')).toBeTruthy();
 
@@ -209,16 +210,13 @@ describe('checking a birth time', () => {
     );
   });
 
-  it('is only switched on in development builds or on purpose', () => {
-    const dev = (globalThis as { __DEV__?: boolean }).__DEV__;
+  it('is in every build unless a build leaves it out', () => {
     try {
-      (globalThis as { __DEV__?: boolean }).__DEV__ = false;
       delete process.env.EXPO_PUBLIC_CELESTIAL;
-      expect(celestialEnabled()).toBe(false);
-      process.env.EXPO_PUBLIC_CELESTIAL = '1';
       expect(celestialEnabled()).toBe(true);
+      process.env.EXPO_PUBLIC_CELESTIAL = '0';
+      expect(celestialEnabled()).toBe(false);
     } finally {
-      (globalThis as { __DEV__?: boolean }).__DEV__ = dev;
       delete process.env.EXPO_PUBLIC_CELESTIAL;
     }
   });

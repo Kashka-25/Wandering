@@ -524,3 +524,42 @@ patterns that already exist. F depends on the Play Console set-up more than on c
 - **Not yet:** questions across many places ("where in Europe for a creative retreat?"). Answering
   those would mean sending the whole chart, so it needs a different, privacy-safe design (e.g. the
   phone shortlisting places first).
+
+## 18. Open to everyone, as a Ko-fi membership (22 November 2026)
+
+Cassidy's decisions:
+- the whole Celestial Atlas is for members;
+- members pay with a monthly Ko-fi membership, matched to their account by email;
+- gift codes give friends free access, for 1 month by default.
+
+- **Everyone sees the Celestial Atlas** (Profile → Open the Celestial Atlas, and the layers card). A
+  build made with `EXPO_PUBLIC_CELESTIAL=0` leaves it out.
+- **The membership screen** (`/celestial`):
+  - Non-members see what membership includes, a sample reading for Rowan Avery in Lisbon, **Join on
+    Ko-fi** (`EXPO_PUBLIC_KOFI_URL`; "Memberships open soon" until it is set), **I've paid: check
+    again**, **Paid with a different email?** (claim by Ko-fi transaction id) and **Have a gift code?**.
+  - Members see "Member until …" and the way in.
+  - Birth details, readings, comparisons and Ask the atlas send non-members there. Map lines, the place
+    row and the expedition card show only for members.
+- **Ko-fi:**
+  - `kofi-webhook` (no sign-in; Ko-fi's verification token in the `KOFI_VERIFICATION_TOKEN` secret)
+    counts only membership payments (`is_subscription_payment`, or type `Subscription`).
+  - Each payment extends access to 35 days after it was paid. Ko-fi has no "membership ended" event,
+    so access lapses on its own if payments stop.
+  - Ko-fi retries until it gets a 200; recording is idempotent by `message_id`.
+- **Gift codes:**
+  - `npm run celestial:gift` (`--days 30`, `--uses 1`, `--valid 90`, `--note "For Bea"`) makes a code
+    like `WANDER-ABCD-EFGH-JKMN` and saves only its hash on staging.
+  - Friends redeem it in the app. Wrong guesses are limited to 10 a day.
+- **Google Play:** the Ko-fi link is only for the direct-download build. A Play build must use Play
+  Billing for this, or leave the membership out (see `docs/release/DATA_SAFETY.md`).
+- **To switch it on** (each needs Cassidy's OK):
+  1. Push migration `20261122003000` and deploy `kofi-webhook`.
+  2. In Ko-fi → Settings → API, set the webhook URL to
+     `https://pbivqtcwutiuogpyimnj.supabase.co/functions/v1/kofi-webhook`.
+  3. Copy the verification token into `npx supabase secrets set KOFI_VERIFICATION_TOKEN=...`.
+  4. Create the monthly membership tier on Ko-fi, and add `EXPO_PUBLIC_KOFI_URL=<your Ko-fi page>` to
+     `apps/mobile/.env.local`.
+  5. Build and publish the test app.
+- **Tests:** pgTAP 027 (payments, claims, extension, codes, limits), webhook parsing (9 tests) and the
+  membership screen (7 tests).

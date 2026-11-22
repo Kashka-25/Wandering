@@ -41,12 +41,6 @@ export function askBody(
   };
 }
 
-/** Is the signed-in person a Celestial Atlas member? */
-export async function isMember(client: SupabaseClient): Promise<boolean> {
-  const { data, error } = await client.rpc('has_entitlement', { p_product: 'celestial_atlas' });
-  return !error && data === true;
-}
-
 export async function askAtlas(client: SupabaseClient, body: AskBody): Promise<string> {
   const { data, error } = await client.functions.invoke<{ answer?: string }>('ask-atlas', { body });
   if (error) {

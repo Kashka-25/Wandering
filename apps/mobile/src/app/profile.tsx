@@ -260,12 +260,12 @@ export default function ProfileScreen() {
           <View style={styles.section}>
             <Text variant="h3">Celestial Atlas</Text>
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              In development. Your birth details, kept on this phone only.
+              Where your planetary lines fall on Earth, and what places may bring up for you.
             </Text>
             <Button
-              label="Birth details"
+              label="Open the Celestial Atlas"
               variant="secondary"
-              onPress={() => router.push('/celestial/birth')}
+              onPress={() => router.push('/celestial')}
             />
           </View>
         </Card>

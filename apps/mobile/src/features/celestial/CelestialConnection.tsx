@@ -9,6 +9,7 @@ import { Card } from '@/ui/Card';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 import { celestialEnabled } from './birthDetails';
+import { useMembership } from './membership';
 import { bandLabel } from './ReportParts';
 import { useBirthChart } from './useBirthChart';
 
@@ -27,11 +28,13 @@ export function PlaceCelestialRow({
 }) {
   const router = useRouter();
   const birth = useBirthChart();
+  const { access } = useMembership();
   const near = useMemo(
     () => (birth.status === 'ready' ? linesNear(birth.chart, location) : []),
     [birth, location],
   );
-  if (!celestialEnabled() || birth.status !== 'ready' || near.length === 0) return null;
+  if (!celestialEnabled() || !access?.member || birth.status !== 'ready' || near.length === 0)
+    return null;
   const [first, ...rest] = near;
   if (!first) return null;
   return (
@@ -108,6 +111,7 @@ export function ExpeditionCelestialCard({
   const router = useRouter();
   const birth = useBirthChart();
   const [hidden, setHidden] = useHidden(expeditionId);
+  const { access } = useMembership();
   const touched = useMemo(() => {
     if (birth.status !== 'ready') return [];
     return comparePlaces(
@@ -116,7 +120,13 @@ export function ExpeditionCelestialCard({
     ).filter((c) => c.lines.length > 0);
   }, [birth, stops]);
 
-  if (!celestialEnabled() || birth.status !== 'ready' || stops.length === 0 || hidden === null)
+  if (
+    !celestialEnabled() ||
+    !access?.member ||
+    birth.status !== 'ready' ||
+    stops.length === 0 ||
+    hidden === null
+  )
     return null;
   if (hidden) {
     return (

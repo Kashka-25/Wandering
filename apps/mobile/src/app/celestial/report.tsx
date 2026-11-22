@@ -2,6 +2,7 @@ import { BODY_NAMES, locationReport, themeList } from '@wandering/celestial';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { MembersOnly } from '@/features/celestial/MembersOnly';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { aboutKm, Disclaimer, ReportLineCard } from '@/features/celestial/ReportParts';
 import { useBirthChart } from '@/features/celestial/useBirthChart';
@@ -17,7 +18,7 @@ import { theme } from '@/ui/theme';
  * interpretations), lines crossing nearby, and the themes the place leans towards. Worked out on the
  * phone; nothing is sent anywhere.
  */
-export default function CelestialReportScreen() {
+function CelestialReportScreenInner() {
   const router = useRouter();
   const params = useLocalSearchParams<{
     lat?: string;
@@ -186,3 +187,11 @@ export default function CelestialReportScreen() {
 }
 
 const styles = StyleSheet.create({ section: { gap: theme.space.sm } });
+
+export default function CelestialReportScreen() {
+  return (
+    <MembersOnly>
+      <CelestialReportScreenInner />
+    </MembersOnly>
+  );
+}

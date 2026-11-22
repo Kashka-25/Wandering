@@ -2,6 +2,7 @@ import { BODY_NAMES, comparePlaces, themeList } from '@wandering/celestial';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { MembersOnly } from '@/features/celestial/MembersOnly';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { bandLabel, Disclaimer } from '@/features/celestial/ReportParts';
 import { useBirthChart } from '@/features/celestial/useBirthChart';
@@ -27,7 +28,7 @@ interface Candidate {
  * touch it. No scores, no ranking, no "best place". Up to four places: the one you came from and
  * any of your saved places.
  */
-export default function CelestialCompareScreen() {
+function CelestialCompareScreenInner() {
   const router = useRouter();
   const params = useLocalSearchParams<{ lat?: string; lng?: string; name?: string }>();
   const birth = useBirthChart();
@@ -180,3 +181,11 @@ const styles = StyleSheet.create({
   },
   boxOn: { backgroundColor: theme.color.brand },
 });
+
+export default function CelestialCompareScreen() {
+  return (
+    <MembersOnly>
+      <CelestialCompareScreenInner />
+    </MembersOnly>
+  );
+}

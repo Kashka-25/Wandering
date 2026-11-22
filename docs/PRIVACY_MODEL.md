@@ -136,9 +136,18 @@ Stopping or failing one has no effect on the other.
 
 ### Memberships (`entitlements`)
 
-- People can read their own entitlement rows; only the server grants or revokes them (a verified
-  Google Play purchase in Stage F, or a tester grant by hand). Included in the export; deleted with the
-  account (pgTAP 026).
+- People can read their own entitlement rows; only the server grants or revokes them (a tester grant by
+  hand, a Ko-fi payment, a gift code, or later a verified Google Play purchase). Included in the export;
+  deleted with the account (pgTAP 026).
+- **Ko-fi** (monthly membership): the `kofi-webhook` function accepts only calls carrying Ko-fi's
+  verification token. It records membership payments in `private.kofi_payments` (email, amount,
+  currency, tier, date, transaction id; never card details) and gives the account with the same email
+  access until 35 days after the payment. Payment rows are deleted after 400 days. Someone who paid
+  with another email claims it with the transaction id from their receipt (wrong guesses are limited to
+  10 a day). Ko-fi can't say when a membership ends, so access simply lapses when payments stop.
+- **Gift codes**: made only by Cassidy's script with the service key; only a SHA-256 hash of each code
+  is stored. Single-use by default, with a redeem-by date; wrong codes are limited to 10 a day per
+  person (pgTAP 027).
 
 ## 4b. Place search
 
@@ -191,3 +200,6 @@ For users **A** (owner), **B** (friend), **C** (stranger), **D** (blocked by A):
     write one for anyone else (pgTAP 025).
 12. (Celestial Atlas) Nobody can grant themselves an entitlement or read the question log, and only
     members within the daily limit can ask the atlas (pgTAP 026).
+13. (Celestial Atlas) Only the server records Ko-fi payments or makes gift codes; payments unlock only
+    the matching email or a correct transaction-id claim; codes are hashed, single-use and expire
+    (pgTAP 027).

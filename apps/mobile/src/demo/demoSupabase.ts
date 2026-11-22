@@ -247,6 +247,9 @@ export function createDemoSupabase(): SupabaseClient {
 
       // Celestial Atlas: Rowan is shown as a member, so the Ask the atlas screen can be seen.
       if (fn === 'has_entitlement') return { data: true, error: null };
+      if (fn === 'celestial_access')
+        return { data: { member: true, until: null, open_ended: true }, error: null };
+      if (fn === 'claim_my_kofi_payments') return { data: 0, error: null };
 
       if (fn === 'post_story') return unavailable('Stories');
 

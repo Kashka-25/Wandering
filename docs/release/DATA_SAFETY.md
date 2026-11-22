@@ -29,9 +29,11 @@ chose is a feature you start, which Google counts as user-initiated and not "sha
 | Device or other IDs | No | | | No advertising ID is used |
 | Contacts, calendar, health, financial, audio, web browsing | No | | | Booking prices are typed notes, not payment information |
 
-**When the Celestial Atlas subscription launches**, add Financial info → Purchase history (collected,
-required for subscribers, App functionality and Account management): Google Play reports the purchase
-and Wandering keeps an entitlement record. Payment details stay with Google.
+**Celestial Atlas membership:** answer Financial info → Purchase history (collected, optional, App
+functionality and Account management). Today Ko-fi reports each membership payment (email, amount,
+date, transaction id) and Wandering keeps it for 400 days with an entitlement record. **On Google Play
+the Ko-fi link must not appear in the app**: unlocking features bought inside a Play app has to use
+Google Play Billing, so the Play build needs Play Billing (Stage F) or the membership left out.
 
 **Is data processed ephemerally?** Live location: kept only as the current position and deleted when
 sharing ends, but it is stored briefly, so answer "No" to ephemeral to be safe.

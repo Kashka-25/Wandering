@@ -3,6 +3,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useData } from '@/data/DataProvider';
+import { MembersOnly } from '@/features/celestial/MembersOnly';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import {
   backUp,
@@ -54,7 +55,7 @@ function confirm(title: string, message: string, action: string): Promise<boolea
  * of the birthplace turns the local time into UTC, and the screen shows that working so people can
  * check it against what they know.
  */
-export default function BirthDetailsScreen() {
+function BirthDetailsScreenInner() {
   const router = useRouter();
   const { state, notifyLocalChange } = useData();
   const [saved, setSaved] = useState<BirthChart | null | undefined>(undefined);
@@ -436,3 +437,11 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: theme.color.brand },
   grow: { flex: 1 },
 });
+
+export default function BirthDetailsScreen() {
+  return (
+    <MembersOnly>
+      <BirthDetailsScreenInner />
+    </MembersOnly>
+  );
+}

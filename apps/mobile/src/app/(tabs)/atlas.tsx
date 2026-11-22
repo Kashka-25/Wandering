@@ -6,6 +6,7 @@ import type { CelestialBody } from '@wandering/celestial';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { CelestialLayers } from '@/features/celestial/CelestialLayers';
+import { useMembership } from '@/features/celestial/membership';
 import { overlayFor, type CelestialView } from '@/features/celestial/celestialMap';
 import { useDestinations } from '@/features/destinations/useDestinations';
 import { useImmersive } from '@/features/map/immersive';
@@ -69,7 +70,9 @@ export default function AtlasScreen() {
   const [locateNote, setLocateNote] = useState<string | null>(null);
   const [holdHint, holdHintDone] = useOnceHint('atlas-hold');
   // Celestial Atlas (in development): the saved birth chart, which lines to draw, and planets hidden.
-  const celestialOn = celestialEnabled();
+  const celestialAvailable = celestialEnabled();
+  const { access: celestialAccess } = useMembership();
+  const celestialOn = celestialAvailable && celestialAccess?.member === true;
   const birth = useLocalQuery(
     async (d) => (celestialOn ? await d.birthCharts.mine() : null),
     [celestialOn],
@@ -296,9 +299,17 @@ export default function AtlasScreen() {
       onToggleLines={() => setShowLines((v) => !v)}
       onClose={() => setPanel('none')}
     >
-      {celestialOn ? (
+      {celestialAvailable ? (
         <CelestialLayers
-          status={!chart ? 'no-chart' : chart.utcInstant ? 'ready' : 'no-time'}
+          status={
+            !celestialOn
+              ? 'not-member'
+              : !chart
+                ? 'no-chart'
+                : chart.utcInstant
+                  ? 'ready'
+                  : 'no-time'
+          }
           view={celestialView}
           onView={setCelestialView}
           hidden={hiddenBodies}
@@ -311,7 +322,7 @@ export default function AtlasScreen() {
           }
           onAddDetails={() => {
             setPanel('none');
-            router.push('/celestial/birth');
+            router.push(celestialOn ? '/celestial/birth' : '/celestial');
           }}
         />
       ) : null}

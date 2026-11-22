@@ -27,7 +27,7 @@ export function CelestialLayers({
   onAddDetails,
 }: {
   /** No birth details yet, details without a time, or ready to draw. */
-  status: 'no-chart' | 'no-time' | 'ready';
+  status: 'not-member' | 'no-chart' | 'no-time' | 'ready';
   view: CelestialView;
   onView: (view: CelestialView) => void;
   hidden: ReadonlySet<CelestialBody>;
@@ -40,12 +40,20 @@ export function CelestialLayers({
       {status !== 'ready' ? (
         <>
           <Text variant="caption" color={theme.color.textSecondary}>
-            {status === 'no-chart'
-              ? 'Add your birth details to see where your planetary lines fall.'
-              : 'Add a birth time (even a rough one) to draw your lines.'}
+            {status === 'not-member'
+              ? 'See where your planetary lines fall on Earth, and what places may bring up for you.'
+              : status === 'no-chart'
+                ? 'Add your birth details to see where your planetary lines fall.'
+                : 'Add a birth time (even a rough one) to draw your lines.'}
           </Text>
           <Button
-            label={status === 'no-chart' ? 'Add birth details' : 'Add a birth time'}
+            label={
+              status === 'not-member'
+                ? 'Discover the Celestial Atlas'
+                : status === 'no-chart'
+                  ? 'Add birth details'
+                  : 'Add a birth time'
+            }
             variant="secondary"
             size="compact"
             onPress={onAddDetails}

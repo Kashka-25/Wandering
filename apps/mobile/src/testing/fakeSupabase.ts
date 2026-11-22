@@ -55,7 +55,12 @@ export function createFakeSupabase(initial: FakeSession | null) {
       ? { status: 200, body: { results: [geocodeFixture[1]] } }
       : { status: 200, body: { results: geocodeFixture } };
   /** Celestial Atlas membership, and what the ask-atlas function answers. */
-  let member = false;
+  // Members by default, so Celestial Atlas screens can be tested; tests of the locked state turn it off.
+  let member = true;
+  let memberUntil: string | null = null;
+  /** What redeem_gift_code and claim_kofi_payment answer. */
+  let giftAnswer = 'ok';
+  let kofiClaimAnswer = 'ok';
   let askAtlas: (body: Record<string, unknown>) => { status: number; body: unknown } = () => ({
     status: 200,
     body: { answer: 'Lisbon may bring warmth and connection. What would you love to share there?' },
@@ -253,6 +258,16 @@ export function createFakeSupabase(initial: FakeSession | null) {
         return social.nearby;
       case 'has_entitlement':
         return member;
+      case 'celestial_access':
+        return { member, until: memberUntil, open_ended: member && !memberUntil };
+      case 'claim_my_kofi_payments':
+        return 0;
+      case 'redeem_gift_code':
+        if (giftAnswer === 'ok') member = true;
+        return giftAnswer;
+      case 'claim_kofi_payment':
+        if (kofiClaimAnswer === 'ok') member = true;
+        return kofiClaimAnswer;
       case 'my_blocks':
         return social.people
           .filter((p) => social.blocked.has(p.id))
@@ -276,8 +291,15 @@ export function createFakeSupabase(initial: FakeSession | null) {
       ticketText = fn;
     },
     /** Makes the signed-in person a Celestial Atlas member (or not). */
-    setMember: (on: boolean) => {
+    setMember: (on: boolean, until: string | null = null) => {
       member = on;
+      memberUntil = until;
+    },
+    setGiftAnswer: (answer: string) => {
+      giftAnswer = answer;
+    },
+    setKofiClaimAnswer: (answer: string) => {
+      kofiClaimAnswer = answer;
     },
     setAskAtlas: (fn: typeof askAtlas) => {
       askAtlas = fn;

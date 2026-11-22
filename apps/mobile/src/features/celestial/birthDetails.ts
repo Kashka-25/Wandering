@@ -12,11 +12,11 @@ import type { BirthChart, BirthChartInput, TimeAccuracy } from '@wandering/local
 import { dayName, parseDay } from '@/ui/calendar';
 
 /**
- * The Celestial Atlas is being built now and released later. It shows in development builds, or
- * when a build sets EXPO_PUBLIC_CELESTIAL=1; release builds for friends don't have it.
+ * The Celestial Atlas is open to everyone, as a membership (Cassidy, 22 November 2026). A build made
+ * with EXPO_PUBLIC_CELESTIAL=0 leaves it out entirely.
  */
 export function celestialEnabled(): boolean {
-  return (typeof __DEV__ !== 'undefined' && __DEV__) || process.env.EXPO_PUBLIC_CELESTIAL === '1';
+  return process.env.EXPO_PUBLIC_CELESTIAL !== '0';
 }
 
 export const ENGINE_VERSION = `${astronomyEngine.name}, tz ${TZDATA_VERSION}`;

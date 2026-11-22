@@ -1,9 +1,10 @@
 import { locationReport } from '@wandering/celestial';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { MembersOnly } from '@/features/celestial/MembersOnly';
 import { useSignedIn } from '@/features/auth/AuthProvider';
-import { askAtlas, askBody, isMember, SUGGESTED_QUESTIONS } from '@/features/celestial/askApi';
+import { askAtlas, askBody, SUGGESTED_QUESTIONS } from '@/features/celestial/askApi';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { Disclaimer } from '@/features/celestial/ReportParts';
 import { useBirthChart } from '@/features/celestial/useBirthChart';
@@ -21,7 +22,7 @@ import { theme } from '@/ui/theme';
  * Claude. The phone sends only the question and the facts for that place (nearby lines, crossings,
  * themes); never the birth details. Part of the Celestial Atlas membership.
  */
-export default function AskAtlasScreen() {
+function AskAtlasScreenInner() {
   const router = useRouter();
   const { client } = useSignedIn();
   const offline = useIsOffline();
@@ -43,19 +44,10 @@ export default function AskAtlasScreen() {
         : null,
     [birth, lat, lng],
   );
-  const [member, setMember] = useState<boolean | null>(null);
   const [question, setQuestion] = useState('');
   const [asked, setAsked] = useState<{ question: string; answer: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    void isMember(client).then((m) => live && setMember(m));
-    return () => {
-      live = false;
-    };
-  }, [client]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/atlas'));
   if (!celestialEnabled()) return <Redirect href="/atlas" />;
@@ -83,22 +75,11 @@ export default function AskAtlasScreen() {
       subtitle={`About ${name}`}
       accessory={<Button label="Done" variant="ghost" onPress={close} />}
     >
-      {birth.status === 'loading' || member === null ? (
+      {birth.status === 'loading' ? (
         <Skeleton height={160} />
       ) : !report ? (
         <Card>
           <Text variant="body">Add your birth details, with a time, to ask about places.</Text>
-        </Card>
-      ) : !member ? (
-        <Card>
-          <View style={styles.section}>
-            <Text variant="h3">Part of the Celestial Atlas membership</Text>
-            <Text variant="bodySm" color={theme.color.textSecondary}>
-              Members can ask the atlas about any place, and get a reflective answer drawn from
-              their own lines. Your readings, map and comparisons stay free to explore while
-              Wandering is being tested.
-            </Text>
-          </View>
         </Card>
       ) : (
         <>
@@ -191,3 +172,11 @@ const styles = StyleSheet.create({
     borderColor: theme.hairline,
   },
 });
+
+export default function AskAtlasScreen() {
+  return (
+    <MembersOnly>
+      <AskAtlasScreenInner />
+    </MembersOnly>
+  );
+}
