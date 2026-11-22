@@ -126,8 +126,16 @@ describe('Celestial Atlas membership', () => {
     expect(screen.queryByRole('button', { name: 'Join on Ko-fi' })).toBeNull();
   });
 
-  it('says memberships open soon when no Ko-fi page is set for the build', async () => {
+  it('links to the Ko-fi page by default', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     delete process.env.EXPO_PUBLIC_KOFI_URL;
+    await renderRouter('./src/app', { initialUrl: '/celestial' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Join on Ko-fi' }));
+    expect(open).toHaveBeenCalledWith('https://ko-fi.com/yourownuniverse');
+  });
+
+  it('says memberships open soon when a build turns the Ko-fi link off', async () => {
+    process.env.EXPO_PUBLIC_KOFI_URL = '';
     await renderRouter('./src/app', { initialUrl: '/celestial' });
     expect(await screen.findByText('Memberships open soon.')).toBeTruthy();
   });

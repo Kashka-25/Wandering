@@ -8,8 +8,13 @@ import { useSignedIn } from '@/features/auth/AuthProvider';
  * claimed with the Ko-fi transaction id), a gift code, or a tester grant. The server decides; the
  * app only asks.
  */
-/** The Ko-fi membership page (EXPO_PUBLIC_KOFI_URL), or '' until it is set for the build. */
-export const kofiUrl = () => process.env.EXPO_PUBLIC_KOFI_URL ?? '';
+/** Cassidy's Ko-fi page, where members join. A public link, not a secret. */
+export const KOFI_PAGE = 'https://ko-fi.com/yourownuniverse';
+/**
+ * The Ko-fi membership page. A build can point elsewhere with EXPO_PUBLIC_KOFI_URL, or set it to an
+ * empty value to show "Memberships open soon" instead (a Google Play build must not link to Ko-fi).
+ */
+export const kofiUrl = () => process.env.EXPO_PUBLIC_KOFI_URL ?? KOFI_PAGE;
 
 export interface Access {
   member: boolean;

@@ -536,7 +536,8 @@ Cassidy's decisions:
   build made with `EXPO_PUBLIC_CELESTIAL=0` leaves it out.
 - **The membership screen** (`/celestial`):
   - Non-members see what membership includes, a sample reading for Rowan Avery in Lisbon, **Join on
-    Ko-fi** (`EXPO_PUBLIC_KOFI_URL`; "Memberships open soon" until it is set), **I've paid: check
+    Ko-fi** (https://ko-fi.com/yourownuniverse; a build can override it with `EXPO_PUBLIC_KOFI_URL`, or
+    set it empty to show "Memberships open soon"), **I've paid: check
     again**, **Paid with a different email?** (claim by Ko-fi transaction id) and **Have a gift code?**.
   - Members see "Member until …" and the way in.
   - Birth details, readings, comparisons and Ask the atlas send non-members there. Map lines, the place
@@ -558,8 +559,8 @@ Cassidy's decisions:
   2. In Ko-fi → Settings → API, set the webhook URL to
      `https://pbivqtcwutiuogpyimnj.supabase.co/functions/v1/kofi-webhook`.
   3. Copy the verification token into `npx supabase secrets set KOFI_VERIFICATION_TOKEN=...`.
-  4. Create the monthly membership tier on Ko-fi, and add `EXPO_PUBLIC_KOFI_URL=<your Ko-fi page>` to
-     `apps/mobile/.env.local`.
+  4. Create the monthly membership tier on Ko-fi (the app already links to
+     https://ko-fi.com/yourownuniverse).
   5. Build and publish the test app.
 - **Tests:** pgTAP 027 (payments, claims, extension, codes, limits), webhook parsing (9 tests) and the
   membership screen (7 tests).
