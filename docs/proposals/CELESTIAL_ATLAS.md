@@ -550,7 +550,7 @@ Cassidy's decisions:
   - Ko-fi retries until it gets a 200; recording is idempotent by `message_id`.
 - **Gift codes:**
   - `npm run celestial:gift` (`--days 30`, `--uses 1`, `--valid 90`, `--note "For Bea"`) makes a code
-    like `WANDER-ABCD-EFGH-JKMN` and saves only its hash on staging.
+    like `MOON-HARBOUR-27` (or your own, with `--code`) and saves only its hash on staging.
   - Friends redeem it in the app. Wrong guesses are limited to 10 a day.
 - **Google Play:** the Ko-fi link is only for the direct-download build. A Play build must use Play
   Billing for this, or leave the membership out (see `docs/release/DATA_SAFETY.md`).

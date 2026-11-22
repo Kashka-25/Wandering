@@ -5,9 +5,11 @@
  *   npm run celestial:gift                        one person, 30 days, redeem within 90 days
  *   npm run celestial:gift -- --days 90 --note "For Bea"
  *   npm run celestial:gift -- --uses 5            one code for up to five friends
+ *   npm run celestial:gift -- --code "Starry Friends 2026"   choose the code yourself
  *
  * Options: --days (access length, default 30), --uses (people, default 1), --valid (days to redeem
- * it, default 90), --note (for you; kept on the server with the code).
+ * it, default 90), --note (for you; kept on the server with the code), --code (your own wording: at
+ * least 10 letters or numbers). Codes ignore capitals, spaces and dashes when friends type them.
  *
  * Saves the code on staging with the staging secret key from the Supabase CLI (never printed or
  * stored). Only a hash of the code is kept, so copy it from here: it can't be looked up later.
@@ -38,11 +40,86 @@ const uses = int('uses', 1, 1, 100);
 const valid = int('valid', 90, 1, 365);
 const note = String(opt('note', '')).slice(0, 200) || null;
 
-// No look-alike characters (0/O, 1/I/L), so codes are easy to read out and type. 12 random
-// characters from 31 is about 59 bits: far too many to guess, and wrong tries are limited too.
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const block = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
-const code = `WANDER-${block()}-${block()}-${block()}`;
+// Easy to read out and type: two words and a number, like MOON-HARBOUR-27. About 95,000
+// combinations; each person gets only 10 wrong tries a day, so guessing one isn't practical.
+const SKY = [
+  'MOON',
+  'STAR',
+  'COMET',
+  'ORBIT',
+  'NOVA',
+  'AURORA',
+  'VENUS',
+  'MARS',
+  'LUNA',
+  'SOLAR',
+  'ZENITH',
+  'DAWN',
+  'DUSK',
+  'NORTH',
+  'SOUTH',
+  'EAST',
+  'WEST',
+  'TIDE',
+  'ATLAS',
+  'COMPASS',
+  'GALAXY',
+  'NEBULA',
+  'METEOR',
+  'JUPITER',
+  'SATURN',
+  'NEPTUNE',
+  'POLAR',
+  'TWILIGHT',
+  'GOLDEN',
+  'SILVER',
+];
+const PLACE = [
+  'HARBOUR',
+  'VOYAGE',
+  'JOURNEY',
+  'MEADOW',
+  'ISLAND',
+  'RIVER',
+  'FOREST',
+  'CANYON',
+  'VALLEY',
+  'SUMMIT',
+  'LAGOON',
+  'GARDEN',
+  'MARKET',
+  'BRIDGE',
+  'CASTLE',
+  'COAST',
+  'DESERT',
+  'GLACIER',
+  'HIGHWAY',
+  'LANTERN',
+  'MAPLE',
+  'OASIS',
+  'ORCHARD',
+  'PASSAGE',
+  'PIER',
+  'PLAZA',
+  'TRAIL',
+  'VOLCANO',
+  'WILLOW',
+  'HORIZON',
+  'ROAD',
+  'CAMPFIRE',
+  'CITY',
+  'HAVEN',
+  'ROUTE',
+];
+const pick = (list) => list[randomInt(list.length)];
+const own = opt('code', null);
+const code = own
+  ? String(own).trim().toUpperCase()
+  : `${pick(SKY)}-${pick(PLACE)}-${randomInt(10, 100)}`;
+if (code.replace(/[^A-Za-z0-9]/g, '').length < 10) {
+  console.error('A code needs at least 10 letters or numbers; spaces and dashes are ignored.');
+  process.exit(1);
+}
 
 let secret;
 try {

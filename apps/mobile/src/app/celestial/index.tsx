@@ -177,7 +177,7 @@ export default function CelestialHomeScreen() {
                 value={code}
                 onChangeText={setCode}
                 autoCapitalize="characters"
-                placeholder="WANDER-XXXX-XXXX"
+                placeholder="e.g. MOON-HARBOUR-27"
               />
               <Button
                 label="Redeem"
