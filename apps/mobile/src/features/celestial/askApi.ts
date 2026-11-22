@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { LocationReport } from '@wandering/celestial';
+import { themeWord, type LocationReport } from '@wandering/celestial';
 
 /**
  * Ask the atlas (proposal §9.1). What goes to Wandering's `ask-atlas` function: the question, the
@@ -36,7 +36,8 @@ export function askBody(
       b: [c.b.body, c.b.angle],
       km: Math.round(c.km),
     })),
-    themes: [...report.themes],
+    // The words people see in readings ("self-expression"), not the internal names.
+    themes: report.themes.map(themeWord),
   };
 }
 
