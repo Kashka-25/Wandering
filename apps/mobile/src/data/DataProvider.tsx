@@ -1,6 +1,7 @@
 import NetInfo from '@react-native-community/netinfo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  BirthChartsRepository,
   DestinationsRepository,
   DocumentsRepository,
   ExpeditionsRepository,
@@ -48,6 +49,8 @@ export type DataState =
       documents: DocumentsRepository;
       routes: RoutesRepository;
       journeys: JourneysRepository;
+      /** Celestial Atlas birth details: on this phone only, never synced. */
+      birthCharts: BirthChartsRepository;
       sync: SyncEngine;
     };
 
@@ -132,6 +135,7 @@ export function DataProvider({
           documents: new DocumentsRepository(deps),
           routes: new RoutesRepository(deps),
           journeys: new JourneysRepository(deps),
+          birthCharts: new BirthChartsRepository(deps),
           sync: new SyncEngine({
             db,
             ownerId: userId,

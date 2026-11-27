@@ -14,3 +14,4 @@ apps/mobile/dist-demo
 apps/mobile/src/demo/rowanAvery.json
 apps/mobile/expo-env.d.ts
 apps/mobile/public/maplibre-gl-worker.mjs
+packages/celestial/src/tzdata.generated.ts

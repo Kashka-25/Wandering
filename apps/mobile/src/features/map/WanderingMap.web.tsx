@@ -22,6 +22,12 @@ import {
   useDrawnRoutes,
   useInkFraction,
 } from './routeLines';
+import {
+  CELESTIAL_BANDS_SOURCE,
+  CELESTIAL_LINES_SOURCE,
+  celestialLayers,
+  EMPTY_COLLECTION,
+} from '@/features/celestial/celestialMap';
 import type { WanderingMapProps } from './WanderingMap';
 import { publicUrl } from '@/lib/publicUrl';
 
@@ -55,6 +61,7 @@ export function WanderingMap({
   fit,
   people,
   onSelectPerson,
+  celestial,
 }: WanderingMapProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -170,6 +177,38 @@ export function WanderingMap({
     if (map.isStyleLoaded()) apply();
     else map.once('load', apply);
   }, [lines, mapGeneration]);
+
+  // Celestial Atlas: bands and lines, added under the routes (always present, empty when off).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const sets = [
+        [CELESTIAL_BANDS_SOURCE, celestial?.bands ?? EMPTY_COLLECTION],
+        [CELESTIAL_LINES_SOURCE, celestial?.lines ?? EMPTY_COLLECTION],
+      ] as const;
+      if (map.getSource(CELESTIAL_LINES_SOURCE)) {
+        for (const [id, data] of sets) {
+          (map.getSource(id) as maplibregl.GeoJSONSource).setData(
+            data as GeoJSON.FeatureCollection,
+          );
+        }
+        return;
+      }
+      for (const [id, data] of sets) {
+        map.addSource(id, { type: 'geojson', data: data as GeoJSON.FeatureCollection });
+      }
+      const below = map.getLayer(routeLayers.casing.id) ? routeLayers.casing.id : undefined;
+      const add = (layer: object, type: 'line' | 'symbol', source: string) =>
+        map.addLayer({ ...layer, type, source } as maplibregl.AddLayerObject, below);
+      add(celestialLayers.bands, 'line', CELESTIAL_BANDS_SOURCE);
+      add(celestialLayers.casing, 'line', CELESTIAL_LINES_SOURCE);
+      for (const l of celestialLayers.angles) add(l, 'line', CELESTIAL_LINES_SOURCE);
+      add(celestialLayers.labels, 'symbol', CELESTIAL_LINES_SOURCE);
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once('load', apply);
+  }, [celestial, mapGeneration]);
 
   // One DOM element per marker. React renders into it through a portal below.
   const elementFor = (key: string, lngLat: [number, number]) => {

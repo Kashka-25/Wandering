@@ -19,6 +19,10 @@ import { fromLocalParts, toLocalParts } from './momentTime';
 
 export interface MomentDraftStart {
   destinationId?: string | null;
+  /** A starting title, body and tags (e.g. a Celestial Atlas reflection). */
+  title?: string;
+  body?: string;
+  tags?: readonly string[];
 }
 
 /**
@@ -40,11 +44,11 @@ export function MomentEditor({
   const zone = moment?.tz ?? null;
   const initial = toLocalParts(moment?.occurredAt ?? new Date().toISOString(), zone);
 
-  const [title, setTitle] = useState(moment?.title ?? '');
-  const [body, setBody] = useState(moment?.body ?? '');
+  const [title, setTitle] = useState(moment?.title ?? start?.title ?? '');
+  const [body, setBody] = useState(moment?.body ?? start?.body ?? '');
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
-  const [tags, setTags] = useState(moment?.tags.join(', ') ?? '');
+  const [tags, setTags] = useState(moment?.tags.join(', ') ?? start?.tags?.join(', ') ?? '');
   const [placeId, setPlaceId] = useState<string | null>(
     moment?.destinationId ?? start?.destinationId ?? null,
   );

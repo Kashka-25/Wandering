@@ -11,6 +11,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
+import {
+  CELESTIAL_BANDS_SOURCE,
+  CELESTIAL_LINES_SOURCE,
+  celestialLayers,
+  type CelestialOverlay,
+} from '@/features/celestial/celestialMap';
 import { theme } from '@/ui/theme';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import {
@@ -69,6 +75,8 @@ export interface WanderingMapProps {
   /** Friends sharing their location with you (social map). */
   people?: readonly MapPerson[];
   onSelectPerson?: (person: MapPerson) => void;
+  /** Celestial Atlas lines (and bands for a time window), drawn under routes. */
+  celestial?: CelestialOverlay | null;
 }
 
 /** A friend on the social map: their avatar, ringed by how fresh their position is. */
@@ -120,6 +128,7 @@ export function WanderingMap({
   fit,
   people,
   onSelectPerson,
+  celestial,
 }: WanderingMapProps) {
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -209,6 +218,26 @@ export function WanderingMap({
         }}
       >
         <Camera ref={camera} initialViewState={WORLD_VIEW} />
+        {celestial?.bands ? (
+          <GeoJSONSource
+            id={CELESTIAL_BANDS_SOURCE}
+            data={celestial.bands as GeoJSON.FeatureCollection}
+          >
+            <Layer type="line" {...celestialLayers.bands} />
+          </GeoJSONSource>
+        ) : null}
+        {celestial ? (
+          <GeoJSONSource
+            id={CELESTIAL_LINES_SOURCE}
+            data={celestial.lines as GeoJSON.FeatureCollection}
+          >
+            <Layer type="line" {...celestialLayers.casing} />
+            {celestialLayers.angles.map((l) => (
+              <Layer key={l.id} type="line" {...l} />
+            ))}
+            <Layer type="symbol" {...celestialLayers.labels} />
+          </GeoJSONSource>
+        ) : null}
         {drawn.length > 0 ? (
           <GeoJSONSource id={ROUTE_SOURCE_ID} data={lines}>
             <Layer type="line" {...routeLayers.casing} />

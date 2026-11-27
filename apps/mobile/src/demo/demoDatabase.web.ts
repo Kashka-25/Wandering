@@ -1,4 +1,5 @@
 import {
+  BirthChartsRepository,
   LocalDatabase,
   migrate,
   SYNC_TABLES,
@@ -8,7 +9,9 @@ import {
 } from '@wandering/local-data';
 import initSqlJs from 'sql.js';
 import { publicUrl } from '@/lib/publicUrl';
+import { celestialEnabled } from '@/features/celestial/birthDetails';
 import fixture from './rowanAvery.json';
+import { rowanBirthInput } from './rowanBirth';
 
 let sqlJs: ReturnType<typeof initSqlJs> | null = null;
 
@@ -59,5 +62,13 @@ export async function openDemoDatabase(): Promise<LocalDatabase> {
         await spec.applyServerRow(tx, row, fixture.userId);
     }
   });
+  // The Celestial Atlas (while it's in development, only when switched on for the build).
+  if (celestialEnabled()) {
+    await new BirthChartsRepository({
+      db: local,
+      ownerId: fixture.userId,
+      randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)),
+    }).save(rowanBirthInput());
+  }
   return local;
 }

@@ -315,6 +315,34 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
       ALTER TABLE expeditions ADD COLUMN completed_on TEXT;
     `,
   },
+  {
+    // Celestial Atlas birth details. Kept on this phone only: never queued for sync, deleted for
+    // good (no tombstone), and removed with the rest of the local data.
+    version: 12,
+    sql: `
+      CREATE TABLE birth_charts (
+        id                 TEXT PRIMARY KEY,
+        owner_id           TEXT NOT NULL,
+        label              TEXT NOT NULL DEFAULT 'Me',
+        birth_date         TEXT NOT NULL,
+        birth_time         TEXT,
+        time_accuracy      TEXT NOT NULL CHECK (time_accuracy IN ('exact','window','unknown')),
+        window_start       TEXT,
+        window_end         TEXT,
+        place_name         TEXT NOT NULL,
+        lat                REAL NOT NULL,
+        lng                REAL NOT NULL,
+        tz_name            TEXT NOT NULL,
+        utc_offset_seconds INTEGER,
+        offset_overridden  INTEGER NOT NULL DEFAULT 0,
+        utc_instant        TEXT,
+        engine_version     TEXT NOT NULL,
+        created_at         TEXT NOT NULL,
+        updated_at         TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX birth_charts_owner_label ON birth_charts (owner_id, label);
+    `,
+  },
 ];
 
 export const LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS.at(-1)?.version ?? 0;

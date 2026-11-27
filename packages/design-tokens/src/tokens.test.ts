@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './contrast';
-import { destinationStatus, lightTheme, mapPalette, markerOutline, palette, route } from './tokens';
+import {
+  destinationStatus,
+  lightTheme,
+  mapPalette,
+  markerOutline,
+  palette,
+  planet,
+  route,
+} from './tokens';
 
 const AA_TEXT = 4.5;
 const AA_GRAPHIC = 3;
@@ -73,5 +81,19 @@ describe('route lines', () => {
 
   it('waypoint numbers are readable on brass', () => {
     expect(contrastRatio(route.waypointText, route.waypoint)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+});
+
+describe('planet line colours', () => {
+  const backgrounds = (['atlas', 'social'] as const).flatMap((style) =>
+    (['land', 'landuse', 'park', 'wood', 'water'] as const).map(
+      (key) => [`${style} ${key}`, mapPalette[style][key]] as const,
+    ),
+  );
+  it.each(Object.entries(planet))('%s reaches 3:1 on every map background', (_name, colour) => {
+    for (const [, bg] of backgrounds) expect(contrastRatio(colour, bg)).toBeGreaterThanOrEqual(3);
+  });
+  it('gives every planet its own colour', () => {
+    expect(new Set(Object.values(planet)).size).toBe(10);
   });
 });

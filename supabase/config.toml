@@ -447,6 +447,13 @@ verify_jwt = true
 [functions.ticket-text]
 verify_jwt = true
 
+[functions.ask-atlas]
+verify_jwt = true
+
+# Ko-fi can't sign in; the verification token proves the call came from Ko-fi.
+[functions.kofi-webhook]
+verify_jwt = false
+
 [functions.feedback-to-notion]
 verify_jwt = true
 

@@ -54,6 +54,17 @@ export function createFakeSupabase(initial: FakeSession | null) {
     body.mode === 'reverse'
       ? { status: 200, body: { results: [geocodeFixture[1]] } }
       : { status: 200, body: { results: geocodeFixture } };
+  /** Celestial Atlas membership, and what the ask-atlas function answers. */
+  // Members by default, so Celestial Atlas screens can be tested; tests of the locked state turn it off.
+  let member = true;
+  let memberUntil: string | null = null;
+  /** What redeem_gift_code and claim_kofi_payment answer. */
+  let giftAnswer = 'ok';
+  let kofiClaimAnswer = 'ok';
+  let askAtlas: (body: Record<string, unknown>) => { status: number; body: unknown } = () => ({
+    status: 200,
+    body: { answer: 'Lisbon may bring warmth and connection. What would you love to share there?' },
+  });
   let ticketText: () => { status: number; body: unknown } = () => ({
     status: 200,
     body: { text: '' },
@@ -79,6 +90,8 @@ export function createFakeSupabase(initial: FakeSession | null) {
     destination_status_events: [] as Record<string, unknown>[],
     /** The newest test build, as app_releases holds it (null: none published). */
     app_releases: null as Record<string, unknown> | null,
+    /** The Celestial Atlas private backup (null: none). */
+    birth_charts: null as Record<string, unknown> | null,
   };
 
   /**
@@ -243,6 +256,18 @@ export function createFakeSupabase(initial: FakeSession | null) {
         return 'feedback-1';
       case 'nearby_friends':
         return social.nearby;
+      case 'has_entitlement':
+        return member;
+      case 'celestial_access':
+        return { member, until: memberUntil, open_ended: member && !memberUntil };
+      case 'claim_my_kofi_payments':
+        return 0;
+      case 'redeem_gift_code':
+        if (giftAnswer === 'ok') member = true;
+        return giftAnswer;
+      case 'claim_kofi_payment':
+        if (kofiClaimAnswer === 'ok') member = true;
+        return kofiClaimAnswer;
       case 'my_blocks':
         return social.people
           .filter((p) => social.blocked.has(p.id))
@@ -264,6 +289,20 @@ export function createFakeSupabase(initial: FakeSession | null) {
     /** What the ticket-text function answers (ADR 0020). By default: a PDF with no text. */
     setTicketText: (fn: typeof ticketText) => {
       ticketText = fn;
+    },
+    /** Makes the signed-in person a Celestial Atlas member (or not). */
+    setMember: (on: boolean, until: string | null = null) => {
+      member = on;
+      memberUntil = until;
+    },
+    setGiftAnswer: (answer: string) => {
+      giftAnswer = answer;
+    },
+    setKofiClaimAnswer: (answer: string) => {
+      kofiClaimAnswer = answer;
+    },
+    setAskAtlas: (fn: typeof askAtlas) => {
+      askAtlas = fn;
     },
     /** Private photo storage: the paths of files "uploaded". */
     stored: new Set<string>(),
@@ -291,8 +330,13 @@ export function createFakeSupabase(initial: FakeSession | null) {
       invoke: async (name: string, opts: { body: Record<string, unknown> | ArrayBuffer }) => {
         calls.push({ method: `functions:${name}`, args: opts.body });
         if (name === 'feedback-to-notion') return { data: { filed: 1 }, error: null };
+        const body = opts.body as Record<string, unknown>;
         const res =
-          name === 'ticket-text' ? ticketText() : geocode(opts.body as Record<string, unknown>);
+          name === 'ticket-text'
+            ? ticketText()
+            : name === 'ask-atlas'
+              ? askAtlas(body)
+              : geocode(body);
         if (res.status === 200) return { data: res.body, error: null };
         return {
           data: null,
@@ -379,6 +423,7 @@ export function createFakeSupabase(initial: FakeSession | null) {
     /** Minimal query builder over one row per table (enough for the screens under test). */
     from: (table: keyof typeof tables) => {
       let patch: Record<string, unknown> | null = null;
+      let deleting = false;
       const row = () =>
         table === 'profiles' ? { ...tables.profiles, id: session?.user.id } : tables[table];
       const builder = {
@@ -391,12 +436,27 @@ export function createFakeSupabase(initial: FakeSession | null) {
           }
           return { data: null, error: null };
         },
+        /** Upsert: the row replaces the table's one row (one per account, as on the server). */
+        upsert: async (r: Record<string, unknown>) => {
+          calls.push({ method: `upsert:${table}`, args: r });
+          (tables as Record<string, unknown>)[table] = r;
+          return { data: null, error: null };
+        },
+        delete: () => {
+          deleting = true;
+          return builder;
+        },
         select: () => builder,
         eq: () => builder,
         is: () => builder,
         order: () => builder,
         /** Awaiting the query itself (no .single()) returns the table as a list. */
         then: (resolve: (v: { data: unknown; error: null }) => unknown) => {
+          if (deleting) {
+            calls.push({ method: `delete:${table}`, args: null });
+            (tables as Record<string, unknown>)[table] = null;
+            return Promise.resolve(resolve({ data: null, error: null }));
+          }
           // An update awaited without .single(): only a profile photo stamp is accepted.
           if (patch) {
             calls.push({ method: `update:${table}`, args: patch });

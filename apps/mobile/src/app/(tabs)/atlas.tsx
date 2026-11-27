@@ -2,7 +2,12 @@ import { DESTINATION_STATUSES, type DestinationStatus } from '@wandering/domain'
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
+import type { CelestialBody } from '@wandering/celestial';
 import { useLocalQuery } from '@/data/useLocalQuery';
+import { celestialEnabled } from '@/features/celestial/birthDetails';
+import { CelestialLayers } from '@/features/celestial/CelestialLayers';
+import { useMembership } from '@/features/celestial/membership';
+import { overlayFor, type CelestialView } from '@/features/celestial/celestialMap';
 import { useDestinations } from '@/features/destinations/useDestinations';
 import { useImmersive } from '@/features/map/immersive';
 import { LayersCard } from '@/features/map/LayersCard';
@@ -64,6 +69,30 @@ export default function AtlasScreen() {
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [locateNote, setLocateNote] = useState<string | null>(null);
   const [holdHint, holdHintDone] = useOnceHint('atlas-hold');
+  // Celestial Atlas (in development): the saved birth chart, which lines to draw, and planets hidden.
+  const celestialAvailable = celestialEnabled();
+  const { access: celestialAccess } = useMembership();
+  const celestialOn = celestialAvailable && celestialAccess?.member === true;
+  const birth = useLocalQuery(
+    async (d) => (celestialOn ? await d.birthCharts.mine() : null),
+    [celestialOn],
+  );
+  const [celestialView, setCelestialView] = useState<CelestialView>('simple');
+  const [hiddenBodies, setHiddenBodies] = useState<ReadonlySet<CelestialBody>>(new Set());
+  const chart = birth.status === 'ready' ? birth.data : null;
+  const celestialReady = celestialOn && !!chart?.utcInstant;
+  const openReading = (name: string, at: { lat: number; lng: number }, placeId?: string) => {
+    setSelected(null);
+    setFound(null);
+    router.push({
+      pathname: '/celestial/report',
+      params: { lat: String(at.lat), lng: String(at.lng), name, ...(placeId ? { placeId } : {}) },
+    });
+  };
+  const celestial = useMemo(
+    () => (celestialOn ? overlayFor(chart, celestialView, hiddenBodies) : null),
+    [celestialOn, chart, celestialView, hiddenBodies],
+  );
   const center = useRef({ lat: WORLD_VIEW.center[1], lng: WORLD_VIEW.center[0] });
   const zoom = useRef(WORLD_VIEW.zoom);
 
@@ -222,6 +251,13 @@ export default function AtlasScreen() {
       {places.status === 'ready' ? (
         <Button label="Add to my atlas" onPress={() => addFound(found)} />
       ) : null}
+      {celestialReady ? (
+        <Button
+          label="Celestial reading"
+          variant="secondary"
+          onPress={() => openReading(found.name, found.location)}
+        />
+      ) : null}
     </MapCard>
   ) : place ? (
     <MapCard
@@ -245,6 +281,13 @@ export default function AtlasScreen() {
           router.push({ pathname: '/place/[id]', params: { id: place.id } });
         }}
       />
+      {celestialReady ? (
+        <Button
+          label="Celestial reading"
+          variant="ghost"
+          onPress={() => openReading(place.name, place.location, place.id)}
+        />
+      ) : null}
     </MapCard>
   ) : panel === 'layers' && all ? (
     <LayersCard
@@ -255,7 +298,35 @@ export default function AtlasScreen() {
       lineCount={lines.length}
       onToggleLines={() => setShowLines((v) => !v)}
       onClose={() => setPanel('none')}
-    />
+    >
+      {celestialAvailable ? (
+        <CelestialLayers
+          status={
+            !celestialOn
+              ? 'not-member'
+              : !chart
+                ? 'no-chart'
+                : chart.utcInstant
+                  ? 'ready'
+                  : 'no-time'
+          }
+          view={celestialView}
+          onView={setCelestialView}
+          hidden={hiddenBodies}
+          onToggleBody={(b) =>
+            setHiddenBodies((h) => {
+              const next = new Set(h);
+              if (!next.delete(b)) next.add(b);
+              return next;
+            })
+          }
+          onAddDetails={() => {
+            setPanel('none');
+            router.push(celestialOn ? '/celestial/birth' : '/celestial');
+          }}
+        />
+      ) : null}
+    </LayersCard>
   ) : locateNote ? (
     <MapCard title={locateNote} onClose={() => setLocateNote(null)} />
   ) : places.status === 'unavailable' ? (
@@ -343,6 +414,7 @@ export default function AtlasScreen() {
             onGestureEnd={stopMoving}
             focus={focus}
             routes={showLines ? lines : undefined}
+            celestial={celestial}
             people={people}
             onViewportChange={(v: MapViewport) => {
               center.current = v.center;

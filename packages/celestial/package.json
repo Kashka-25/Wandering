@@ -1,0 +1,20 @@
+{
+  "name": "@wandering/celestial",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Celestial Atlas engine: planet positions, birth time to UTC, astrocartography lines and proximity (Celestial Atlas proposal).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "moment-timezone": "0.6.6"
+  },
+  "dependencies": {
+    "@photostructure/tz-lookup": "11.8.0",
+    "@wandering/geo": "*",
+    "astronomy-engine": "2.1.19"
+  }
+}

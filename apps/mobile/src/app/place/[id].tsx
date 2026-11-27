@@ -14,6 +14,7 @@ import { loadStatusHistory, type StatusEvent } from '@/features/destinations/his
 import { useDestination } from '@/features/destinations/useDestinations';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { dayLabel } from '@/features/journal/momentTime';
+import { PlaceCelestialRow } from '@/features/celestial/CelestialConnection';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -298,6 +299,8 @@ export default function PlaceScreen() {
           ) : null}
         </View>
       </Card>
+
+      <PlaceCelestialRow placeId={place.id} name={place.name} location={place.location} />
 
       <Card>
         <View style={styles.section}>

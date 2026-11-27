@@ -73,6 +73,8 @@ export function DateField({
   onChange,
   optional = false,
   min,
+  max,
+  openAt,
   hint,
   error,
   placeholder = 'Choose a date',
@@ -84,20 +86,28 @@ export function DateField({
   optional?: boolean;
   /** Days before this can't be chosen (e.g. an end before its start). */
   min?: string;
+  /** Days after this can't be chosen (e.g. a birth date after today). */
+  max?: string;
+  /** Which month to show when nothing is chosen yet, if not the earliest allowed one. */
+  openAt?: string;
   hint?: string;
   error?: string;
   placeholder?: string;
 }) {
   const chosen = parseDay(value);
   const earliest = parseDay(min);
+  const latest = parseDay(max);
   const [open, setOpen] = useState(false);
-  const start = chosen ?? earliest ?? today();
+  // Tapping the month's title shows years, so a date decades ago is a few taps away.
+  const [pickingYear, setPickingYear] = useState(false);
+  const start = chosen ?? parseDay(openAt) ?? earliest ?? today();
   const [view, setView] = useState({ year: start.year, month: start.month });
   const now = today();
 
   const show = () => {
-    const s = parseDay(value) ?? parseDay(min) ?? today();
+    const s = parseDay(value) ?? parseDay(openAt) ?? parseDay(min) ?? today();
     setView({ year: s.year, month: s.month });
+    setPickingYear(false);
     setOpen(true);
   };
   const pick = (d: Day) => {
@@ -129,13 +139,36 @@ export function DateField({
             <View style={styles.header}>
               <Arrow label="Previous year" text="«" onPress={() => move(-12)} />
               <Arrow label="Previous month" text="‹" onPress={() => move(-1)} />
-              <Text variant="h3" style={styles.title} accessibilityRole="header">
-                {MONTHS[view.month - 1]} {view.year}
-              </Text>
+              <Pressable
+                style={styles.titleButton}
+                accessibilityRole="button"
+                accessibilityLabel={`${MONTHS[view.month - 1]} ${view.year}, choose a year`}
+                onPress={() => setPickingYear((v) => !v)}
+              >
+                <View style={styles.titleRow}>
+                  <Text variant="h3">
+                    {MONTHS[view.month - 1]} {view.year}
+                  </Text>
+                  <Text variant="bodySm" color={theme.color.brand}>
+                    ▾
+                  </Text>
+                </View>
+              </Pressable>
               <Arrow label="Next month" text="›" onPress={() => move(1)} />
               <Arrow label="Next year" text="»" onPress={() => move(12)} />
             </View>
-            <View style={styles.week}>
+            {pickingYear ? (
+              <YearGrid
+                year={view.year}
+                min={earliest?.year}
+                max={latest?.year}
+                onPick={(year) => {
+                  setView((v) => ({ year, month: v.month }));
+                  setPickingYear(false);
+                }}
+              />
+            ) : null}
+            <View style={[styles.week, pickingYear && styles.hidden]}>
               {WEEKDAYS.map((w) => (
                 <Text
                   key={w}
@@ -147,13 +180,15 @@ export function DateField({
                 </Text>
               ))}
             </View>
-            <View style={styles.grid}>
+            <View style={[styles.grid, pickingYear && styles.hidden]}>
               {monthGrid(view.year, view.month).map((n, i) => {
                 if (n === null) return <View key={`b${i}`} style={styles.cell} />;
                 const d = { year: view.year, month: view.month, day: n };
                 const selected = chosen !== null && compareDays(d, chosen) === 0;
                 const isToday = compareDays(d, now) === 0;
-                const disabled = earliest !== null && compareDays(d, earliest) < 0;
+                const disabled =
+                  (earliest !== null && compareDays(d, earliest) < 0) ||
+                  (latest !== null && compareDays(d, latest) > 0);
                 return (
                   <Pressable
                     key={n}
@@ -216,6 +251,7 @@ export function DateField({
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
+const EVERY_MINUTE = Array.from({ length: 60 }, (_, i) => i);
 
 /** A time of day chosen by tapping an hour, then the minutes. The value is 'HH:MM'. */
 export function TimeField({
@@ -224,12 +260,15 @@ export function TimeField({
   onChange,
   hint,
   error,
+  precise = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   hint?: string;
   error?: string;
+  /** Offer every minute (e.g. a time from a birth certificate), not 5-minute steps. */
+  precise?: boolean;
 }) {
   const t = parseTime(value);
   const [open, setOpen] = useState(false);
@@ -247,7 +286,8 @@ export function TimeField({
     setOpen(false);
   };
   // Keep a precise minute (e.g. 07:42 from the clock) choosable alongside the 5-minute steps.
-  const minutes = MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort((a, b) => a - b);
+  const steps = precise ? EVERY_MINUTE : MINUTES;
+  const minutes = steps.includes(minute) ? steps : [...steps, minute].sort((a, b) => a - b);
 
   return (
     <>
@@ -304,6 +344,64 @@ export function TimeField({
         </Pressable>
       </Modal>
     </>
+  );
+}
+
+const YEARS_PER_PAGE = 20;
+
+/** Twenty years at a time, with earlier and later pages. */
+function YearGrid({
+  year,
+  min,
+  max,
+  onPick,
+}: {
+  year: number;
+  min?: number;
+  max?: number;
+  onPick: (year: number) => void;
+}) {
+  const [first, setFirst] = useState(year - (year % YEARS_PER_PAGE));
+  const years = Array.from({ length: YEARS_PER_PAGE }, (_, i) => first + i);
+  return (
+    <View style={styles.years}>
+      <View style={styles.header}>
+        <Arrow label="Earlier years" text="‹" onPress={() => setFirst((f) => f - YEARS_PER_PAGE)} />
+        <Text variant="label" style={styles.title}>
+          {first}–{first + YEARS_PER_PAGE - 1}
+        </Text>
+        <Arrow label="Later years" text="›" onPress={() => setFirst((f) => f + YEARS_PER_PAGE)} />
+      </View>
+      <View style={styles.chips}>
+        {years.map((y) => {
+          const off = (min !== undefined && y < min) || (max !== undefined && y > max);
+          return (
+            <Pressable
+              key={y}
+              accessibilityRole="button"
+              accessibilityLabel={String(y)}
+              accessibilityState={{ selected: y === year, disabled: off }}
+              disabled={off}
+              onPress={() => onPick(y)}
+              style={[styles.yearChip, y === year && styles.selected]}
+            >
+              <Text
+                variant="bodySm"
+                color={
+                  y === year
+                    ? theme.palette.parchment[50]
+                    : off
+                      ? theme.hairline
+                      : theme.color.textPrimary
+                }
+              >
+                {y}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
@@ -399,6 +497,17 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1, textAlign: 'center' },
+  titleButton: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  titleRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4 },
+  hidden: { display: 'none' },
+  years: { gap: theme.space.xs },
+  yearChip: {
+    width: '23%',
+    minHeight: 40,
+    borderRadius: theme.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   arrow: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   week: { flexDirection: 'row' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
