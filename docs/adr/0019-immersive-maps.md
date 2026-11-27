@@ -44,3 +44,16 @@ layers card (no permanent key); Social gets the same treatment.
 - Tests now open search and layers through their buttons, and a marker opens a card first.
 - The map's own compass and the web zoom buttons sit on the left, under the profile photo, so the
   right edge belongs to the buttons.
+
+## Amendment, 27 November 2026 (Cassidy's feedback)
+
+- **Menus no longer hide on their own.** An eye button under the profile photo hides the tab bar and
+  the map buttons, and brings them back. Moving the map changes nothing.
+- **Sides swapped on the two map tabs:** map buttons on the left, the profile photo on the right.
+- **Social:** sharing is one small "Sharing location" / "Share location" pill at the top middle. The
+  white card at the bottom is gone; friends who share with you are small chips over the map. The
+  app-wide sharing pill steps aside on the Social map.
+- **Less to read elsewhere:** a shared drop-down (`ui/Fold.tsx`) now holds the Profile sections
+  (Edit profile, Celestial Atlas, Privacy & data, Testing Wandering with the version shown, This
+  device), the Journal's search and tags, "How sharing works" and the birth-time explanation. Journal
+  entries are one line each: the title and the date it happened.

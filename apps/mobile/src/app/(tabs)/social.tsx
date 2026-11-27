@@ -28,10 +28,8 @@ import * as Location from 'expo-location';
 import { storyFeed, type Story } from '@/features/social/storiesApi';
 import { useUnreadCount } from '@/features/social/notificationsApi';
 import { useIsOffline } from '@/lib/useIsOffline';
-import { BellIcon, PeopleIcon, ShareLocationIcon, StoryIcon } from '@/ui/icons';
+import { BellIcon, PeopleIcon, StoryIcon } from '@/ui/icons';
 import { MapButton } from '@/ui/MapButton';
-import { MapCard } from '@/ui/MapCard';
-import { useImmersive } from '@/features/map/immersive';
 import { MapScreen } from '@/ui/MapScreen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
@@ -59,7 +57,6 @@ export default function SocialScreen() {
   const [located, setLocated] = useState<FriendLocation[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
   const [now, setNow] = useState(() => new Date());
-  const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
 
   useFocusEffect(
     useCallback(() => {
@@ -146,7 +143,7 @@ export default function SocialScreen() {
 
   const unread = useUnreadCount();
   const [selected, setSelected] = useState<string | null>(null);
-  const { startMoving, stopMoving } = useImmersive();
+  const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
 
   // While you share, you see yourself on the map too (build note, 11 Nov 2026). This is your own
   // phone's position, shown only to you.
@@ -236,45 +233,82 @@ export default function SocialScreen() {
         inTabs
         corner={<ProfileCorner />}
         top={
-          stories.length ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.stories}
-              accessibilityLabel="Stories"
+          <View style={styles.topMiddle} pointerEvents="box-none">
+            {/* Sharing is one small pill out of the way, not a card over the map (27 Nov 2026). */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={live.session ? 'Sharing location' : 'Share location'}
+              accessibilityHint={
+                live.session
+                  ? `${untilLabel(live.session.expires_at)}. Change or stop sharing`
+                  : 'Off. Choose who sees you, and for how long'
+              }
+              onPress={() => router.push('/share')}
+              style={({ pressed }) => [
+                styles.pill,
+                live.session && styles.pillOn,
+                pressed && styles.pressed,
+              ]}
+              testID="sharing-pill"
             >
-              {stories.map((s) => (
-                <Pressable
-                  key={s.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${s.mine ? 'Your Story' : `Story by ${s.author.display_name}`}${s.place_label ? `, ${s.place_label}` : ''}`}
-                  onPress={() => router.push({ pathname: '/story/[id]', params: { id: s.id } })}
-                  style={styles.story}
-                >
-                  <PersonAvatar
-                    id={s.author.id}
-                    name={s.author.display_name}
-                    photoAt={s.author.avatar_updated_at}
-                    size={40}
-                    ring={s.my_reaction || s.mine ? theme.social.freshStale : theme.social.accent}
-                  />
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : null
+              <View
+                style={[
+                  styles.fresh,
+                  {
+                    backgroundColor: live.session
+                      ? theme.social.freshLive
+                      : theme.social.freshStale,
+                  },
+                ]}
+              />
+              <Text
+                variant="label"
+                color={live.session ? theme.palette.parchment[50] : theme.social.accent}
+              >
+                {live.session ? 'Sharing location' : 'Share location'}
+              </Text>
+            </Pressable>
+            {nearby.length ? (
+              <Text
+                variant="caption"
+                color={theme.social.accent}
+                accessibilityLiveRegion="polite"
+                style={styles.nearby}
+              >
+                Nearby:{' '}
+                {nearby.map((n) => `${n.display_name.split(' ')[0]} (${n.distance})`).join(', ')}
+              </Text>
+            ) : null}
+            {stories.length ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.stories}
+                accessibilityLabel="Stories"
+              >
+                {stories.map((s) => (
+                  <Pressable
+                    key={s.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${s.mine ? 'Your Story' : `Story by ${s.author.display_name}`}${s.place_label ? `, ${s.place_label}` : ''}`}
+                    onPress={() => router.push({ pathname: '/story/[id]', params: { id: s.id } })}
+                    style={styles.story}
+                  >
+                    <PersonAvatar
+                      id={s.author.id}
+                      name={s.author.display_name}
+                      photoAt={s.author.avatar_updated_at}
+                      size={40}
+                      ring={s.my_reaction || s.mine ? theme.social.freshStale : theme.social.accent}
+                    />
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
         }
         actions={
           <>
-            <MapButton
-              expression="social"
-              icon={ShareLocationIcon}
-              label={live.session ? 'Sharing options' : 'Share my location'}
-              hint={
-                live.session ? 'Change or stop sharing' : 'Choose who sees you, and for how long'
-              }
-              active={Boolean(live.session)}
-              onPress={() => router.push('/share')}
-            />
             {friends > 0 ? (
               <MapButton
                 expression="social"
@@ -312,68 +346,43 @@ export default function SocialScreen() {
             onSelectPerson={(p) =>
               p.key === 'me' ? router.push('/share') : setSelected(p.key.replace('friend-', ''))
             }
-            onGestureStart={startMoving}
-            onGestureEnd={stopMoving}
             focus={focus}
             fit={fit}
           />
         }
         footer={
-          selectedFriend ? null : (
-            <MapCard
-              expression="social"
-              title={live.session ? 'You’re sharing your location' : 'Your location isn’t shared'}
-              subtitle={
-                live.session
-                  ? `${untilLabel(live.session.expires_at)}${live.mode === 'foreground' ? ' · while Wandering is open' : ''}`
-                  : friends
-                    ? 'Off until you choose who, and for how long.'
-                    : 'Find friends to share with.'
-              }
+          // Friends who share with you, as small chips floating over the map (no card).
+          shown.length && !selectedFriend ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}
+              accessibilityLabel="Sharing with you"
             >
-              {shown.length ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chips}
-                  accessibilityLabel="Sharing with you"
+              {shown.map(({ f, label, freshness }) => (
+                <Pressable
+                  key={f.friend_id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${f.display_name}, ${label}${f.status_text ? `, “${f.status_text}”` : ''}. Open`}
+                  onPress={() => {
+                    setFocus({
+                      key: `${f.friend_id}-${Date.now()}`,
+                      lat: f.lat,
+                      lng: f.lng,
+                      zoom: 14,
+                    });
+                    setSelected(f.friend_id);
+                  }}
+                  style={styles.chip}
                 >
-                  {shown.map(({ f, label, freshness }) => (
-                    <Pressable
-                      key={f.friend_id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${f.display_name}, ${label}${f.status_text ? `, “${f.status_text}”` : ''}. Open`}
-                      onPress={() => {
-                        setFocus({
-                          key: `${f.friend_id}-${Date.now()}`,
-                          lat: f.lat,
-                          lng: f.lng,
-                          zoom: 14,
-                        });
-                        setSelected(f.friend_id);
-                      }}
-                      style={styles.chip}
-                    >
-                      <View style={[styles.fresh, { backgroundColor: RING[freshness] }]} />
-                      <Text variant="caption" numberOfLines={1}>
-                        {f.display_name.split(' ')[0]} · {label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              ) : null}
-              {nearby.length ? (
-                <Text
-                  variant="caption"
-                  color={theme.social.accent}
-                  accessibilityLiveRegion="polite"
-                >
-                  Nearby:{' '}
-                  {nearby.map((n) => `${n.display_name.split(' ')[0]} (${n.distance})`).join(', ')}
-                </Text>
-              ) : null}
-            </MapCard>
-          )
+                  <View style={[styles.fresh, { backgroundColor: RING[freshness] }]} />
+                  <Text variant="caption" numberOfLines={1}>
+                    {f.display_name.split(' ')[0]} · {label}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null
         }
       />
       <FriendCard
@@ -397,6 +406,26 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: theme.social.accent,
   },
+  topMiddle: { alignItems: 'center', gap: theme.space.xs },
+  pill: {
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.xs,
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: theme.social.accent,
+    backgroundColor: theme.palette.parchment[50],
+    ...theme.shadow,
+  },
+  pillOn: { backgroundColor: theme.social.accent },
+  pressed: { opacity: 0.8 },
+  nearby: {
+    paddingHorizontal: theme.space.sm,
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.palette.parchment[50],
+  },
   stories: { gap: theme.space.sm, paddingVertical: 2 },
   story: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   chips: { gap: theme.space.sm },
@@ -409,5 +438,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.pill,
     borderWidth: 1,
     borderColor: '#D4D4CD',
+    backgroundColor: theme.palette.parchment[50],
+    ...theme.shadow,
   },
 });

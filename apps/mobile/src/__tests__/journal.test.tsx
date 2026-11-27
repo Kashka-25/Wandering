@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as Location from 'expo-location';
 import { Alert, type AlertButton } from 'react-native';
 import { fromLocalParts, toLocalParts } from '@/features/journal/momentTime';
@@ -75,6 +75,8 @@ describe('Moments and the Journal', () => {
     expect(await screen.findByRole('button', { name: /^Moment: Pastel de nata/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Moment: Tram 28/ })).toBeTruthy();
 
+    // Search and tags sit in a drop-down (27 Nov 2026).
+    await fireEvent.press(screen.getByRole('button', { name: 'Search and tags' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Tag food' }));
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /^Moment: Tram 28/ })).toBeNull(),
@@ -188,9 +190,9 @@ describe('checking in', () => {
     await writeMoment('Arrival', 'Landed.');
     await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
     await fireEvent.press(await screen.findByLabelText(/^Journal, tab/));
-    expect(await screen.findByRole('button', { name: /^Visit: arrived at Lisbon/ })).toBeTruthy();
-    const moment = screen.getByRole('button', { name: /^Moment: Arrival/ });
-    expect(within(moment).getByText(/Lisbon/)).toBeTruthy();
+    // One line per entry: its title and date (27 Nov 2026).
+    expect(await screen.findByRole('button', { name: /^Visit: Arrived at Lisbon/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Moment: Arrival, / })).toBeTruthy();
   });
 });
 

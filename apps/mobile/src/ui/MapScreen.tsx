@@ -1,8 +1,9 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useImmersive } from '@/features/map/immersive';
+import { EyeIcon, EyeOffIcon } from './icons';
 import { Text } from './Text';
 import { theme } from './theme';
 
@@ -15,11 +16,14 @@ export interface MapScreenProps {
   expression: 'atlas' | 'social';
   /** The full-bleed map. */
   map: ReactNode;
-  /** Top-left: the profile photo, or a back button. */
+  /**
+   * The profile photo (top right on a tab, with the show/hide-menus button under it), or a back
+   * button (top left elsewhere).
+   */
   corner?: ReactNode;
   /** Top middle: an open search box, a trip name, a row of Stories. */
   top?: ReactNode;
-  /** Top right: a column of round map buttons. They fade while the map moves. */
+  /** A column of round map buttons: top left on a tab, top right elsewhere. Hidden with the menus. */
   actions?: ReactNode;
   /** Small notes under the top row, such as "Offline". */
   notice?: ReactNode;
@@ -45,7 +49,7 @@ export function MapScreen({
   inTabs = false,
 }: MapScreenProps) {
   const insets = useSafeAreaInsets();
-  const { chrome, reset } = useImmersive();
+  const { chrome, hidden, toggle, reset } = useImmersive();
   // Leaving the screen brings everything back.
   useFocusEffect(useCallback(() => () => reset(), [reset]));
   const bottom = (inTabs ? TAB_BAR_HEIGHT : 0) + insets.bottom + theme.space.md;
@@ -59,19 +63,57 @@ export function MapScreen({
         style={[styles.top, { paddingTop: insets.top + theme.space.sm }]}
         pointerEvents="box-none"
       >
-        <View style={styles.row} pointerEvents="box-none">
-          <Animated.View style={{ opacity: chrome }} pointerEvents="box-none">
-            {corner}
-          </Animated.View>
-          <View style={styles.middle} pointerEvents="box-none">
-            {top}
+        {inTabs ? (
+          // On a tab: map buttons on the left, the profile photo on the right with the button that
+          // hides or shows the menus under it (Cassidy's feedback, 27 Nov 2026).
+          <View style={styles.row} pointerEvents="box-none">
+            {actions ? (
+              <Animated.View
+                style={[styles.actions, { opacity: chrome }]}
+                pointerEvents={hidden ? 'none' : 'box-none'}
+              >
+                {actions}
+              </Animated.View>
+            ) : null}
+            <View style={styles.middle} pointerEvents="box-none">
+              {top}
+            </View>
+            <View style={styles.actions} pointerEvents="box-none">
+              {corner}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={hidden ? 'Show menus' : 'Hide menus'}
+                accessibilityHint={
+                  hidden
+                    ? 'Brings back the map buttons and tabs'
+                    : 'Clears the map buttons and tabs'
+                }
+                onPress={toggle}
+                hitSlop={4}
+                style={({ pressed }) => [styles.menus, pressed && styles.pressed]}
+                testID="menus-toggle"
+              >
+                {hidden ? (
+                  <EyeIcon color={theme.color.brand} size={20} />
+                ) : (
+                  <EyeOffIcon color={theme.color.brand} size={20} />
+                )}
+              </Pressable>
+            </View>
           </View>
-          {actions ? (
-            <Animated.View style={[styles.actions, { opacity: chrome }]} pointerEvents="box-none">
-              {actions}
-            </Animated.View>
-          ) : null}
-        </View>
+        ) : (
+          <View style={styles.row} pointerEvents="box-none">
+            <View pointerEvents="box-none">{corner}</View>
+            <View style={styles.middle} pointerEvents="box-none">
+              {top}
+            </View>
+            {actions ? (
+              <View style={styles.actions} pointerEvents="box-none">
+                {actions}
+              </View>
+            ) : null}
+          </View>
+        )}
         {notice ? (
           <View style={styles.notice} pointerEvents="box-none">
             {notice}
@@ -102,7 +144,19 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.sm },
   middle: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  actions: { gap: theme.space.sm },
+  actions: { gap: theme.space.sm, alignItems: 'center' },
+  menus: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.palette.parchment[50],
+    borderWidth: 1,
+    borderColor: theme.hairline,
+    ...theme.shadow,
+  },
+  pressed: { opacity: 0.7 },
   notice: { alignItems: 'flex-start', gap: theme.space.sm },
   footer: { position: 'absolute', left: theme.space.md, right: theme.space.md },
 });

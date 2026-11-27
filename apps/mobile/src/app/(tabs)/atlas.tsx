@@ -9,7 +9,6 @@ import { CelestialLayers } from '@/features/celestial/CelestialLayers';
 import { useMembership } from '@/features/celestial/membership';
 import { overlayFor, type CelestialView } from '@/features/celestial/celestialMap';
 import { useDestinations } from '@/features/destinations/useDestinations';
-import { useImmersive } from '@/features/map/immersive';
 import { LayersCard } from '@/features/map/LayersCard';
 import { locateMe } from '@/features/map/locateMe';
 import type { MapPin, MapViewport } from '@/features/map/mapItems';
@@ -58,7 +57,6 @@ export default function AtlasScreen() {
     async (d) => ({ routes: await d.routes.list(), journeys: await d.journeys.list() }),
     [],
   );
-  const { startMoving, stopMoving } = useImmersive();
   const [panel, setPanel] = useState<Panel>('none');
   const [adding, setAdding] = useState(false);
   const [found, setFound] = useState<PlaceResult | null>(null);
@@ -410,8 +408,6 @@ export default function AtlasScreen() {
             }}
             onLongPress={addAt}
             onPress={() => (adding ? undefined : closeAll())}
-            onGestureStart={startMoving}
-            onGestureEnd={stopMoving}
             focus={focus}
             routes={showLines ? lines : undefined}
             celestial={celestial}

@@ -91,6 +91,16 @@ export function dayLabel(iso: string, tz?: string | null): string {
   });
 }
 
+/** "12 Nov 2026": a short date for one-line lists, as the calendar read where it happened. */
+export function shortDayLabel(iso: string, tz?: string | null): string {
+  return new Date(iso).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    ...withZone(tz),
+  });
+}
+
 /** "07:30" in the reader's language, as the clock read where it happened. */
 export function timeLabel(iso: string, tz?: string | null): string {
   return new Date(iso).toLocaleTimeString(undefined, {

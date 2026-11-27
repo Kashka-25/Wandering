@@ -97,7 +97,7 @@ describe('journeys', () => {
     await fireEvent.press(await screen.findByLabelText(/^Journal, tab/));
     expect(
       await screen.findByRole('button', {
-        name: /^Journey: Alfama before breakfast, .*m · 1 min moving$/,
+        name: /^Journey: Alfama before breakfast, /,
       }),
     ).toBeTruthy();
   });

@@ -75,6 +75,7 @@ async function chooseDate() {
 describe('Celestial Atlas birth details', () => {
   it('turns a local birth time into UTC, shows the working, and saves it on this phone only', async () => {
     await renderRouter('./src/app', { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Celestial Atlas' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Open the Celestial Atlas' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Birth details' }));
     expect(await screen.findByText('Your birth details')).toBeTruthy();
