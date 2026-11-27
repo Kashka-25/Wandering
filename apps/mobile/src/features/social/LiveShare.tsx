@@ -190,14 +190,14 @@ export function useLiveShare(): LiveShareValue {
 
 /**
  * "Sharing location", on every screen while sharing (DESIGN_SYSTEM §8), above the recording pill.
- * The Social map has its own at the top, so this one steps aside there.
+ * The two maps show theirs at the top middle instead, so this one steps aside there.
  */
 export function SharingPill() {
   const { session } = useLiveShare();
   const router = useRouter();
   const path = usePathname();
   const insets = useSafeAreaInsets();
-  if (!session || path === '/share' || path === '/social') return null;
+  if (!session || path === '/share' || path === '/social' || path === '/atlas') return null;
   return (
     <View
       pointerEvents="box-none"

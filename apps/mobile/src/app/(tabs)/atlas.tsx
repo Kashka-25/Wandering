@@ -19,6 +19,7 @@ import type { MapRoute } from '@/features/map/routeLines';
 import { useOnceHint } from '@/features/map/useOnceHint';
 import { WanderingMap, type MapFocus, type MapPerson } from '@/features/map/WanderingMap';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
+import { SharingLocationPill } from '@/features/social/SharingLocationPill';
 import { placeRefFor, type PlaceResult, zoomFor } from '@/features/search/searchApi';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
@@ -351,7 +352,10 @@ export default function AtlasScreen() {
       top={
         panel === 'search' ? (
           <PlaceSearch near={() => center.current} onChoose={showResult} autoFocus />
-        ) : null
+        ) : (
+          // While sharing, the same small pill as on the Social map (27 Nov 2026).
+          <SharingLocationPill />
+        )
       }
       actions={
         <>

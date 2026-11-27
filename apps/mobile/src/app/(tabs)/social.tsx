@@ -14,10 +14,10 @@ import { ProfileCorner } from '@/features/map/ProfileCorner';
 import { myFriends, type FriendsList } from '@/features/social/friendsApi';
 import { useLiveShare } from '@/features/social/LiveShare';
 import { PersonAvatar } from '@/features/social/PersonAvatar';
+import { SharingLocationPill } from '@/features/social/SharingLocationPill';
 import {
   friendLocations,
   nearbyFriends,
-  untilLabel,
   type FriendLocation,
   type NearbyFriend,
 } from '@/features/social/sharingApi';
@@ -234,40 +234,7 @@ export default function SocialScreen() {
         corner={<ProfileCorner />}
         top={
           <View style={styles.topMiddle} pointerEvents="box-none">
-            {/* Sharing is one small pill out of the way, not a card over the map (27 Nov 2026). */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={live.session ? 'Sharing location' : 'Share location'}
-              accessibilityHint={
-                live.session
-                  ? `${untilLabel(live.session.expires_at)}. Change or stop sharing`
-                  : 'Off. Choose who sees you, and for how long'
-              }
-              onPress={() => router.push('/share')}
-              style={({ pressed }) => [
-                styles.pill,
-                live.session && styles.pillOn,
-                pressed && styles.pressed,
-              ]}
-              testID="sharing-pill"
-            >
-              <View
-                style={[
-                  styles.fresh,
-                  {
-                    backgroundColor: live.session
-                      ? theme.social.freshLive
-                      : theme.social.freshStale,
-                  },
-                ]}
-              />
-              <Text
-                variant="label"
-                color={live.session ? theme.palette.parchment[50] : theme.social.accent}
-              >
-                {live.session ? 'Sharing location' : 'Share location'}
-              </Text>
-            </Pressable>
+            <SharingLocationPill whenOff />
             {nearby.length ? (
               <Text
                 variant="caption"
@@ -407,20 +374,6 @@ const styles = StyleSheet.create({
     borderColor: theme.social.accent,
   },
   topMiddle: { alignItems: 'center', gap: theme.space.xs },
-  pill: {
-    minHeight: 36,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.xs,
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius.pill,
-    borderWidth: 1,
-    borderColor: theme.social.accent,
-    backgroundColor: theme.palette.parchment[50],
-    ...theme.shadow,
-  },
-  pillOn: { backgroundColor: theme.social.accent },
-  pressed: { opacity: 0.8 },
   nearby: {
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.radius.sm,

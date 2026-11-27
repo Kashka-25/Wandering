@@ -96,10 +96,11 @@ export function WanderingMap({
     });
     mapRef.current = map;
     setMapGeneration((g) => g + 1);
-    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-left');
-    // Zoom buttons sit under the profile photo, clear of the round map buttons on the right.
-    const topLeft = container.current.querySelector<HTMLElement>('.maplibregl-ctrl-top-left');
-    if (topLeft) topLeft.style.top = '72px';
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
+    // Zoom buttons sit on the right under the profile photo and the show/hide-menus button, clear of
+    // the round map buttons on the left (27 Nov 2026).
+    const topRight = container.current.querySelector<HTMLElement>('.maplibregl-ctrl-top-right');
+    if (topRight) topRight.style.top = '112px';
     let loaded = false;
     const report = () => {
       const v = readViewport(map);

@@ -258,4 +258,22 @@ describe('build notes, 11 Nov 2026', () => {
     expect(screen.getByRole('button', { name: 'Friends (1)' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'You, sharing your location' })).toBeTruthy();
   });
+
+  it('shows the same single sharing pill at the top of the Atlas while sharing', async () => {
+    mockClient.social.session = {
+      id: 'session-1',
+      audience: 'all_friends',
+      precision: 'precise',
+      started_at: new Date().toISOString(),
+      expires_at: null,
+      members: [],
+      groups: [],
+    };
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await screen.findByLabelText('Your atlas map');
+    // One pill (the map's own), not a second one from the app-wide banner.
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Sharing location' })).toHaveLength(1),
+    );
+  });
 });
