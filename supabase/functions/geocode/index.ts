@@ -54,14 +54,25 @@ Deno.serve(async (req) => {
   if (error) return json(401, { error: 'Sign in to search.' });
   if (!allowed) return json(429, { error: 'Too many searches. Wait a minute and try again.' });
 
-  try {
-    const res = await fetch(photonUrl(request), {
-      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-    });
-    if (!res.ok) return json(502, { error: 'Place search is unavailable right now.' });
-    return json(200, { results: parsePhoton(await res.json()) });
-  } catch {
-    return json(504, { error: 'Place search took too long. Try again.' });
+  // One retry: the public provider sometimes refuses or stalls a single request.
+  let status = 0;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(photonUrl(request), {
+        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      });
+      if (res.ok) return json(200, { results: parsePhoton(await res.json()) });
+      status = res.status;
+      await res.body?.cancel();
+    } catch {
+      status = 0;
+    }
   }
+  // The provider's answer (never the search itself) goes to the function log and the message, so a
+  // block or rate limit can be told apart from a slow provider.
+  console.error(`geocode provider failed: ${status || 'timeout'}`);
+  return status
+    ? json(502, { error: `Place search is unavailable right now (provider ${status}).` })
+    : json(504, { error: 'Place search took too long. Try again.' });
 });

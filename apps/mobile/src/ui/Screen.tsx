@@ -1,8 +1,27 @@
-import type { ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { theme } from './theme';
+
+type Reveal = (target: RefObject<ComponentRef<typeof View> | null>) => void;
+const RevealContext = createContext<Reveal>(() => undefined);
+
+/**
+ * Scrolls a part of the screen (e.g. search results that appeared under the keyboard) up into view.
+ * Does nothing outside a Screen.
+ */
+export function useReveal(): Reveal {
+  return useContext(RevealContext);
+}
 
 export interface ScreenProps {
   /** Small caps-style overline, e.g. "My Wandering". */
@@ -25,6 +44,22 @@ export function Screen({
   children,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const reveal = useCallback<Reveal>((target) => {
+    // Wait a frame so the new content has been laid out before measuring it.
+    requestAnimationFrame(() => {
+      const inner = scroll.current?.getInnerViewRef?.();
+      const node = target.current;
+      if (!inner || !node?.measureLayout) return;
+      try {
+        node.measureLayout(inner, (_x: number, y: number) =>
+          scroll.current?.scrollTo({ y: Math.max(0, y - theme.space.lg), animated: true }),
+        );
+      } catch {
+        // Not measurable (e.g. not on screen yet): leave the scroll where it is.
+      }
+    });
+  }, []);
   const bg = expression === 'atlas' ? theme.color.background : theme.palette.parchment[50];
   return (
     // Android draws edge to edge, so the window no longer shrinks for the keyboard. Padding the
@@ -32,6 +67,7 @@ export function Screen({
     // (and its cursor, as a long note grows) stays in view.
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { backgroundColor: bg }]}>
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={[
@@ -67,7 +103,7 @@ export function Screen({
           {accessory}
         </View>
         {expression === 'atlas' ? <View style={styles.rule} /> : null}
-        {children}
+        <RevealContext.Provider value={reveal}>{children}</RevealContext.Provider>
       </ScrollView>
     </KeyboardAvoidingView>
   );

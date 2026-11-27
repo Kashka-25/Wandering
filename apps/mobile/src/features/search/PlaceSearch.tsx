@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import { useIsOffline } from '@/lib/useIsOffline';
+import { useReveal } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 import { searchPlaces, type PlaceResult } from './searchApi';
@@ -30,6 +31,13 @@ export function PlaceSearch({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const latest = useRef(0);
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const reveal = useReveal();
+  const found = results?.length ?? 0;
+  // On a long screen the keyboard can cover the results: scroll the search box to the top.
+  useEffect(() => {
+    if (found > 0 || message) reveal(box);
+  }, [found, message, reveal]);
   // Read the map centre when a search runs; moving the map should not re-run a search.
   const nearRef = useRef(near);
   useEffect(() => {
@@ -69,7 +77,7 @@ export function PlaceSearch({
   };
 
   return (
-    <View style={styles.wrap}>
+    <View ref={box} style={styles.wrap}>
       <TextInput
         value={q}
         onChangeText={setQ}

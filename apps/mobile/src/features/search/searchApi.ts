@@ -24,8 +24,10 @@ async function invoke(
   });
   if (error) {
     let message = 'Place search is unavailable right now. Check your connection.';
-    const ctx = (error as { context?: unknown }).context;
-    if (ctx instanceof Response) {
+    // The server's own message, when it sent one. (Checked by shape: on a phone the response may
+    // not be an instance of this runtime's Response class.)
+    const ctx = (error as { context?: { json?: () => Promise<unknown> } }).context;
+    if (typeof ctx?.json === 'function') {
       try {
         const j = (await ctx.json()) as { error?: unknown };
         if (typeof j.error === 'string') message = j.error;
