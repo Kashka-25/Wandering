@@ -52,7 +52,8 @@ layers card (no permanent key); Social gets the same treatment.
 - **Sides swapped on the two map tabs:** map buttons on the left, the profile photo on the right.
 - **Social:** sharing is one small "Sharing location" / "Share location" pill at the top middle. The
   white card at the bottom is gone; friends who share with you are small chips over the map. The
-  app-wide sharing pill steps aside on the Social map.
+  Atlas shows the same pill while you share. On every other screen, sharing shows only as a green
+  dot on the left of the profile photo; the app-wide sharing pill is gone.
 - **Less to read elsewhere:** a shared drop-down (`ui/Fold.tsx`) now holds the Profile sections
   (Edit profile, Celestial Atlas, Privacy & data, Testing Wandering with the version shown, This
   device), the Journal's search and tags, "How sharing works" and the birth-time explanation. Journal

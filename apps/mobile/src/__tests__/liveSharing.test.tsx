@@ -276,4 +276,22 @@ describe('build notes, 11 Nov 2026', () => {
       expect(screen.getAllByRole('button', { name: 'Sharing location' })).toHaveLength(1),
     );
   });
+
+  it('elsewhere shows only a green dot on the profile photo while sharing', async () => {
+    mockClient.social.session = {
+      id: 'session-1',
+      audience: 'all_friends',
+      precision: 'precise',
+      started_at: new Date().toISOString(),
+      expires_at: null,
+      members: [],
+      groups: [],
+    };
+    await renderRouter('./src/app', { initialUrl: '/journal' });
+    expect(
+      await screen.findByRole('button', { name: 'Profile and settings. Sharing your location' }),
+    ).toBeTruthy();
+    expect(screen.getByTestId('sharing-dot')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sharing location' })).toBeNull();
+  });
 });
