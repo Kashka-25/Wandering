@@ -80,8 +80,8 @@ describe('signed in', () => {
   it('the Compass opens the capture sheet with the privacy split, and Close returns', async () => {
     await renderRouter('./src/app', { initialUrl: '/atlas' });
     await fireEvent.press(await screen.findByTestId('compass-button'));
-    expect(await screen.findByText('Private')).toBeTruthy();
-    expect(screen.getByText('Share with friends')).toBeTruthy();
+    expect(await screen.findByText('Just for you')).toBeTruthy();
+    expect(screen.getByText('With friends')).toBeTruthy();
     expect(screen).toHavePathname('/capture');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
