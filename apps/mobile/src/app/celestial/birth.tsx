@@ -26,6 +26,7 @@ import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
 import { DateField, TimeField } from '@/ui/DateField';
 import { formatDay, today } from '@/ui/calendar';
+import { Fold } from '@/ui/Fold';
 import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
@@ -204,12 +205,12 @@ function BirthDetailsScreenInner() {
       }
       accessory={<Button label="Done" variant="ghost" onPress={close} />}
     >
-      <Card tone="parchment">
+      <Fold title="Why the exact time matters">
         <Text variant="bodySm" color={theme.color.textSecondary}>
           Your lines depend on the exact moment and place you were born. Four minutes changes them
           by about 110 km, so a time from a birth certificate is best.
         </Text>
-      </Card>
+      </Fold>
 
       {restorable && !saved ? (
         <Card>

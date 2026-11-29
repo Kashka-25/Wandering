@@ -11,6 +11,7 @@ import {
 } from '@/features/auth/validation';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { BrandLogo } from '@/ui/BrandLogo';
 import { Screen } from '@/ui/Screen';
 import { EmptyState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
@@ -63,6 +64,7 @@ export default function SignUpScreen() {
 
   return (
     <Screen
+      hero={<BrandLogo />}
       eyebrow="Wandering"
       title="Create your account"
       subtitle="Your atlas is private to you."

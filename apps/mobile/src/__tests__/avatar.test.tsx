@@ -128,6 +128,7 @@ describe('profile photo', () => {
   it('adds a cropped photo, shows it, and keeps no copy on the phone', async () => {
     await renderRouter('./src/app', { initialUrl: '/profile' });
     expect(await screen.findByLabelText('No profile photo')).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit profile' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
 
     expect(await screen.findByText('Photo updated.')).toBeTruthy();
@@ -152,6 +153,7 @@ describe('profile photo', () => {
       assets: [{ uri: 'content://gallery/gps-me.jpg', width: 3000, height: 3000, type: 'image' }],
     } as never);
     await renderRouter('./src/app', { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit profile' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Add a photo' }));
     expect(await screen.findByText(/could not be prepared safely/)).toBeTruthy();
     expect(mockClient.calls.some((c) => c.method === 'storage:upload:avatars')).toBe(false);
@@ -159,6 +161,7 @@ describe('profile photo', () => {
 
   it('removes the photo', async () => {
     await renderRouter('./src/app', { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit profile' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Add a photo' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Remove photo' }));
     expect(await screen.findByText('Photo removed.')).toBeTruthy();

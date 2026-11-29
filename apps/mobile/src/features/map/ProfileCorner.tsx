@@ -16,7 +16,7 @@ export function ProfileCorner() {
   const flag = sync && (sync.tone !== 'ok' || offline) ? sync : null;
   return (
     <View>
-      <ProfileButton />
+      <ProfileButton sharingDot={false} />
       {flag ? (
         <View
           accessible

@@ -54,8 +54,8 @@ On your phone, in an encrypted database. In our backend, hosted by Supabase in S
 the email, amount and date. Questions to the atlas are answered by Anthropic (Claude), which processes them for us under its
 commercial terms *(check Anthropic’s current API data retention and training terms before publishing
 and name them here)*. Map pictures come from OpenFreeMap; the map service sees which area of the map you
-look at, not who you are. Place search goes through our server to Photon (photon.komoot.io), without
-your identity.
+look at, not who you are. Place search goes through our server to Geoapify (geoapify.com, hosted in the EU), without
+your identity: it sees only what you typed and a rough area (about 10 km).
 
 ## How long we keep it
 

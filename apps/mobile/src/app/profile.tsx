@@ -18,11 +18,11 @@ import { inviteFriend, versionLabel } from '@/features/beta/beta';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
-import { Card } from '@/ui/Card';
+import { Fold } from '@/ui/Fold';
 import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/StateViews';
-import { SyncBadge } from '@/ui/SyncBadge';
+import { describeSync, SyncBadge } from '@/ui/SyncBadge';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
@@ -134,46 +134,52 @@ export default function ProfileScreen() {
         />
       }
     >
-      <Card>
-        <View style={styles.photoRow}>
-          <View
-            style={styles.avatar}
-            accessibilityLabel={avatar ? 'Your profile photo' : 'No profile photo'}
-          >
-            {avatar ? (
-              <Image
-                source={{ uri: avatar }}
-                style={styles.avatarImage}
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <Text variant="h2" color={theme.palette.parchment[50]}>
-                {initials(edit.display_name || profile?.display_name || '')}
-              </Text>
-            )}
-          </View>
-          <View style={styles.photoActions}>
-            <Button
-              label={avatar ? 'Change photo' : 'Add a photo'}
-              variant="secondary"
-              onPress={() => void changePhoto('choose')}
-              loading={photoBusy}
-              disabled={offline}
+      {/* Everything sits in drop-downs: short, calm, and clear (Cassidy's feedback, 27 Nov 2026). */}
+      <View style={styles.photoRow}>
+        <View
+          style={styles.avatar}
+          accessibilityLabel={avatar ? 'Your profile photo' : 'No profile photo'}
+        >
+          {avatar ? (
+            <Image
+              source={{ uri: avatar }}
+              style={styles.avatarImage}
+              accessibilityIgnoresInvertColors
             />
-            {avatar ? (
-              <Button
-                label="Remove photo"
-                variant="ghost"
-                onPress={() => void changePhoto('remove')}
-                disabled={offline || photoBusy}
-              />
-            ) : null}
-          </View>
+          ) : (
+            <Text variant="h2" color={theme.palette.parchment[50]}>
+              {initials(edit.display_name || profile?.display_name || '')}
+            </Text>
+          )}
         </View>
-        <Text variant="caption" color={theme.color.textSecondary} style={styles.photoHint}>
-          Shown with your name to other Wandering users, except anyone you block. Hidden details
-          such as location are removed first.
-        </Text>
+        <View style={styles.grow}>
+          <Text variant="h3">{profile?.display_name ?? ' '}</Text>
+          {profile ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              @{profile.handle}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      <Fold title="Edit profile" summary="Photo, name, handle and bio">
+        <View style={styles.photoActions}>
+          <Button
+            label={avatar ? 'Change photo' : 'Add a photo'}
+            variant="secondary"
+            onPress={() => void changePhoto('choose')}
+            loading={photoBusy}
+            disabled={offline}
+          />
+          {avatar ? (
+            <Button
+              label="Remove photo"
+              variant="ghost"
+              onPress={() => void changePhoto('remove')}
+              disabled={offline || photoBusy}
+            />
+          ) : null}
+        </View>
         {photoNote ? (
           <Text
             variant="bodySm"
@@ -183,9 +189,6 @@ export default function ProfileScreen() {
             {photoNote.text}
           </Text>
         ) : null}
-      </Card>
-
-      <Card tone="parchment">
         {loadError ? (
           <ErrorState message={loadError} onRetry={() => void load()} />
         ) : !profile ? (
@@ -219,8 +222,8 @@ export default function ProfileScreen() {
               maxLength={500}
             />
             <Text variant="caption" color={theme.color.textSecondary}>
-              Your name, handle and bio are visible to other Wandering users, except anyone you
-              block. Everything in your atlas and journal stays private.
+              Other Wandering users see your photo, name, handle and bio. Your atlas and journal
+              stay private.
             </Text>
             <Button
               label={offline ? 'Connect to save changes' : 'Save profile'}
@@ -239,82 +242,62 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         )}
-      </Card>
-
-      <Card>
-        <View style={styles.section}>
-          <Text variant="h3">Privacy & data</Text>
-          <Text variant="bodySm" color={theme.color.textSecondary}>
-            Sharing defaults, data export and account deletion.
-          </Text>
-          <Button
-            label="Open privacy & data"
-            variant="secondary"
-            onPress={() => router.push('/privacy')}
-          />
-        </View>
-      </Card>
+      </Fold>
 
       {celestialEnabled() ? (
-        <Card>
-          <View style={styles.section}>
-            <Text variant="h3">Celestial Atlas</Text>
-            <Text variant="bodySm" color={theme.color.textSecondary}>
-              Where your planetary lines fall on Earth, and what places may bring up for you.
-            </Text>
-            <Button
-              label="Open the Celestial Atlas"
-              variant="secondary"
-              onPress={() => router.push('/celestial')}
-            />
-          </View>
-        </Card>
+        <Fold title="Celestial Atlas" summary="Your planetary lines on the map">
+          <Button
+            label="Open the Celestial Atlas"
+            variant="secondary"
+            onPress={() => router.push('/celestial')}
+          />
+        </Fold>
       ) : null}
 
-      <Card>
-        <View style={styles.section}>
-          <Text variant="h3">Testing Wandering</Text>
-          <Text variant="bodySm" color={theme.color.textSecondary}>
-            Bring friends along, and tell us what works and what doesn’t.
-          </Text>
-          <Button
-            label="Invite a friend"
-            variant="secondary"
-            onPress={() => void inviteFriend(client, userId)}
-          />
-          <Button
-            label="Send feedback"
-            variant="secondary"
-            onPress={() => router.push('/feedback')}
-          />
-          <Text variant="caption" color={theme.color.textSecondary}>
-            {versionLabel()}
-          </Text>
-        </View>
-      </Card>
+      <Fold title="Privacy & data" summary="Sharing defaults, export, deleting your account">
+        <Button
+          label="Open privacy & data"
+          variant="secondary"
+          onPress={() => router.push('/privacy')}
+        />
+      </Fold>
 
-      <Card>
-        <View style={styles.section}>
-          <Text variant="h3">This device</Text>
-          {data.status === 'ready' && syncStatus ? (
-            <SyncBadge status={syncStatus} offline={offline} />
-          ) : data.status === 'unavailable' || data.status === 'error' ? (
-            <Text variant="bodySm" color={theme.color.textSecondary}>
-              {data.message}
-            </Text>
-          ) : (
-            <Text variant="bodySm" color={theme.color.textSecondary}>
-              Opening your saved data…
-            </Text>
-          )}
-          <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
-          <Button
-            label="Sign out and remove my data from this phone"
-            variant="destructive"
-            onPress={() => void signOutAndRemove()}
-          />
-        </View>
-      </Card>
+      <Fold title="Testing Wandering" summary={versionLabel()}>
+        <Button
+          label="Invite a friend"
+          variant="secondary"
+          onPress={() => void inviteFriend(client, userId)}
+        />
+        <Button
+          label="Send feedback"
+          variant="secondary"
+          onPress={() => router.push('/feedback')}
+        />
+        <Text variant="caption" color={theme.color.textSecondary}>
+          {versionLabel()}
+        </Text>
+      </Fold>
+
+      <Fold
+        title="This device"
+        summary={
+          data.status === 'ready' && syncStatus
+            ? describeSync(syncStatus, offline).label
+            : data.status === 'unavailable' || data.status === 'error'
+              ? data.message
+              : 'Opening your saved data…'
+        }
+      >
+        {data.status === 'ready' && syncStatus ? (
+          <SyncBadge status={syncStatus} offline={offline} />
+        ) : null}
+        <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
+        <Button
+          label="Sign out and remove my data from this phone"
+          variant="destructive"
+          onPress={() => void signOutAndRemove()}
+        />
+      </Fold>
     </Screen>
   );
 }
@@ -334,7 +317,6 @@ const styles = StyleSheet.create({
     borderColor: theme.palette.gold[300],
   },
   avatarImage: { width: 88, height: 88 },
-  photoActions: { flex: 1, gap: theme.space.sm },
-  photoHint: { marginTop: theme.space.md },
-  section: { gap: theme.space.md },
+  photoActions: { gap: theme.space.sm },
+  grow: { flex: 1, gap: 2 },
 });

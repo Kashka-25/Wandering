@@ -212,3 +212,40 @@ export function ShareLocationIcon({ color, size = 22 }: IconProps) {
     </DecorativeSvg>
   );
 }
+
+/** A chevron: a drop-down section, pointing down when closed and up when open. */
+export function ChevronIcon({ color, size = 20, open = false }: IconProps & { open?: boolean }) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** An eye: show the map's menus. */
+export function EyeIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path
+        d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"
+        stroke={color}
+        {...stroke}
+      />
+      <Circle cx={12} cy={12} r={3} stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** An eye crossed out: hide the map's menus. */
+export function EyeOffIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path
+        d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"
+        stroke={color}
+        {...stroke}
+      />
+      <Path d="M4 4l16 16" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}

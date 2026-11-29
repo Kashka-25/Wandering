@@ -39,7 +39,7 @@ function TabsWithCompass({
   tabsShowing: boolean;
 }) {
   const router = useRouter();
-  const { chrome } = useImmersive();
+  const { chrome, hidden } = useImmersive();
   const bar = {
     backgroundColor: theme.palette.parchment[50],
     borderTopColor: theme.hairline,
@@ -47,8 +47,11 @@ function TabsWithCompass({
     paddingTop: 6,
     paddingBottom: insets.bottom,
   };
-  // On the two maps the bar floats over the map and fades while a finger moves it (ADR 0019).
-  const overMap = { tabBarStyle: [bar, styles.overMap, { opacity: chrome }] };
+  // On the two maps the bar floats over the map, and the eye button under the profile photo hides
+  // it (ADR 0019; Cassidy's feedback, 27 Nov 2026).
+  const overMap = {
+    tabBarStyle: [bar, styles.overMap, { opacity: chrome }, hidden ? styles.gone : null],
+  };
   return (
     <View style={styles.fill}>
       <Tabs
@@ -121,6 +124,7 @@ function TabsWithCompass({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   overMap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  gone: { display: 'none' },
   emblem: { width: 46, height: 46 },
   compassSlot: { flex: 1, alignItems: 'center' },
   compass: {

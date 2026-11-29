@@ -147,7 +147,7 @@ describe('photos on Moments', () => {
     );
 
     await fireEvent.press(screen.getByRole('button', { name: 'Save Moment' }));
-    expect(await screen.findByText(/2 photos/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Moment: .*, 2 photos$/ })).toBeTruthy();
 
     // After the next sync the files are in the owner's private folder, as JPEG.
     await waitFor(() => expect(mockClient.stored.size).toBe(2), { timeout: 5000 });
@@ -197,6 +197,8 @@ describe('photos on Moments', () => {
     expect(await screen.findByLabelText('Photo 1')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove photo 1' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
-    expect(await screen.findByText(/1 photo(?!s)/)).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: /^Moment: Album, .*, 1 photo$/ }),
+    ).toBeTruthy();
   });
 });

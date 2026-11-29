@@ -72,7 +72,7 @@ Every check is evaluated **at read time**, so revocation is immediate. This cove
 | Toggle | Settings → Tracking (`off` / `active_journey` / `automatic`) | Social → Share location (off by default) |
 | Background task | `wandering.personal-tracking` | `wandering.live-share` |
 | Storage | Local SQLite → `journey_track_points` (owner-only) | `live_locations` (one row) |
-| Indicator | "Recording journey" pill (terracotta) | "Sharing location" pill (social accent) |
+| Indicator | "Recording journey" pill (terracotta) | "Sharing location" pill on the Atlas and Social maps; a green dot on the profile photo elsewhere |
 
 Stopping or failing one has no effect on the other.
 

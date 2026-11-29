@@ -75,6 +75,7 @@ describe('live location sharing (Phase 4b)', () => {
     mockClient.social.relation.set(BEA, 'friends');
     mockClient.social.relation.set(CAL, 'friends');
     await renderRouter('./src/app', { initialUrl: '/share' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'How sharing works' }));
     expect(await screen.findByText(/never a history/)).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Chosen friends' }));
@@ -158,7 +159,7 @@ describe('live location sharing (Phase 4b)', () => {
       await screen.findByRole('button', { name: /^Bea Lindqvist, Live\. Open$/ }),
     ).toBeTruthy();
     expect(screen.queryByText('Cal Okafor')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Share my location' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Share location' })).toBeTruthy();
   });
 });
 
@@ -251,10 +252,46 @@ describe('build notes, 11 Nov 2026', () => {
       groups: [],
     };
     await renderRouter('./src/app', { initialUrl: '/social' });
-    expect(await screen.findByText('You’re sharing your location')).toBeTruthy();
-    // Immersive map (ADR 0019): actions are round buttons, not a panel.
-    expect(screen.getByRole('button', { name: 'Sharing options' })).toBeTruthy();
+    // Sharing is one small pill at the top, not a card over the map (27 Nov 2026).
+    expect(await screen.findByRole('button', { name: 'Sharing location' })).toBeTruthy();
+    expect(screen.queryByText('You’re sharing your location')).toBeNull();
     expect(screen.getByRole('button', { name: 'Friends (1)' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'You, sharing your location' })).toBeTruthy();
+  });
+
+  it('shows the same single sharing pill at the top of the Atlas while sharing', async () => {
+    mockClient.social.session = {
+      id: 'session-1',
+      audience: 'all_friends',
+      precision: 'precise',
+      started_at: new Date().toISOString(),
+      expires_at: null,
+      members: [],
+      groups: [],
+    };
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await screen.findByLabelText('Your atlas map');
+    // One pill (the map's own), not a second one from the app-wide banner.
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Sharing location' })).toHaveLength(1),
+    );
+  });
+
+  it('elsewhere shows only a green dot on the profile photo while sharing', async () => {
+    mockClient.social.session = {
+      id: 'session-1',
+      audience: 'all_friends',
+      precision: 'precise',
+      started_at: new Date().toISOString(),
+      expires_at: null,
+      members: [],
+      groups: [],
+    };
+    await renderRouter('./src/app', { initialUrl: '/journal' });
+    expect(
+      await screen.findByRole('button', { name: 'Profile and settings. Sharing your location' }),
+    ).toBeTruthy();
+    expect(screen.getByTestId('sharing-dot')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sharing location' })).toBeNull();
   });
 });

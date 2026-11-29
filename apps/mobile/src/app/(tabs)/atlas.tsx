@@ -9,7 +9,6 @@ import { CelestialLayers } from '@/features/celestial/CelestialLayers';
 import { useMembership } from '@/features/celestial/membership';
 import { overlayFor, type CelestialView } from '@/features/celestial/celestialMap';
 import { useDestinations } from '@/features/destinations/useDestinations';
-import { useImmersive } from '@/features/map/immersive';
 import { LayersCard } from '@/features/map/LayersCard';
 import { locateMe } from '@/features/map/locateMe';
 import type { MapPin, MapViewport } from '@/features/map/mapItems';
@@ -20,6 +19,7 @@ import type { MapRoute } from '@/features/map/routeLines';
 import { useOnceHint } from '@/features/map/useOnceHint';
 import { WanderingMap, type MapFocus, type MapPerson } from '@/features/map/WanderingMap';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
+import { SharingLocationPill } from '@/features/social/SharingLocationPill';
 import { placeRefFor, type PlaceResult, zoomFor } from '@/features/search/searchApi';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
@@ -58,7 +58,6 @@ export default function AtlasScreen() {
     async (d) => ({ routes: await d.routes.list(), journeys: await d.journeys.list() }),
     [],
   );
-  const { startMoving, stopMoving } = useImmersive();
   const [panel, setPanel] = useState<Panel>('none');
   const [adding, setAdding] = useState(false);
   const [found, setFound] = useState<PlaceResult | null>(null);
@@ -353,7 +352,10 @@ export default function AtlasScreen() {
       top={
         panel === 'search' ? (
           <PlaceSearch near={() => center.current} onChoose={showResult} autoFocus />
-        ) : null
+        ) : (
+          // While sharing, the same small pill as on the Social map (27 Nov 2026).
+          <SharingLocationPill />
+        )
       }
       actions={
         <>
@@ -410,8 +412,6 @@ export default function AtlasScreen() {
             }}
             onLongPress={addAt}
             onPress={() => (adding ? undefined : closeAll())}
-            onGestureStart={startMoving}
-            onGestureEnd={stopMoving}
             focus={focus}
             routes={showLines ? lines : undefined}
             celestial={celestial}

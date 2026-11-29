@@ -63,6 +63,7 @@ describe('Celestial Atlas membership', () => {
   it('shows non-members what it includes, a sample, and the Ko-fi membership', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderRouter('./src/app', { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Celestial Atlas' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Open the Celestial Atlas' }));
     expect(await screen.findByText('Membership')).toBeTruthy();
     expect(screen.getByText('✦ Ask the atlas questions about places')).toBeTruthy();

@@ -30,6 +30,8 @@ export interface ScreenProps {
   subtitle?: string;
   /** Header-right content, e.g. activity pills. */
   accessory?: ReactNode;
+  /** Shown above the title, e.g. the logo on the welcome screens. */
+  hero?: ReactNode;
   /** `atlas` = atmospheric parchment; `social` = clean and contemporary (DESIGN_SYSTEM §6). */
   expression?: 'atlas' | 'social';
   children: ReactNode;
@@ -40,6 +42,7 @@ export function Screen({
   title,
   subtitle,
   accessory,
+  hero,
   expression = 'atlas',
   children,
 }: ScreenProps) {
@@ -80,6 +83,7 @@ export function Screen({
         ]}
         contentInsetAdjustmentBehavior="never"
       >
+        {hero}
         <View style={styles.header}>
           <View style={styles.headerText}>
             {eyebrow ? (

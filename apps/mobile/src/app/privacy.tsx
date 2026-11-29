@@ -347,8 +347,7 @@ export default function PrivacyScreen() {
         <View style={styles.section}>
           <Text variant="h3">Your data</Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            Download everything your account holds as a JSON file: profile, settings, places, friend
-            list and activity log. It’s made on request and never stored on our server.
+            Download a copy of everything your account holds.
           </Text>
           {syncStatus && syncStatus.pending > 0 ? (
             <Text variant="caption" color={theme.color.textSecondary}>

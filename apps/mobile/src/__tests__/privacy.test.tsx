@@ -48,6 +48,7 @@ beforeEach(() => {
 describe('privacy & data', () => {
   it('is reached from the profile', async () => {
     await renderRouter('./src/app', { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Privacy & data' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Open privacy & data' }));
     expect(screen).toHavePathname('/privacy');
   });

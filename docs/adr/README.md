@@ -22,5 +22,6 @@
 | [0019](0019-immersive-maps.md) | Immersive maps: round buttons and small cards instead of panels | Accepted |
 | [0020](0020-reading-tickets-and-drawing-bookings.md) | Reading PDF tickets, and drawing booked legs on the map | Accepted |
 | [0021](0021-planning-trail-and-passport.md) | The planning trail, and passport stamps | Accepted |
+| [0022](0022-geoapify-place-search.md) | Place search through Geoapify (Photon refuses Supabase's addresses) | Accepted |
 
 \* Accepted pending the owner's review of Phase 0.
