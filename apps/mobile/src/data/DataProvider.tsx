@@ -26,7 +26,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { ticketStorage } from '@/features/expeditions/ticketFiles';
 import { removeLocalFile, storageFiles } from '@/features/photos/storageFiles';
 import { readCachedSettings } from '@/features/privacy/privacyApi';
@@ -70,6 +70,8 @@ interface DataContextValue {
 const DataContext = createContext<DataContextValue | null>(null);
 
 const SYNC_DEBOUNCE_MS = 1500;
+/** How often the laptop version fetches changes made on the phone. */
+const WEB_PULL_MS = 60_000;
 
 /** Wraps supabase.rpc so it throws on any error (the sync engine then retries later). */
 export function supabaseRpc(client: SupabaseClient) {
@@ -208,6 +210,26 @@ export function DataProvider({
       netUnsub();
     };
   }, [ready, runSync, requestSync]);
+
+  // Laptop version (web): fetch the phone's changes every minute while the tab is visible, and warn
+  // before the tab closes with changes that haven't reached the server yet (the tab keeps nothing).
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') requestSync();
+    }, WEB_PULL_MS);
+    return () => clearInterval(t);
+  }, [ready, requestSync]);
+  const pending = syncStatus?.pending ?? 0;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || pending === 0) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pending]);
 
   const notifyLocalChange = useCallback(() => {
     setDataVersion((v) => v + 1);

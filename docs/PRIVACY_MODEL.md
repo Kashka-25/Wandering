@@ -149,6 +149,13 @@ Stopping or failing one has no effect on the other.
   is stored. Single-use by default, with a redeem-by date; wrong codes are limited to 10 a day per
   person (pgTAP 027).
 
+## 4g. The laptop version (ADR 0022)
+
+In the web build, a signed-in person's data is downloaded into a database held in memory in the
+browser tab and is never written to the computer: closing the tab or signing out discards it. Every
+change goes to the server through the normal sync, under the same RLS as the phone. The browser asks
+before closing a tab that still has changes waiting to go up.
+
 ## 4b. Place search
 
 Place search goes through Wandering's `geocode` Edge Function, never straight from the phone to a provider (ADR 0004):

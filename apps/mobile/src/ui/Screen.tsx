@@ -116,6 +116,10 @@ export function Screen({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: {
+    // A comfortable reading column on wide screens (the laptop version); phones are narrower.
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
     paddingHorizontal: theme.space.lg,
     paddingBottom: theme.space['3xl'],
     gap: theme.space.lg,
