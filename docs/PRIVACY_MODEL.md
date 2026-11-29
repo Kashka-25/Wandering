@@ -133,6 +133,13 @@ Stopping or failing one has no effect on the other.
   (Anthropic's API) for the answer. The question, facts and answer are not stored or logged by
   Wandering. Anthropic is a processor for this, under its commercial API terms.
 - An answer is kept only if the member taps "Keep as a Moment": an ordinary owner-only Moment.
+- **Ask your map** (29 Nov 2026): one question across the member's own places (atlas and expedition
+  stops, at most 30). For each place the phone sends its name, which lines are near as a band only
+  (strong, noticeable, subtle; no kilometres), nearby crossings without distances, and the themes.
+  Exact distances to many named places could be worked back to the lines and so the birth moment,
+  so the function refuses any distance, coordinate or other field for these questions. Place
+  names are the member's own data, sent only when they ask, and not stored. Same membership check,
+  daily limit and no-storage rule as above.
 
 ### Memberships (`entitlements`)
 

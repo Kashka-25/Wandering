@@ -323,6 +323,10 @@ export default function AtlasScreen() {
             setPanel('none');
             router.push(celestialOn ? '/celestial/birth' : '/celestial');
           }}
+          onAsk={() => {
+            setPanel('none');
+            router.push('/celestial/ask-map');
+          }}
         />
       ) : null}
     </LayersCard>

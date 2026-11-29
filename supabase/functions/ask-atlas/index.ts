@@ -11,9 +11,12 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.6.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   AskInputError,
+  buildMapMessage,
   buildUserMessage,
   DECLINED,
+  MAP_SYSTEM_PROMPT,
   readAskInput,
+  readMapAskInput,
   SYSTEM_PROMPT,
 } from '../_shared/askAtlas.ts';
 
@@ -45,9 +48,18 @@ Deno.serve(async (req) => {
   const { data: user, error: userError } = await supabase.auth.getUser();
   if (userError || !user.user) return json(401, { error: 'Sign in to ask the atlas.' });
 
-  let input;
+  // One place (the default), or "Ask your map": one question across the person's own places.
+  let system: string;
+  let message: string;
   try {
-    input = readAskInput(await req.json());
+    const body = await req.json();
+    if (body && typeof body === 'object' && (body as { mode?: unknown }).mode === 'map') {
+      system = MAP_SYSTEM_PROMPT;
+      message = buildMapMessage(readMapAskInput(body));
+    } else {
+      system = SYSTEM_PROMPT;
+      message = buildUserMessage(readAskInput(body));
+    }
   } catch (e) {
     return json(400, { error: e instanceof AskInputError ? e.message : 'Send a question.' });
   }
@@ -78,8 +90,8 @@ Deno.serve(async (req) => {
       // If the model declines on a safety policy, the API retries on a fallback model in the same call.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-      messages: [{ role: 'user', content: buildUserMessage(input) }],
+      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: message }],
     });
     if (response.stop_reason === 'refusal') return json(200, { answer: DECLINED });
     const answer = response.content

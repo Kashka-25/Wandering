@@ -25,6 +25,7 @@ export function CelestialLayers({
   hidden,
   onToggleBody,
   onAddDetails,
+  onAsk,
 }: {
   /** No birth details yet, details without a time, or ready to draw. */
   status: 'not-member' | 'no-chart' | 'no-time' | 'ready';
@@ -33,6 +34,8 @@ export function CelestialLayers({
   hidden: ReadonlySet<CelestialBody>;
   onToggleBody: (body: CelestialBody) => void;
   onAddDetails: () => void;
+  /** Ask a question across all your places (shown when the lines are drawn). */
+  onAsk?: () => void;
 }) {
   return (
     <View style={styles.section}>
@@ -111,6 +114,9 @@ export function CelestialLayers({
                 {ANGLE_KEY}
               </Text>
             </>
+          ) : null}
+          {onAsk ? (
+            <Button label="Ask your map" variant="secondary" size="compact" onPress={onAsk} />
           ) : null}
         </>
       )}

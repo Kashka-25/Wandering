@@ -69,6 +69,56 @@ async function openAsk() {
 
 const askCalls = () => mockClient.calls.filter((c) => c.method === 'functions:ask-atlas');
 
+async function savePlace(name: string, location: { lat: number; lng: number }) {
+  const { DestinationsRepository } = jest.requireActual('@wandering/local-data');
+  const { openLocalDatabase, randomBytes } = jest.requireMock('@/data/openLocalDatabase') as {
+    openLocalDatabase: () => Promise<never>;
+    randomBytes: (n: number) => Uint8Array;
+  };
+  await new DestinationsRepository({
+    db: await openLocalDatabase(),
+    ownerId: makeSession().user.id,
+    randomBytes,
+  }).create({ name, location, status: 'planned' });
+}
+
+describe('Ask your map', () => {
+  it('asks across your places, sending their names and lines but no positions or birth details', async () => {
+    await saveRowan();
+    await savePlace('Somewhere on Venus', onVenusDc());
+    await savePlace('Reykjavík', { lat: 64.15, lng: -21.94 });
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
+    expect(await screen.findByText('Across your 2 places')).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ask: Where might I feel most at home?' }),
+    );
+    await screen.findByLabelText("The atlas's answer");
+
+    const [call] = askCalls();
+    const body = call?.args as {
+      mode: string;
+      places: { name: string; lines: { body: string; angle: string }[] }[];
+    };
+    expect(body.mode).toBe('map');
+    expect(body.places.map((p) => p.name).sort()).toEqual(['Reykjavík', 'Somewhere on Venus']);
+    expect(body.places.find((p) => p.name === 'Somewhere on Venus')?.lines).toContainEqual(
+      expect.objectContaining({ body: 'venus', angle: 'DC' }),
+    );
+    const sent = JSON.stringify(body);
+    // No positions, no distances in kilometres, no birth details.
+    expect(sent).not.toMatch(/"lat"|"lng"|"km"|64\.15|1991|Edinburgh|07:42/);
+  });
+
+  it('asks for a saved place first when there are none', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
+    expect(await screen.findByText(/Save a few places in your atlas/)).toBeTruthy();
+    expect(askCalls()).toHaveLength(0);
+  });
+});
+
 describe('Ask the atlas', () => {
   it('sends only the question and the facts for that place, and shows the answer', async () => {
     await saveRowan();

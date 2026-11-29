@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { AskInputError, buildUserMessage, readAskInput, SYSTEM_PROMPT } from './askAtlas';
+import {
+  AskInputError,
+  buildMapMessage,
+  buildUserMessage,
+  MAP_SYSTEM_PROMPT,
+  readAskInput,
+  readMapAskInput,
+  SYSTEM_PROMPT,
+} from './askAtlas';
 
 const good = {
   question: 'What might Lisbon bring up for me?',
@@ -75,5 +83,69 @@ describe('the prompt', () => {
     );
     expect(SYSTEM_PROMPT).toMatch(/health, money, safety/);
     expect(SYSTEM_PROMPT).toMatch(/not a science/);
+  });
+});
+
+describe('Ask your map', () => {
+  // Map questions carry bands, never kilometres.
+  const place = (name: string) => ({
+    name,
+    lines: good.lines.map(({ body, angle, band }) => ({ body, angle, band })),
+    crossings: good.crossings.map(({ a, b }) => ({ a, b })),
+    themes: good.themes,
+  });
+  const map = {
+    mode: 'map',
+    question: 'Which of my places might suit a creative retreat?',
+    timeAccuracy: 'exact',
+    places: [
+      place('Lisbon, Portugal'),
+      { name: 'Reykjavík', lines: [], crossings: [], themes: [] },
+    ],
+  };
+
+  it('accepts several places with their facts, and builds one message', () => {
+    const input = readMapAskInput(map);
+    expect(input.places).toHaveLength(2);
+    expect(input.places[0]?.lines[0]).toEqual({ body: 'venus', angle: 'DC', band: 'strong' });
+    const msg = buildMapMessage(input);
+    expect(msg).toContain('Their places (2):');
+    expect(msg).toContain(
+      '- Lisbon, Portugal: Venus DC (strong); Jupiter MC (subtle). Crossings nearby: Venus DC with Jupiter MC.',
+    );
+    expect(msg).not.toMatch(/\d+ km/);
+    expect(msg).toContain('- Reykjavík: no lines nearby.');
+    expect(msg).toContain('Their question: Which of my places might suit a creative retreat?');
+  });
+
+  it('refuses birth details, coordinates, and too many or no places', () => {
+    expect(() => readMapAskInput({ ...map, birthDate: '1991-03-12' })).toThrow(
+      new AskInputError('Unexpected field: birthDate.'),
+    );
+    expect(() =>
+      readMapAskInput({ ...map, places: [{ ...place('Lisbon'), lat: 38.7, lng: -9.1 }] }),
+    ).toThrow(new AskInputError('Unexpected field: lat.'));
+    // Distances in kilometres are refused for map questions.
+    expect(() =>
+      readMapAskInput({
+        ...map,
+        places: [
+          { ...place('Lisbon'), lines: [{ body: 'venus', angle: 'DC', band: 'strong', km: 42 }] },
+        ],
+      }),
+    ).toThrow(new AskInputError('Unexpected field: km.'));
+    expect(() => readMapAskInput({ ...map, places: [] })).toThrow(
+      new AskInputError('Save a place first, then ask about your map.'),
+    );
+    expect(() =>
+      readMapAskInput({ ...map, places: Array.from({ length: 31 }, (_, i) => place(`P${i}`)) }),
+    ).toThrow(new AskInputError('Too many places.'));
+  });
+
+  it('keeps the voice rules, and never suggests places outside the list', () => {
+    expect(MAP_SYSTEM_PROMPT).toMatch(/never suggest places that aren't in the list/);
+    expect(MAP_SYSTEM_PROMPT).toMatch(/Never give scores, rankings, a single "best place"/);
+    expect(MAP_SYSTEM_PROMPT).toMatch(/health, money, safety/);
+    expect(MAP_SYSTEM_PROMPT).toMatch(/not a science/);
   });
 });

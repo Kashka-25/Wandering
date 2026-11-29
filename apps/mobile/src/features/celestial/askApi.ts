@@ -41,7 +41,61 @@ export function askBody(
   };
 }
 
-export async function askAtlas(client: SupabaseClient, body: AskBody): Promise<string> {
+/**
+ * Ask your map: one question across your own places (atlas and expedition stops). Each place goes
+ * with its name, its nearby lines as bands (strong, noticeable, subtle) and crossings, and themes.
+ * No distances in kilometres (exact distances to many named places could be worked back to the
+ * birth moment), and never coordinates or birth details.
+ */
+export interface MapAskBody {
+  mode: 'map';
+  question: string;
+  timeAccuracy: 'exact' | 'window';
+  places: {
+    name: string;
+    lines: { body: string; angle: string; band: string }[];
+    crossings: { a: [string, string]; b: [string, string] }[];
+    themes: string[];
+  }[];
+}
+
+/** The server accepts at most this many places with one map question. */
+export const MAP_MAX_PLACES = 30;
+
+export function mapAskBody(
+  question: string,
+  places: { name: string; report: LocationReport }[],
+  timeAccuracy: 'exact' | 'window',
+): MapAskBody {
+  return {
+    mode: 'map',
+    question: question.trim(),
+    timeAccuracy,
+    places: places.slice(0, MAP_MAX_PLACES).map(({ name, report }) => {
+      const facts = askBody('x', name, report, timeAccuracy);
+      // The nearest lines are enough to describe a place; the server takes up to 12.
+      return {
+        name: name.slice(0, 200),
+        lines: facts.lines.slice(0, 12).map(({ body, angle, band }) => ({ body, angle, band })),
+        crossings: facts.crossings.slice(0, 3).map(({ a, b }) => ({ a, b })),
+        themes: facts.themes,
+      };
+    }),
+  };
+}
+
+/** Starting points for a question across your places. */
+export const MAP_QUESTIONS = [
+  'Which of my places might suit a creative retreat?',
+  'Where might I feel most at home?',
+  'Which places lean towards love and connection?',
+  'Where might I grow the most?',
+] as const;
+
+export async function askAtlas(
+  client: SupabaseClient,
+  body: AskBody | MapAskBody,
+): Promise<string> {
   const { data, error } = await client.functions.invoke<{ answer?: string }>('ask-atlas', { body });
   if (error) {
     let message = 'The atlas couldn’t answer just now. Check your connection and try again.';
