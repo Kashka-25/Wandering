@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { useReveal } from '@/ui/Screen';
@@ -8,6 +8,15 @@ import { theme } from '@/ui/theme';
 import { searchPlaces, type PlaceResult } from './searchApi';
 
 const DEBOUNCE_MS = 350;
+
+/** The credit each provider asks for, shown under its results. Geoapify's free plan needs a link. */
+const CREDITS: Record<string, { text: string; url?: string }> = {
+  geoapify: {
+    text: 'Powered by Geoapify · © OpenStreetMap contributors',
+    url: 'https://www.geoapify.com/',
+  },
+  photon: { text: 'Search by Photon · © OpenStreetMap contributors' },
+};
 
 /**
  * Search box over the Atlas. Results come from Wandering's server, which forwards only the text
@@ -124,12 +133,28 @@ export function PlaceSearch({
               ) : null}
             </Pressable>
           ))}
-          <Text variant="caption" color={theme.color.textSecondary} style={styles.credit}>
-            Search by Photon · © OpenStreetMap contributors
-          </Text>
+          <Credit providerId={results[0]?.providerId ?? ''} />
         </View>
       ) : null}
     </View>
+  );
+}
+
+function Credit({ providerId }: { providerId: string }) {
+  const credit = CREDITS[providerId];
+  if (!credit) return null;
+  const text = (
+    <Text variant="caption" color={theme.color.textSecondary} style={styles.credit}>
+      {credit.text}
+    </Text>
+  );
+  const { url } = credit;
+  return url ? (
+    <Pressable onPress={() => void Linking.openURL(url)} accessibilityRole="link">
+      {text}
+    </Pressable>
+  ) : (
+    text
   );
 }
 
