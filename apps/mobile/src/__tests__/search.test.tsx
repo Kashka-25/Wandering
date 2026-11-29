@@ -63,7 +63,7 @@ describe('place search', () => {
       status: 200,
       body: { results: geocodeFixture.map((r) => ({ ...r, providerId: 'geoapify' })) },
     }));
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderRouter('./src/app', { initialUrl: '/atlas' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Search places' }));
     await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Lisbon');
