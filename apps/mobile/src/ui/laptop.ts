@@ -10,4 +10,4 @@ export function useLaptopLayout(): boolean {
 }
 
 /** The sidebar's width in the laptop layout. */
-export const SIDEBAR_WIDTH = 216;
+export const SIDEBAR_WIDTH = 168;

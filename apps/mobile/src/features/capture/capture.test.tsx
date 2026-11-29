@@ -8,10 +8,10 @@ describe('capture actions', () => {
     const soc = actionsFor('social');
     expect(priv.length + soc.length).toBe(CAPTURE_ACTIONS.length);
     expect(priv.map((a) => a.id)).toEqual([
-      'start-journey',
-      'check-in',
       'new-moment',
+      'check-in',
       'save-place',
+      'start-journey',
     ]);
     expect(soc.map((a) => a.id)).toEqual(['new-story', 'share-location']);
   });
@@ -29,10 +29,10 @@ describe('<CaptureSheet />', () => {
     const priv = screen.getByTestId('capture-section-private');
     const soc = screen.getByTestId('capture-section-social');
 
-    expect(within(priv).getByText('New Moment')).toBeTruthy();
-    expect(within(priv).queryByText('New Story')).toBeNull();
-    expect(within(soc).getByText('New Story')).toBeTruthy();
-    expect(within(soc).queryByText('New Moment')).toBeNull();
+    expect(within(priv).getByText('Write a Moment')).toBeTruthy();
+    expect(within(priv).queryByText('Post a Story')).toBeNull();
+    expect(within(soc).getByText('Post a Story')).toBeTruthy();
+    expect(within(soc).queryByText('Write a Moment')).toBeNull();
   });
 
   it('marks unbuilt actions as unavailable instead of rendering dead buttons', async () => {

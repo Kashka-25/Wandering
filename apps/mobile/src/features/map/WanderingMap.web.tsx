@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
 import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
+import { installGloveCursor } from './gloveCursor.web';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import { SHOW_NAMES_FROM_ZOOM, useMapItems, WORLD_BOUNDS, type Viewport } from './mapItems';
 import { MapUnavailable } from './MapStatus';
@@ -96,6 +97,7 @@ export function WanderingMap({
     });
     mapRef.current = map;
     setMapGeneration((g) => g + 1);
+    installGloveCursor();
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     // Zoom buttons sit on the right under the profile photo and the show/hide-menus button, clear of
     // the round map buttons on the left (27 Nov 2026).
