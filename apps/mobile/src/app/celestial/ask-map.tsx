@@ -1,5 +1,6 @@
 import { locationReport } from '@wandering/celestial';
 import type { DestinationStatus } from '@wandering/domain';
+import type { LatLng } from '@wandering/geo';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -10,6 +11,7 @@ import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { MembersOnly } from '@/features/celestial/MembersOnly';
 import { Disclaimer } from '@/features/celestial/ReportParts';
 import { useBirthChart } from '@/features/celestial/useBirthChart';
+import { PlaceSearch } from '@/features/search/PlaceSearch';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -41,13 +43,18 @@ function AskMapInner() {
   const offline = useIsOffline();
   const birth = useBirthChart();
   const placesQ = useLocalQuery((d) => d.destinations.list(), []);
+  // Any place can join a question without being saved (Cassidy, 29 Nov 2026): a city, a region, a
+  // country. Kept only on this screen.
+  const [extras, setExtras] = useState<{ key: string; name: string; at: LatLng }[]>([]);
   const places = useMemo(() => {
     if (birth.status !== 'ready' || placesQ.status !== 'ready') return null;
-    return [...placesQ.data]
+    const saved = [...placesQ.data]
       .sort((a, b) => ORDER[a.status] - ORDER[b.status])
+      .map((p) => ({ name: p.name, at: p.location }));
+    return [...extras, ...saved]
       .slice(0, MAP_MAX_PLACES)
-      .map((p) => ({ name: p.name, report: locationReport(birth.chart, p.location) }));
-  }, [birth, placesQ]);
+      .map((p) => ({ name: p.name, report: locationReport(birth.chart, p.at) }));
+  }, [birth, placesQ, extras]);
   const [question, setQuestion] = useState('');
   const [asked, setAsked] = useState<{ question: string; answer: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +97,7 @@ function AskMapInner() {
       title="Ask your map"
       subtitle={
         places?.length
-          ? `Across your ${places.length} ${places.length === 1 ? 'place' : 'places'}`
+          ? `Across ${places.length} ${places.length === 1 ? 'place' : 'places'}`
           : undefined
       }
       accessory={<Button label="Done" variant="ghost" onPress={close} />}
@@ -104,18 +111,51 @@ function AskMapInner() {
             <Button label="Birth details" onPress={() => router.push('/celestial/birth')} />
           </View>
         </Card>
-      ) : !places?.length ? (
-        <Card>
-          <View style={styles.section}>
-            <Text variant="body">
-              Save a few places in your atlas or on an expedition, then ask which of them speak to
-              you.
-            </Text>
-            <Button label="Open the Atlas" onPress={() => router.replace('/atlas')} />
-          </View>
-        </Card>
       ) : (
         <>
+          <Card>
+            <View style={styles.section}>
+              <Text variant="label">Ask about anywhere</Text>
+              <Text variant="caption" color={theme.color.textSecondary}>
+                {placesQ.status === 'ready' && placesQ.data.length
+                  ? 'Your saved places are included. Add any other city, region or country to this question.'
+                  : 'Add a city, region or country to ask about. Nothing is saved.'}
+              </Text>
+              <PlaceSearch
+                onChoose={(r) =>
+                  setExtras((xs) =>
+                    xs.some((x) => x.key === r.placeRef)
+                      ? xs
+                      : [
+                          {
+                            key: r.placeRef,
+                            name: [r.name, r.context].filter(Boolean).join(', ').slice(0, 200),
+                            at: r.location,
+                          },
+                          ...xs,
+                        ],
+                  )
+                }
+              />
+              {extras.length ? (
+                <View style={styles.chips} accessibilityLabel="Added to this question">
+                  {extras.map((x) => (
+                    <Pressable
+                      key={x.key}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${x.name} from this question`}
+                      onPress={() => setExtras((xs) => xs.filter((y) => y.key !== x.key))}
+                      style={styles.chip}
+                    >
+                      <Text variant="caption" numberOfLines={1}>
+                        {x.name} ✕
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          </Card>
           {asked ? (
             <Card tone="parchment">
               <View style={styles.section}>
@@ -159,8 +199,13 @@ function AskMapInner() {
                 label={offline ? 'Asking needs a connection' : 'Ask'}
                 onPress={() => void ask(question)}
                 loading={busy}
-                disabled={offline || !question.trim()}
+                disabled={offline || !question.trim() || !places?.length}
               />
+              {!places?.length ? (
+                <Text variant="caption" color={theme.color.textSecondary}>
+                  Add a place above to ask about it.
+                </Text>
+              ) : null}
               {error ? (
                 <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
                   {error}
@@ -195,7 +240,7 @@ function AskMapInner() {
               here. Questions and answers aren't kept.
             </Text>
             <Text variant="caption" color={theme.color.textSecondary}>
-              {places.map((p) => p.name).join(' · ')}
+              {places?.map((p) => p.name).join(' · ')}
             </Text>
           </Fold>
         </>
@@ -208,6 +253,16 @@ function AskMapInner() {
 const styles = StyleSheet.create({
   section: { gap: theme.space.sm },
   suggestions: { gap: theme.space.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.xs },
+  chip: {
+    minHeight: 32,
+    maxWidth: '100%',
+    justifyContent: 'center',
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: theme.palette.gold[500],
+  },
   suggestion: {
     minHeight: 40,
     justifyContent: 'center',

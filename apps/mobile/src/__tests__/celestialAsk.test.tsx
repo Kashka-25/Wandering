@@ -89,7 +89,7 @@ describe('Ask your map', () => {
     await savePlace('Reykjavík', { lat: 64.15, lng: -21.94 });
     mockClient.setMember(true);
     await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
-    expect(await screen.findByText('Across your 2 places')).toBeTruthy();
+    expect(await screen.findByText('Across 2 places')).toBeTruthy();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Ask: Where might I feel most at home?' }),
     );
@@ -129,11 +129,31 @@ describe('Ask your map', () => {
     expect((call?.args as { mode: string }).mode).toBe('map');
   });
 
-  it('asks for a saved place first when there are none', async () => {
+  it('asks about a place you have not saved, added with search, without saving it', async () => {
     await saveRowan();
     mockClient.setMember(true);
     await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
-    expect(await screen.findByText(/Save a few places in your atlas/)).toBeTruthy();
+    await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Lisbon');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Lisbon, Portugal' }));
+    expect(
+      await screen.findByRole('button', { name: 'Remove Lisbon, Portugal from this question' }),
+    ).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByLabelText('Your question'),
+      'What might Portugal bring up for me?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await screen.findByLabelText("The atlas's answer");
+    const body = askCalls()[0]?.args as { places: { name: string }[] };
+    expect(body.places.map((p) => p.name)).toEqual(['Lisbon, Portugal']);
+    expect(JSON.stringify(body)).not.toMatch(/38\.7|-9\.1|"lat"|"km"/);
+  });
+
+  it('with no saved places, asks you to add one to the question', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
+    expect(await screen.findByText(/Add a city, region or country to ask about/)).toBeTruthy();
     expect(askCalls()).toHaveLength(0);
   });
 });
