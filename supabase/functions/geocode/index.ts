@@ -3,10 +3,13 @@
 // The app never calls the geocoding provider itself. This function:
 //   1. requires a signed-in user (the platform verifies the JWT; see config.toml),
 //   2. checks that user's allowance (public.geocode_allowance, using their own session),
-//   3. sends only the query text and a coarse position to Photon,
+//   3. sends only the query text and a coarse position to the provider: Geoapify when the
+//      GEOAPIFY_KEY secret is set (ADR 0022), otherwise Photon (fine locally, but the public Photon
+//      server refuses Supabase's shared cloud addresses),
 //   4. returns results in Wandering's own format.
 // Nothing is logged or stored about what was searched.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { geoapifyUrl, parseGeoapify } from '../_shared/geoapify.ts';
 import {
   GeocodeInputError,
   parseGeocodeRequest,
@@ -54,22 +57,29 @@ Deno.serve(async (req) => {
   if (error) return json(401, { error: 'Sign in to search.' });
   if (!allowed) return json(429, { error: 'Too many searches. Wait a minute and try again.' });
 
-  // One retry: the public provider sometimes refuses or stalls a single request.
+  const geoapifyKey = Deno.env.get('GEOAPIFY_KEY');
+  const provider = geoapifyKey
+    ? { url: geoapifyUrl(request, geoapifyKey), parse: parseGeoapify }
+    : { url: photonUrl(request), parse: parsePhoton };
+
+  // One retry: a provider sometimes refuses or stalls a single request. A bad key (401) or a used-up
+  // quota (429) will not change a moment later, so those are not retried.
   let status = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(photonUrl(request), {
+      const res = await fetch(provider.url, {
         headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
         signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       });
-      if (res.ok) return json(200, { results: parsePhoton(await res.json()) });
+      if (res.ok) return json(200, { results: provider.parse(await res.json()) });
       status = res.status;
       await res.body?.cancel();
+      if (status === 401 || status === 429) break;
     } catch {
       status = 0;
     }
   }
-  // The provider's answer (never the search itself) goes to the function log and the message, so a
+  // The provider's status (never the search itself, nor the URL, which holds it and the key) goes to the function log and the message, so a
   // block or rate limit can be told apart from a slow provider.
   console.error(`geocode provider failed: ${status || 'timeout'}`);
   return status
