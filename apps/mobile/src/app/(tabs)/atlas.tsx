@@ -5,6 +5,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import type { CelestialBody } from '@wandering/celestial';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
+import { AskBar } from '@/features/celestial/AskBar';
 import { CelestialLayers } from '@/features/celestial/CelestialLayers';
 import { useMembership } from '@/features/celestial/membership';
 import { overlayFor, type CelestialView } from '@/features/celestial/celestialMap';
@@ -334,6 +335,9 @@ export default function AtlasScreen() {
     <MapCard title={locateNote} onClose={() => setLocateNote(null)} />
   ) : places.status === 'unavailable' ? (
     <MapCard title={places.message} />
+  ) : celestialReady && celestialView !== 'off' ? (
+    // While your lines are drawn, ask about them right here (Cassidy, 29 Nov 2026).
+    <AskBar onAsk={(q) => router.push({ pathname: '/celestial/ask-map', params: { q } })} />
   ) : holdHint || empty ? (
     <View style={styles.hint} accessibilityRole="text">
       <Text variant="bodySm" color={theme.color.textOnParchment} style={styles.grow}>

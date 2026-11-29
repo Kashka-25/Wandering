@@ -110,6 +110,25 @@ describe('Ask your map', () => {
     expect(sent).not.toMatch(/"lat"|"lng"|"km"|64\.15|1991|Edinburgh|07:42/);
   });
 
+  it('asks straight from the bar on the Atlas while the lines are drawn', async () => {
+    await saveRowan();
+    await savePlace('Somewhere on Venus', onVenusDc());
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await fireEvent.changeText(
+      await screen.findByLabelText('Ask your map'),
+      'Where might love find me?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => expect(screen).toHavePathname('/celestial/ask-map'));
+    await screen.findByLabelText("The atlas's answer");
+    const [call] = askCalls();
+    expect((call?.args as { question: string; mode: string }).question).toBe(
+      'Where might love find me?',
+    );
+    expect((call?.args as { mode: string }).mode).toBe('map');
+  });
+
   it('asks for a saved place first when there are none', async () => {
     await saveRowan();
     mockClient.setMember(true);

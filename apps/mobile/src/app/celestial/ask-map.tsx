@@ -1,7 +1,7 @@
 import { locationReport } from '@wandering/celestial';
 import type { DestinationStatus } from '@wandering/domain';
-import { Redirect, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { useSignedIn } from '@/features/auth/AuthProvider';
@@ -54,7 +54,6 @@ function AskMapInner() {
   const [busy, setBusy] = useState(false);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/atlas'));
-  if (!celestialEnabled()) return <Redirect href="/atlas" />;
 
   const ask = async (q: string) => {
     if (!places?.length || birth.status !== 'ready' || !q.trim()) return;
@@ -71,6 +70,18 @@ function AskMapInner() {
       setBusy(false);
     }
   };
+
+  // A question typed in the Atlas's ask bar arrives as ?q= and is asked once, straight away.
+  const { q: fromBar } = useLocalSearchParams<{ q?: string }>();
+  const askedFromBar = useRef(false);
+  useEffect(() => {
+    if (askedFromBar.current || !fromBar?.trim() || !places?.length) return;
+    askedFromBar.current = true;
+    void ask(fromBar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ask once, when the places are ready
+  }, [fromBar, places]);
+
+  if (!celestialEnabled()) return <Redirect href="/atlas" />;
 
   const loading = birth.status === 'loading' || placesQ.status === 'loading';
   return (
