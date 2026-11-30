@@ -117,7 +117,7 @@ friends get an in-app update notice.
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0017 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0022 (add a new ADR for any architectural change)
 - `docs/release/` — the release kit: checklist, privacy policy, terms, store listing, Data safety, background-location declaration
 
 ## Status
@@ -145,7 +145,7 @@ Same branch, 18 Nov 2026 (ADR 0021): the planning trail (five self-ticking steps
 passport stamps (`charted_on`, `completed_on`; migration `20261118002700`, pgTAP 024).
 
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
-and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender
+and domain, production geocoding provider (Geoapify free plan via the `geocode` proxy since 29 Nov 2026, ADR 0022; Photon refuses Supabase's addresses; key set by Cassidy as the `GEOAPIFY_KEY` secret), SMTP sender
 (Resend; waits for the domain). Decided 10 Nov 2026: iOS after the name and domain (Q5); no email-verify
 step. Phone builds: `./gradlew assembleRelease` (debug-key signed, installs over the dev build); Play
 bundles: `./gradlew bundleRelease -PwanderingPlay` (upload key in `~/.wandering`, passwords in

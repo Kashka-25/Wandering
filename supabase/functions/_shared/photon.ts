@@ -9,7 +9,7 @@
 export const PHOTON_BASE = 'https://photon.komoot.io';
 
 export interface GeocodeResult {
-  providerId: 'photon';
+  providerId: 'photon' | 'geoapify';
   /** Stable OpenStreetMap reference, e.g. "osm:R129082". Stored in destinations.place_ref. */
   placeRef: string;
   name: string;
@@ -29,8 +29,8 @@ export type GeocodeRequest =
 
 export class GeocodeInputError extends Error {}
 
-const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const validLatLng = (p: unknown): p is { lat: number; lng: number } =>
+export const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+export const validLatLng = (p: unknown): p is { lat: number; lng: number } =>
   typeof p === 'object' &&
   p !== null &&
   isNum((p as { lat: unknown }).lat) &&
@@ -88,7 +88,8 @@ interface PhotonFeature {
   properties?: Record<string, unknown>;
 }
 
-const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+export const str = (v: unknown): string | null =>
+  typeof v === 'string' && v.trim() ? v.trim() : null;
 
 /** Turns Photon's GeoJSON into results. Malformed features are skipped, never guessed at. */
 export function parsePhoton(json: unknown): GeocodeResult[] {

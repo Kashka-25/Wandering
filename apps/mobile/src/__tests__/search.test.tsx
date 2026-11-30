@@ -1,6 +1,7 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { zoomFor } from '@/features/search/searchApi';
-import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
+import { Linking } from 'react-native';
+import { createFakeSupabase, geocodeFixture, makeSession } from '@/testing/fakeSupabase';
 
 let mockClient: ReturnType<typeof createFakeSupabase>;
 
@@ -55,6 +56,23 @@ describe('place search', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save place' }));
     await waitFor(() => expect(screen).toHavePathname('/atlas'));
     expect(await screen.findByRole('button', { name: 'Lisbon, Wishlist' })).toBeTruthy();
+  });
+
+  it('credits the provider under its results, with the link Geoapify asks for', async () => {
+    mockClient.setGeocode(() => ({
+      status: 200,
+      body: { results: geocodeFixture.map((r) => ({ ...r, providerId: 'geoapify' })) },
+    }));
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Search places' }));
+    await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Lisbon');
+    await fireEvent.press(
+      await screen.findByRole('link', {
+        name: 'Powered by Geoapify · © OpenStreetMap contributors',
+      }),
+    );
+    expect(open).toHaveBeenCalledWith('https://www.geoapify.com/');
   });
 
   it('waits for two characters and says when nothing is found', async () => {

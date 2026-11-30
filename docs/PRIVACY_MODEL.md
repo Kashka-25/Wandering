@@ -163,7 +163,7 @@ Stopping or failing one has no effect on the other.
   is stored. Single-use by default, with a redeem-by date; wrong codes are limited to 10 a day per
   person (pgTAP 027).
 
-## 4g. The laptop version (ADR 0022)
+## 4g. The laptop version (ADR 0023)
 
 In the web build, a signed-in person's data is downloaded into a database held in memory in the
 browser tab and is never written to the computer: closing the tab or signing out discards it. Every
