@@ -84,6 +84,27 @@ describe('Celestial Atlas on the map', () => {
     await waitFor(() => expect(source('celestial-lines')).toBeUndefined());
   });
 
+  it('turns the lines off and on with one tap of the star button', async () => {
+    await saveBirth(rowanBirthInput());
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await waitFor(() => expect(lineIds()).toHaveLength(20));
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide celestial lines' }));
+    await waitFor(() => expect(source('celestial-lines')).toBeUndefined());
+    await fireEvent.press(screen.getByRole('button', { name: 'Show celestial lines' }));
+    await waitFor(() => expect(lineIds()).toHaveLength(20));
+  });
+
+  it('opens the line guide from the layers card, with all ten planets', async () => {
+    await saveBirth(rowanBirthInput());
+    await openLayers();
+    await fireEvent.press(await screen.findByRole('button', { name: 'What the lines mean' }));
+    await waitFor(() => expect(screen).toHavePathname('/celestial/lines'));
+    for (const b of ['sun', 'moon', 'venus', 'pluto'])
+      expect(screen.getByTestId(`guide-${b}`)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '♀  Venus' }));
+    expect(screen.getByText(/^Venus DC · Descendant/)).toBeTruthy();
+  });
+
   it('invites birth details when there are none', async () => {
     await openLayers();
     expect(

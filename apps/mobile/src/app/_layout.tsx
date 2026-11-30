@@ -117,6 +117,7 @@ function AppShell() {
                     <Stack.Screen name="celestial/compare" />
                     <Stack.Screen name="celestial/ask" />
                     <Stack.Screen name="celestial/ask-map" />
+                    <Stack.Screen name="celestial/lines" />
                     <Stack.Screen name="friends/index" />
                     <Stack.Screen name="friends/groups" />
                     <Stack.Screen name="friends/blocked" />

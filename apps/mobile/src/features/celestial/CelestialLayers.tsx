@@ -26,6 +26,7 @@ export function CelestialLayers({
   onToggleBody,
   onAddDetails,
   onAsk,
+  onGuide,
 }: {
   /** No birth details yet, details without a time, or ready to draw. */
   status: 'not-member' | 'no-chart' | 'no-time' | 'ready';
@@ -36,6 +37,8 @@ export function CelestialLayers({
   onAddDetails: () => void;
   /** Ask a question across all your places (shown when the lines are drawn). */
   onAsk?: () => void;
+  /** Open the line guide. */
+  onGuide?: () => void;
 }) {
   return (
     <View style={styles.section}>
@@ -117,6 +120,9 @@ export function CelestialLayers({
           ) : null}
           {onAsk ? (
             <Button label="Ask your map" variant="secondary" size="compact" onPress={onAsk} />
+          ) : null}
+          {onGuide ? (
+            <Button label="What the lines mean" variant="ghost" size="compact" onPress={onGuide} />
           ) : null}
         </>
       )}

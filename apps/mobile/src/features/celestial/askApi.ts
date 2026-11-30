@@ -90,6 +90,8 @@ export const MAP_QUESTIONS = [
   'Where might I feel most at home?',
   'Which places lean towards love and connection?',
   'Where might I grow the most?',
+  'Where could I rest and recover?',
+  'Which place might stretch me in a good way?',
 ] as const;
 
 export async function askAtlas(
@@ -117,7 +119,9 @@ export async function askAtlas(
 /** Starting points, so a blank box isn't the first thing people see. */
 export const SUGGESTED_QUESTIONS = [
   'What might this place bring up for me?',
+  'What part of myself might come forward here?',
   'Is this a good place to rest and reflect?',
   'How might these lines colour a creative trip?',
-  'What could I learn about myself here?',
+  'What might this place teach me about love and connection?',
+  'What could I gently pay attention to while I’m here?',
 ] as const;

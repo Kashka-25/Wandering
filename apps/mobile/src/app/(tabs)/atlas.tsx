@@ -24,7 +24,7 @@ import { SharingLocationPill } from '@/features/social/SharingLocationPill';
 import { placeRefFor, type PlaceResult, zoomFor } from '@/features/search/searchApi';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
-import { LayersIcon, LocateIcon, PlusIcon, SearchIcon } from '@/ui/icons';
+import { GlobeIcon, LayersIcon, LocateIcon, PlusIcon, SearchIcon, StarIcon } from '@/ui/icons';
 import { MapButton } from '@/ui/MapButton';
 import { MapCard } from '@/ui/MapCard';
 import { MapScreen } from '@/ui/MapScreen';
@@ -78,6 +78,11 @@ export default function AtlasScreen() {
     [celestialOn],
   );
   const [celestialView, setCelestialView] = useState<CelestialView>('simple');
+  // The view to come back to when the star button turns the lines on again.
+  const lastCelestialView = useRef<Exclude<CelestialView, 'off'>>('simple');
+  useEffect(() => {
+    if (celestialView !== 'off') lastCelestialView.current = celestialView;
+  }, [celestialView]);
   const [hiddenBodies, setHiddenBodies] = useState<ReadonlySet<CelestialBody>>(new Set());
   const chart = birth.status === 'ready' ? birth.data : null;
   const celestialReady = celestialOn && !!chart?.utcInstant;
@@ -328,6 +333,10 @@ export default function AtlasScreen() {
             setPanel('none');
             router.push('/celestial/ask-map');
           }}
+          onGuide={() => {
+            setPanel('none');
+            router.push('/celestial/lines');
+          }}
         />
       ) : null}
     </LayersCard>
@@ -404,6 +413,39 @@ export default function AtlasScreen() {
               setAdding(true);
             }}
           />
+          <MapButton
+            icon={GlobeIcon}
+            label="See the whole world"
+            hint="Zooms out to show the whole map at once"
+            onPress={() => {
+              closeAll();
+              flyTo(
+                { lat: WORLD_VIEW.center[1], lng: WORLD_VIEW.center[0] },
+                WORLD_VIEW.zoom,
+                'world',
+              );
+            }}
+          />
+          {celestialOn ? (
+            // One tap to show or hide your celestial lines (tester feedback, 30 Nov 2026).
+            <MapButton
+              icon={StarIcon}
+              label={
+                celestialReady && celestialView !== 'off'
+                  ? 'Hide celestial lines'
+                  : 'Show celestial lines'
+              }
+              active={celestialReady && celestialView !== 'off'}
+              onPress={() => {
+                if (!celestialReady) {
+                  router.push('/celestial/birth');
+                  return;
+                }
+                setCelestialView((v) => (v === 'off' ? lastCelestialView.current : 'off'));
+              }}
+              testID="celestial-toggle"
+            />
+          ) : null}
         </>
       }
       notice={offline ? <MapOfflineNote /> : null}

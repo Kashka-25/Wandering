@@ -111,6 +111,11 @@ export default function CelestialHomeScreen() {
               variant="secondary"
               onPress={() => router.replace('/atlas')}
             />
+            <Button
+              label="What the lines mean"
+              variant="ghost"
+              onPress={() => router.push('/celestial/lines')}
+            />
           </View>
         </Card>
       ) : (
@@ -123,6 +128,12 @@ export default function CelestialHomeScreen() {
                   ✦ {line}
                 </Text>
               ))}
+              <Button
+                label="What the lines mean"
+                variant="ghost"
+                size="compact"
+                onPress={() => router.push('/celestial/lines')}
+              />
               {kofiUrl() ? (
                 <>
                   <Button
