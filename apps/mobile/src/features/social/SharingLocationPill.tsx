@@ -25,6 +25,7 @@ export function SharingLocationPill({ whenOff = false }: { whenOff?: boolean }) 
           : 'Off. Choose who sees you, and for how long'
       }
       onPress={() => router.push('/share')}
+      hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
       style={({ pressed }) => [styles.pill, on && styles.pillOn, pressed && styles.pressed]}
       testID="sharing-pill"
     >
@@ -34,28 +35,33 @@ export function SharingLocationPill({ whenOff = false }: { whenOff?: boolean }) 
           { backgroundColor: on ? theme.social.freshLive : theme.social.freshStale },
         ]}
       />
-      <Text variant="label" color={on ? theme.palette.parchment[50] : theme.social.accent}>
+      <Text
+        variant="caption"
+        color={on ? theme.palette.parchment[50] : theme.social.accent}
+        style={styles.text}
+      >
         {on ? 'Sharing location' : 'Share location'}
       </Text>
     </Pressable>
   );
 }
 
+// Small and quiet (Cassidy, 30 Nov 2026); hitSlop keeps the tap target at 44 pt.
 const styles = StyleSheet.create({
   pill: {
     alignSelf: 'center',
-    minHeight: 36,
+    minHeight: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.space.xs,
-    paddingHorizontal: theme.space.md,
+    gap: 5,
+    paddingHorizontal: theme.space.sm,
     borderRadius: theme.radius.pill,
     borderWidth: 1,
     borderColor: theme.social.accent,
     backgroundColor: theme.palette.parchment[50],
-    ...theme.shadow,
   },
   pillOn: { backgroundColor: theme.social.accent },
   pressed: { opacity: 0.8 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  dot: { width: 7, height: 7, borderRadius: 3.5 },
+  text: { fontSize: 11, lineHeight: 14 },
 });
