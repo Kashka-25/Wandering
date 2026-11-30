@@ -176,7 +176,7 @@ export function WanderingMap({
       if (!line || !handlers.current.onSelectCelestialLine) return;
       lineClickedAt = Date.now();
       hoverLabel.remove();
-      handlers.current.onSelectCelestialLine(line);
+      handlers.current.onSelectCelestialLine(line, { lat: e.lngLat.lat, lng: e.lngLat.lng });
     });
     // A tap on the map itself (markers are separate elements and don't reach here).
     map.on('click', (e) => {

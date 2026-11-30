@@ -105,8 +105,9 @@ describe('Celestial Atlas on the map', () => {
     expect(screen.getByText(/^Venus DC · Descendant/)).toBeTruthy();
   });
 
-  it('says what a line means when it is tapped, and opens its planet in the guide', async () => {
+  it('says what a line means when it is tapped, and answers about it on the map', async () => {
     await saveBirth(rowanBirthInput());
+    mockClient.setMember(true);
     await renderRouter('./src/app', { initialUrl: '/atlas' });
     await waitFor(() => expect(lineIds()).toHaveLength(20));
     const lines = screen.getByTestId('geojson-celestial-lines') as unknown as {
@@ -114,16 +115,28 @@ describe('Celestial Atlas on the map', () => {
     };
     await act(async () =>
       lines.props.onPress({
-        nativeEvent: { features: [{ properties: { body: 'venus', angle: 'DC' } }] },
+        nativeEvent: {
+          features: [{ properties: { body: 'venus', angle: 'DC' } }],
+          lngLat: [-9.14, 38.71],
+        },
         stopPropagation: () => undefined,
       }),
     );
     expect(await screen.findByText('Venus DC · Descendant')).toBeTruthy();
-    expect(screen.getByTestId('line-card')).toBeTruthy();
+
+    // The fuller meaning opens inside the card, without leaving the map.
     await fireEvent.press(screen.getByRole('button', { name: 'What it means' }));
-    await waitFor(() => expect(screen).toHavePathname('/celestial/lines'));
-    // Venus starts open: its four lines are showing.
-    expect(screen.getByText(/^Venus DC · Descendant/)).toBeTruthy();
+    expect(screen.getByText(/^Leans towards:/)).toBeTruthy();
+    expect(screen).toHavePathname('/atlas');
+
+    // So does an answer from the atlas, about the spot that was tapped.
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask about it' }));
+    expect(await screen.findByLabelText("The atlas's answer")).toBeTruthy();
+    expect(screen).toHavePathname('/atlas');
+    const call = mockClient.calls.find((c) => c.method === 'functions:ask-atlas');
+    const body = call?.args as { placeName: string; question: string };
+    expect(body.placeName).toBe('A spot on your Venus DC line');
+    expect(JSON.stringify(body)).not.toMatch(/38\.71|-9\.14|1991|Edinburgh/);
   });
 
   it('invites birth details when there are none', async () => {

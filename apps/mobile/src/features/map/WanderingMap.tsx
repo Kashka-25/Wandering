@@ -80,7 +80,10 @@ export interface WanderingMapProps {
   /** Celestial Atlas lines (and bands for a time window), drawn under routes. */
   celestial?: CelestialOverlay | null;
   /** A celestial line was tapped (or clicked, on the web): say what it means. */
-  onSelectCelestialLine?: (line: { body: CelestialBody; angle: Angle }) => void;
+  onSelectCelestialLine?: (
+    line: { body: CelestialBody; angle: Angle },
+    at: { lat: number; lng: number },
+  ) => void;
 }
 
 /** A friend on the social map: their avatar, ringed by how fresh their position is. */
@@ -240,7 +243,8 @@ export function WanderingMap({
               const line = celestialLineOf(e.nativeEvent.features[0]?.properties);
               if (!line || !onSelectCelestialLine) return;
               e.stopPropagation();
-              onSelectCelestialLine(line);
+              const [lng, lat] = e.nativeEvent.lngLat;
+              onSelectCelestialLine(line, { lat, lng });
             }}
           >
             <Layer type="line" {...celestialLayers.casing} />

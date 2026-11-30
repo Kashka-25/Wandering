@@ -2,16 +2,11 @@ import { DESTINATION_STATUSES, type DestinationStatus } from '@wandering/domain'
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
-import {
-  ANGLE_NAMES,
-  BODY_NAMES,
-  INTERPRETATIONS,
-  type Angle,
-  type CelestialBody,
-} from '@wandering/celestial';
+import type { Angle, CelestialBody } from '@wandering/celestial';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { AskBar } from '@/features/celestial/AskBar';
+import { LineCard } from '@/features/celestial/LineCard';
 import { CelestialLayers } from '@/features/celestial/CelestialLayers';
 import { useMembership } from '@/features/celestial/membership';
 import { overlayFor, type CelestialView } from '@/features/celestial/celestialMap';
@@ -70,7 +65,10 @@ export default function AtlasScreen() {
   const [found, setFound] = useState<PlaceResult | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   // A celestial line tapped on the map: its brief meaning in a card (30 Nov 2026).
-  const [lineInfo, setLineInfo] = useState<{ body: CelestialBody; angle: Angle } | null>(null);
+  const [lineInfo, setLineInfo] = useState<{
+    line: { body: CelestialBody; angle: Angle };
+    at: { lat: number; lng: number };
+  } | null>(null);
   const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
   const [hidden, setHidden] = useState<ReadonlySet<DestinationStatus>>(new Set());
   const [showLines, setShowLines] = useState(true);
@@ -273,46 +271,14 @@ export default function AtlasScreen() {
         />
       ) : null}
     </MapCard>
-  ) : lineInfo ? (
-    <MapCard
-      title={`${BODY_NAMES[lineInfo.body]} ${lineInfo.angle} · ${ANGLE_NAMES[lineInfo.angle]}`}
-      subtitle={INTERPRETATIONS[lineInfo.body][lineInfo.angle].summary}
+  ) : lineInfo && chart ? (
+    <LineCard
+      key={`${lineInfo.line.body}-${lineInfo.line.angle}-${lineInfo.at.lat}-${lineInfo.at.lng}`}
+      line={lineInfo.line}
+      at={lineInfo.at}
+      chart={chart}
       onClose={() => setLineInfo(null)}
-      testID="line-card"
-    >
-      <Text variant="bodySm" color={theme.color.textSecondary} style={styles.invitation}>
-        {INTERPRETATIONS[lineInfo.body][lineInfo.angle].invitation}
-      </Text>
-      <View style={styles.buttons}>
-        <View style={styles.grow}>
-          <Button
-            label="What it means"
-            variant="secondary"
-            size="compact"
-            onPress={() => {
-              const body = lineInfo.body;
-              setLineInfo(null);
-              router.push({ pathname: '/celestial/lines', params: { planet: body } });
-            }}
-          />
-        </View>
-        <View style={styles.grow}>
-          <Button
-            label="Ask about it"
-            variant="ghost"
-            size="compact"
-            onPress={() => {
-              const name = `${BODY_NAMES[lineInfo.body]} ${lineInfo.angle}`;
-              setLineInfo(null);
-              router.push({
-                pathname: '/celestial/ask-map',
-                params: { q: `What might my ${name} line bring up for me?` },
-              });
-            }}
-          />
-        </View>
-      </View>
-    </MapCard>
+    />
   ) : place ? (
     <MapCard
       title={place.name}
@@ -510,9 +476,9 @@ export default function AtlasScreen() {
               flyTo(pin.location, Math.max(zoom.current, 9), pin.id);
             }}
             onLongPress={addAt}
-            onSelectCelestialLine={(line) => {
+            onSelectCelestialLine={(line, at) => {
               closeAll();
-              setLineInfo(line);
+              setLineInfo({ line, at });
             }}
             onPress={() => (adding ? undefined : closeAll())}
             focus={focus}
@@ -537,7 +503,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   buttons: { flexDirection: 'row', gap: theme.space.sm },
   grow: { flex: 1 },
-  invitation: { fontStyle: 'italic' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   hint: {
     flexDirection: 'row',
