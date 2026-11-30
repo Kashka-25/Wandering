@@ -142,6 +142,28 @@ describe('Ask your map', () => {
     ).toThrow(new AskInputError('Too many places.'));
   });
 
+  it('takes places around the world when asked, even with none of their own', () => {
+    const input = readMapAskInput({
+      mode: 'map',
+      question: 'Where in the world might I feel intimate love?',
+      timeAccuracy: 'exact',
+      worldPlaces: [place('Kyoto, Japan'), place('Oaxaca, Mexico')],
+    });
+    expect(input.places).toEqual([]);
+    expect(input.worldPlaces.map((p) => p.name)).toEqual(['Kyoto, Japan', 'Oaxaca, Mexico']);
+    const msg = buildMapMessage(input);
+    expect(msg).toContain('Their places: none chosen for this question.');
+    expect(msg).toContain('Places around the world near their lines (2):');
+    expect(msg).toContain('- Kyoto, Japan: Venus DC (strong)');
+    expect(MAP_SYSTEM_PROMPT).toMatch(/you may suggest from those/);
+    expect(() =>
+      readMapAskInput({
+        ...map,
+        worldPlaces: Array.from({ length: 61 }, (_, i) => place(`W${i}`)),
+      }),
+    ).toThrow(new AskInputError('Too many places.'));
+  });
+
   it('keeps the voice rules, and never suggests places outside the list', () => {
     expect(MAP_SYSTEM_PROMPT).toMatch(/never suggest places that aren't in the list/);
     expect(MAP_SYSTEM_PROMPT).toMatch(/Never give scores, rankings, a single "best place"/);

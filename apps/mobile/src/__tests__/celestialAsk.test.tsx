@@ -149,6 +149,34 @@ describe('Ask your map', () => {
     expect(JSON.stringify(body)).not.toMatch(/38\.7|-9\.1|"lat"|"km"/);
   });
 
+  it('answers "where in the world" questions when places around the world are switched on', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
+    await fireEvent.press(
+      await screen.findByRole('switch', { name: 'Include places around the world' }),
+    );
+    expect(await screen.findByText('Across the world')).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByLabelText('Your question'),
+      'What location in the world may I feel intimate love with another?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await screen.findByLabelText("The atlas's answer");
+    const body = askCalls()[0]?.args as {
+      places: unknown[];
+      worldPlaces: { name: string; lines: { band: string }[] }[];
+    };
+    expect(body.places).toEqual([]);
+    expect(body.worldPlaces.length).toBeGreaterThan(0);
+    expect(body.worldPlaces.length).toBeLessThanOrEqual(60);
+    // Only places with a line within 250 km, and never positions, distances or birth details.
+    for (const p of body.worldPlaces)
+      expect(p.lines.some((l) => l.band === 'strong' || l.band === 'noticeable')).toBe(true);
+    // (Edinburgh can appear as a world place; the birth date and time never do.)
+    expect(JSON.stringify(body)).not.toMatch(/"lat"|"lng"|"km"|1991|07:42/);
+  });
+
   it('with no saved places, asks you to add one to the question', async () => {
     await saveRowan();
     mockClient.setMember(true);

@@ -192,16 +192,23 @@ export interface MapAskInput {
   question: string;
   timeAccuracy: 'exact' | 'window';
   places: MapPlace[];
+  /**
+   * Opt-in (30 Nov 2026): well-known places around the world that sit near the person's lines, for
+   * "where in the world..." questions. Same facts as `places`; names only, no positions.
+   */
+  worldPlaces: MapPlace[];
 }
 
 /** Places sent with one map question, at most. */
 export const MAP_MAX_PLACES = 30;
+/** World places sent with one map question, at most. */
+export const MAP_MAX_WORLD_PLACES = 60;
 
 /** Checks a map question strictly, like `readAskInput`. */
 export function readMapAskInput(body: unknown): MapAskInput {
   if (!body || typeof body !== 'object') throw new AskInputError('Send a question.');
   const b = body as Record<string, unknown>;
-  const allowed = new Set(['mode', 'question', 'timeAccuracy', 'places']);
+  const allowed = new Set(['mode', 'question', 'timeAccuracy', 'places', 'worldPlaces']);
   for (const k of Object.keys(b)) {
     if (!allowed.has(k)) throw new AskInputError(`Unexpected field: ${k}.`);
   }
@@ -209,42 +216,47 @@ export function readMapAskInput(body: unknown): MapAskInput {
   if (!isOneOf(['exact', 'window'] as const, b.timeAccuracy)) {
     throw new AskInputError('The birth time accuracy is missing.');
   }
-  const places = b.places;
-  if (!Array.isArray(places) || places.length === 0) {
+  const places = b.places ?? [];
+  const world = b.worldPlaces ?? [];
+  if (!Array.isArray(places) || !Array.isArray(world)) throw new AskInputError('Send places.');
+  if (places.length === 0 && world.length === 0) {
     throw new AskInputError('Save a place first, then ask about your map.');
   }
   if (places.length > MAP_MAX_PLACES) throw new AskInputError('Too many places.');
+  if (world.length > MAP_MAX_WORLD_PLACES) throw new AskInputError('Too many places.');
   const timeAccuracy = b.timeAccuracy;
+  const readPlace = (p: unknown): MapPlace => {
+    const o = (p ?? {}) as Record<string, unknown>;
+    onlyKeys(o, ['name', 'lines', 'crossings', 'themes']);
+    const lines = Array.isArray(o.lines) ? o.lines : [];
+    const crossings = Array.isArray(o.crossings) ? o.crossings : [];
+    if (lines.length > 12) throw new AskInputError('Too many lines.');
+    if (crossings.length > 3) throw new AskInputError('Too many crossings.');
+    // No distances here (see above); then the same strict checks as a single-place question.
+    for (const l of lines)
+      onlyKeys((l ?? {}) as Record<string, unknown>, ['body', 'angle', 'band']);
+    for (const c of crossings) onlyKeys((c ?? {}) as Record<string, unknown>, ['a', 'b']);
+    const one = readAskInput({
+      question: 'x',
+      placeName: o.name,
+      timeAccuracy,
+      lines: lines.map((l) => ({ ...(l as object), km: 0 })),
+      crossings: crossings.map((c) => ({ ...(c as object), km: 0 })),
+      themes: o.themes,
+    });
+    return {
+      name: one.placeName,
+      lines: one.lines.map(({ body, angle, band }) => ({ body, angle, band })),
+      crossings: one.crossings.map(({ a, b }) => ({ a, b })),
+      themes: one.themes,
+    };
+  };
   return {
     mode: 'map',
     question: text(b.question, 500, 'The question'),
     timeAccuracy,
-    places: places.map((p) => {
-      const o = (p ?? {}) as Record<string, unknown>;
-      onlyKeys(o, ['name', 'lines', 'crossings', 'themes']);
-      const lines = Array.isArray(o.lines) ? o.lines : [];
-      const crossings = Array.isArray(o.crossings) ? o.crossings : [];
-      if (lines.length > 12) throw new AskInputError('Too many lines.');
-      if (crossings.length > 3) throw new AskInputError('Too many crossings.');
-      // No distances here (see above); then the same strict checks as a single-place question.
-      for (const l of lines)
-        onlyKeys((l ?? {}) as Record<string, unknown>, ['body', 'angle', 'band']);
-      for (const c of crossings) onlyKeys((c ?? {}) as Record<string, unknown>, ['a', 'b']);
-      const one = readAskInput({
-        question: 'x',
-        placeName: o.name,
-        timeAccuracy,
-        lines: lines.map((l) => ({ ...(l as object), km: 0 })),
-        crossings: crossings.map((c) => ({ ...(c as object), km: 0 })),
-        themes: o.themes,
-      });
-      return {
-        name: one.placeName,
-        lines: one.lines.map(({ body, angle, band }) => ({ body, angle, band })),
-        crossings: one.crossings.map(({ a, b }) => ({ a, b })),
-        themes: one.themes,
-      };
-    }),
+    places: places.map(readPlace),
+    worldPlaces: world.map(readPlace),
   };
 }
 
@@ -263,7 +275,8 @@ How to answer:
 - Never predict events or promise outcomes.
 - They may ask about something that already happened in a place (a hard arrival, being turned away at a border, a love that began there). Reflect gently on how the lines there might mirror that experience symbolically and what it might invite them to understand. Never say the lines caused it, never judge the people or authorities involved, and offer no legal or immigration advice; if they need that, say kindly that a qualified person should help.
 - Do not advise on health, money, safety, legal matters or whether to start or end a relationship. If the question asks for that, say kindly that the atlas is for reflection and that a real-world source should guide that decision, then offer a reflection instead.
-- Use only the places, lines and themes given. Never invent a place or a line, and never suggest places that aren't in the list. If none of their places has lines that speak to the question, say so gently: what they bring to a place matters most.
+- They may also have chosen to include "places around the world": well-known places that sit near their lines. For questions about where in the world something might happen for them, you may suggest from those as well as their own places.
+- Use only the places, lines and themes given. Never invent a place or a line, and never suggest places that aren't in the lists. If none of their places has lines that speak to the question, say so gently: what they bring to a place matters most.
 - If the birth time is approximate, mention once that the lines are approximate.
 - Astrocartography is a symbolic practice, not a science. Never claim otherwise.
 - Keep it under 200 words, in plain prose without headings or lists, and end with one gentle question for them to sit with.`;
@@ -284,8 +297,16 @@ export function buildMapMessage(input: MapAskInput): string {
   };
   return [
     `Birth time: ${input.timeAccuracy === 'exact' ? 'exact' : 'approximate (a window of a few hours)'}`,
-    `Their places (${input.places.length}):`,
-    ...input.places.map(place),
+    ...(input.places.length
+      ? [`Their places (${input.places.length}):`, ...input.places.map(place)]
+      : ['Their places: none chosen for this question.']),
+    ...(input.worldPlaces.length
+      ? [
+          '',
+          `Places around the world near their lines (${input.worldPlaces.length}):`,
+          ...input.worldPlaces.map(place),
+        ]
+      : []),
     '',
     `Their question: ${input.question}`,
   ].join('\n');

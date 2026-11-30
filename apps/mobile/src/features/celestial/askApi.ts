@@ -57,30 +57,58 @@ export interface MapAskBody {
     crossings: { a: [string, string]; b: [string, string] }[];
     themes: string[];
   }[];
+  /** Only when the person switches on "Include places around the world". */
+  worldPlaces?: MapAskBody['places'];
 }
 
 /** The server accepts at most this many places with one map question. */
 export const MAP_MAX_PLACES = 30;
+/** And at most this many places around the world. */
+export const MAP_MAX_WORLD_PLACES = 60;
+
+type Reported = { name: string; report: LocationReport };
+
+function placeFacts({ name, report }: Reported, timeAccuracy: 'exact' | 'window') {
+  const facts = askBody('x', name, report, timeAccuracy);
+  // The nearest lines are enough to describe a place; the server takes up to 12.
+  return {
+    name: name.slice(0, 200),
+    lines: facts.lines.slice(0, 12).map(({ body, angle, band }) => ({ body, angle, band })),
+    crossings: facts.crossings.slice(0, 3).map(({ a, b }) => ({ a, b })),
+    themes: facts.themes,
+  };
+}
+
+/**
+ * Places around the world worth sending: those with at least one strong or noticeable line (within
+ * 250 km), nearest-lined first. Most of the world's well-known places are left out.
+ */
+export function worldPlacesNearLines(reports: readonly Reported[]): Reported[] {
+  const rank = (r: LocationReport) =>
+    r.lines.filter((l) => l.band === 'strong').length * 2 +
+    r.lines.filter((l) => l.band === 'noticeable').length;
+  return reports
+    .filter((p) => p.report.lines.some((l) => l.band === 'strong' || l.band === 'noticeable'))
+    .sort((a, b) => rank(b.report) - rank(a.report))
+    .slice(0, MAP_MAX_WORLD_PLACES);
+}
 
 export function mapAskBody(
   question: string,
-  places: { name: string; report: LocationReport }[],
+  places: Reported[],
   timeAccuracy: 'exact' | 'window',
+  world: Reported[] = [],
 ): MapAskBody {
   return {
     mode: 'map',
     question: question.trim(),
     timeAccuracy,
-    places: places.slice(0, MAP_MAX_PLACES).map(({ name, report }) => {
-      const facts = askBody('x', name, report, timeAccuracy);
-      // The nearest lines are enough to describe a place; the server takes up to 12.
-      return {
-        name: name.slice(0, 200),
-        lines: facts.lines.slice(0, 12).map(({ body, angle, band }) => ({ body, angle, band })),
-        crossings: facts.crossings.slice(0, 3).map(({ a, b }) => ({ a, b })),
-        themes: facts.themes,
-      };
-    }),
+    places: places.slice(0, MAP_MAX_PLACES).map((p) => placeFacts(p, timeAccuracy)),
+    ...(world.length
+      ? {
+          worldPlaces: worldPlacesNearLines(world).map((p) => placeFacts(p, timeAccuracy)),
+        }
+      : {}),
   };
 }
 
