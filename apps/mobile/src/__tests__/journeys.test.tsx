@@ -74,7 +74,7 @@ async function walk(count: number) {
 describe('journeys', () => {
   it('records a journey from the compass, then keeps it in the Journal', async () => {
     await renderRouter('./src/app', { initialUrl: '/capture' });
-    await fireEvent.press(await screen.findByRole('button', { name: /^Start a journey/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Record a journey/ }));
     expect(await screen.findByText('What’s recorded')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Alfama before breakfast');
     await fireEvent.press(screen.getByRole('button', { name: 'Start recording' }));

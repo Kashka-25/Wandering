@@ -133,6 +133,20 @@ Stopping or failing one has no effect on the other.
   (Anthropic's API) for the answer. The question, facts and answer are not stored or logged by
   Wandering. Anthropic is a processor for this, under its commercial API terms.
 - An answer is kept only if the member taps "Keep as a Moment": an ordinary owner-only Moment.
+- **Ask your map** (29 Nov 2026): one question across the member's own places (atlas and expedition
+  stops) and any place they add to that question with search without saving it, at most 30. For each place the phone sends its name, which lines are near as a band only
+  (strong, noticeable, subtle; no kilometres), nearby crossings without distances, and the themes.
+  Exact distances to many named places could be worked back to the lines and so the birth moment,
+  so the function refuses any distance, coordinate or other field for these questions. Place
+  names are the member's own data, sent only when they ask, and not stored. Same membership check,
+  daily limit and no-storage rule as above.
+- **Places around the world** (on by default, the owner's decision of 30 Nov 2026): Ask your map
+  also checks a built-in list of about 140 well-known places worldwide and sends, by name, up to 60
+  that have one of the member's lines within 250 km, with the same band-only facts, so "where in
+  the world…" questions can be answered. An **Only my places** switch (remembered on the device)
+  leaves them out. This shows more of the pattern of their lines than a handful of places (enough to
+  estimate the chart roughly), and the screen says so plainly; birth date, time, place and
+  coordinates are still never sent, and nothing is stored.
 
 ### Memberships (`entitlements`)
 
@@ -148,6 +162,13 @@ Stopping or failing one has no effect on the other.
 - **Gift codes**: made only by Cassidy's script with the service key; only a SHA-256 hash of each code
   is stored. Single-use by default, with a redeem-by date; wrong codes are limited to 10 a day per
   person (pgTAP 027).
+
+## 4g. The laptop version (ADR 0023)
+
+In the web build, a signed-in person's data is downloaded into a database held in memory in the
+browser tab and is never written to the computer: closing the tab or signing out discards it. Every
+change goes to the server through the normal sync, under the same RLS as the phone. The browser asks
+before closing a tab that still has changes waiting to go up.
 
 ## 4b. Place search
 

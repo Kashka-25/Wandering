@@ -59,10 +59,26 @@ export default function PlanScreen() {
             }
             action={{ label: 'Plan an expedition', onPress: () => router.push('/expedition/new') }}
           />
+          <Button
+            label="Add a past trip"
+            variant="ghost"
+            onPress={() => router.push({ pathname: '/expedition/new', params: { past: '1' } })}
+          />
         </Card>
       ) : (
         <>
-          <Button label="Plan an expedition" onPress={() => router.push('/expedition/new')} />
+          <View style={styles.newRow}>
+            <View style={styles.newGrow}>
+              <Button label="Plan an expedition" onPress={() => router.push('/expedition/new')} />
+            </View>
+            <View style={styles.newGrow}>
+              <Button
+                label="Add a past trip"
+                variant="secondary"
+                onPress={() => router.push({ pathname: '/expedition/new', params: { past: '1' } })}
+              />
+            </View>
+          </View>
           {(() => {
             // The passport (ADR 0021): the latest stamps, pressed onto a little page.
             const stamps = passportStamps(data.data.expeditions);
@@ -193,6 +209,8 @@ export default function PlanScreen() {
 }
 
 const styles = StyleSheet.create({
+  newRow: { flexDirection: 'row', gap: theme.space.sm },
+  newGrow: { flex: 1 },
   card: { gap: theme.space.xs },
   row: { flexDirection: 'row', alignItems: 'baseline', gap: theme.space.sm },
   grow: { flex: 1 },

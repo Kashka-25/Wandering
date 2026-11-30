@@ -8,7 +8,9 @@ import { useUnreadCount } from '@/features/social/notificationsApi';
 import { ImmersiveProvider, useImmersive } from '@/features/map/immersive';
 import { LivingCompass } from '@/ui/LivingCompass';
 import { TAB_BAR_HEIGHT } from '@/ui/MapScreen';
+import { SIDEBAR_WIDTH, useLaptopLayout } from '@/ui/laptop';
 
+import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 
 /**
@@ -40,18 +42,29 @@ function TabsWithCompass({
 }) {
   const router = useRouter();
   const { chrome, hidden } = useImmersive();
-  const bar = {
-    backgroundColor: theme.palette.parchment[50],
-    borderTopColor: theme.hairline,
-    height: TAB_BAR_HEIGHT + insets.bottom,
-    paddingTop: 6,
-    paddingBottom: insets.bottom,
-  };
+  // Laptop (web, wide window): the tabs become a sidebar on the left, beside the map (27 Nov 2026).
+  const laptop = useLaptopLayout();
+  const bar = laptop
+    ? {
+        backgroundColor: theme.palette.parchment[50],
+        borderRightColor: theme.hairline,
+        borderRightWidth: 1,
+        width: SIDEBAR_WIDTH,
+        paddingTop: theme.space.xl,
+        gap: theme.space.xs,
+      }
+    : {
+        backgroundColor: theme.palette.parchment[50],
+        borderTopColor: theme.hairline,
+        height: TAB_BAR_HEIGHT + insets.bottom,
+        paddingTop: 6,
+        paddingBottom: insets.bottom,
+      };
   // On the two maps the bar floats over the map, and the eye button under the profile photo hides
   // it (ADR 0019; Cassidy's feedback, 27 Nov 2026).
-  const overMap = {
-    tabBarStyle: [bar, styles.overMap, { opacity: chrome }, hidden ? styles.gone : null],
-  };
+  const overMap = laptop
+    ? { tabBarStyle: [bar, hidden ? styles.gone : null] }
+    : { tabBarStyle: [bar, styles.overMap, { opacity: chrome }, hidden ? styles.gone : null] };
   return (
     <View style={styles.fill}>
       <Tabs
@@ -61,6 +74,15 @@ function TabsWithCompass({
           tabBarInactiveTintColor: theme.color.textSecondary,
           tabBarLabelStyle: { fontFamily: theme.fonts.bodyMedium, fontSize: 12 },
           tabBarStyle: bar,
+          ...(laptop
+            ? {
+                tabBarPosition: 'left' as const,
+                tabBarLabelPosition: 'beside-icon' as const,
+                tabBarItemStyle: styles.sideItem,
+                tabBarActiveBackgroundColor: theme.palette.parchment[200],
+                tabBarLabelStyle: { fontFamily: theme.fonts.bodyMedium, fontSize: 15 },
+              }
+            : {}),
         }}
       >
         <Tabs.Screen
@@ -85,27 +107,49 @@ function TabsWithCompass({
           name="compass"
           options={{
             title: 'Capture',
-            tabBarButton: () => (
-              <View style={styles.compassSlot}>
+            tabBarButton: () =>
+              laptop ? (
+                // Laptop sidebar: Capture is a row like the tabs, with the compass as its icon.
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Capture"
                   accessibilityHint="Opens private and sharing actions"
                   onPress={() => router.push('/capture')}
-                  style={({ pressed }) => [
-                    styles.compass,
-                    pressed && { transform: [{ scale: 0.96 }] },
-                  ]}
+                  style={({ pressed }) => [styles.sideCapture, pressed && { opacity: 0.8 }]}
                   testID="compass-button"
                 >
-                  <LivingCompass
-                    source={compassEmblem}
-                    style={styles.emblem}
-                    listening={tabsShowing}
-                  />
+                  <View style={styles.sideEmblem}>
+                    <LivingCompass
+                      source={compassEmblem}
+                      style={styles.sideEmblemImage}
+                      listening={tabsShowing}
+                    />
+                  </View>
+                  <Text variant="label" color={theme.color.brand}>
+                    Capture
+                  </Text>
                 </Pressable>
-              </View>
-            ),
+              ) : (
+                <View style={styles.compassSlot}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Capture"
+                    accessibilityHint="Opens private and sharing actions"
+                    onPress={() => router.push('/capture')}
+                    style={({ pressed }) => [
+                      styles.compass,
+                      pressed && { transform: [{ scale: 0.96 }] },
+                    ]}
+                    testID="compass-button"
+                  >
+                    <LivingCompass
+                      source={compassEmblem}
+                      style={styles.emblem}
+                      listening={tabsShowing}
+                    />
+                  </Pressable>
+                </View>
+              ),
           }}
         />
         <Tabs.Screen
@@ -127,6 +171,36 @@ const styles = StyleSheet.create({
   gone: { display: 'none' },
   emblem: { width: 46, height: 46 },
   compassSlot: { flex: 1, alignItems: 'center' },
+  sideCapture: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.md,
+    paddingHorizontal: theme.space.md,
+    marginHorizontal: theme.space.sm,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.palette.gold[500],
+  },
+  sideEmblem: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.color.brand,
+  },
+  sideEmblemImage: { width: 26, height: 26 },
+  sideItem: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    height: 48,
+    justifyContent: 'flex-start',
+    paddingHorizontal: theme.space.lg,
+    borderRadius: theme.radius.md,
+    marginHorizontal: theme.space.sm,
+  },
   compass: {
     marginTop: -22,
     width: 60,

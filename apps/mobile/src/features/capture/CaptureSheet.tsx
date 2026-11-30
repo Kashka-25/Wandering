@@ -1,72 +1,91 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ComponentType } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/ui/Text';
-import { LockIcon, PeopleIcon } from '@/ui/icons';
+import {
+  AtlasIcon,
+  JournalIcon,
+  LocateIcon,
+  LockIcon,
+  PeopleIcon,
+  PlusIcon,
+  ShareLocationIcon,
+  StoryIcon,
+  type IconProps,
+} from '@/ui/icons';
 import { theme } from '@/ui/theme';
 import { actionsFor, type CaptureAction, type CaptureAudience } from './captureActions';
 
-const sections: Record<CaptureAudience, { title: string; note: string; tint: string; bg: string }> =
-  {
-    private: {
-      title: 'Private',
-      note: 'Only you can see these. Nothing here is ever shared automatically.',
-      tint: theme.color.brand,
-      bg: theme.color.surface,
-    },
-    social: {
-      title: 'Share with friends',
-      note: 'You choose the audience and duration before anything is shared.',
-      tint: theme.social.accent,
-      bg: theme.palette.parchment[50],
-    },
-  };
+const sections: Record<CaptureAudience, { title: string; note: string; tint: string }> = {
+  private: { title: 'Just for you', note: 'Private. Never shared.', tint: theme.color.brand },
+  social: {
+    title: 'With friends',
+    note: 'You choose who sees it first.',
+    tint: theme.social.accent,
+  },
+};
 
-function ActionRow({ action, tint }: { action: CaptureAction; tint: string }) {
+const ICONS: Record<string, ComponentType<IconProps>> = {
+  'new-moment': JournalIcon,
+  'check-in': LocateIcon,
+  'save-place': PlusIcon,
+  'start-journey': AtlasIcon,
+  'new-story': StoryIcon,
+  'share-location': ShareLocationIcon,
+};
+
+function Tile({ action, tint }: { action: CaptureAction; tint: string }) {
   const router = useRouter();
-  if (action.href) {
-    const href = action.href;
+  const Icon = ICONS[action.id] ?? PlusIcon;
+  // The laptop version has no phone GPS: say where the action lives instead of offering it.
+  const onPhoneOnly = Boolean(action.phoneOnly) && Platform.OS === 'web';
+  const href = onPhoneOnly ? undefined : action.href;
+  const note = onPhoneOnly
+    ? 'On your phone'
+    : !href
+      ? `Arrives in ${action.availableIn}`
+      : action.description;
+  const ink = href ? tint : theme.color.textSecondary;
+  const body = (
+    <>
+      <View style={[styles.iconWrap, { borderColor: ink }]}>
+        <Icon color={ink} />
+      </View>
+      <Text variant="label" color={ink}>
+        {action.title}
+      </Text>
+      <Text variant="caption" color={theme.color.textSecondary}>
+        {note}
+      </Text>
+    </>
+  );
+  if (!href) {
     return (
-      <Pressable
-        style={[styles.row, styles.rowReady]}
-        accessibilityRole="button"
-        accessibilityLabel={`${action.title}. ${action.description}`}
+      <View
+        style={[styles.tile, styles.tileOff]}
+        accessible
+        accessibilityState={{ disabled: true }}
+        accessibilityLabel={`${action.title}. ${
+          onPhoneOnly
+            ? 'Available in the phone app.'
+            : `Not available yet, arrives in ${action.availableIn}.`
+        }`}
         testID={`capture-${action.id}`}
-        onPress={() => router.replace(href)}
       >
-        <View style={styles.rowText}>
-          <Text variant="label" color={tint}>
-            {action.title}
-          </Text>
-          <Text variant="bodySm" color={theme.color.textSecondary}>
-            {action.description}
-          </Text>
-        </View>
-        <Text variant="label" color={tint} style={styles.soon}>
-          Open
-        </Text>
-      </Pressable>
+        {body}
+      </View>
     );
   }
   return (
-    <View
-      style={styles.row}
-      accessible
-      accessibilityState={{ disabled: true }}
-      accessibilityLabel={`${action.title}. ${action.description} Not available yet, arrives in ${action.availableIn}.`}
+    <Pressable
+      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${action.title}. ${action.description}`}
       testID={`capture-${action.id}`}
+      onPress={() => router.replace(href)}
     >
-      <View style={styles.rowText}>
-        <Text variant="label" color={tint}>
-          {action.title}
-        </Text>
-        <Text variant="bodySm" color={theme.color.textSecondary}>
-          {action.description}
-        </Text>
-      </View>
-      <Text variant="caption" color={theme.color.textSecondary} style={styles.soon}>
-        {action.availableIn}
-      </Text>
-    </View>
+      {body}
+    </Pressable>
   );
 }
 
@@ -74,13 +93,7 @@ function Section({ audience }: { audience: CaptureAudience }) {
   const s = sections[audience];
   const Icon = audience === 'private' ? LockIcon : PeopleIcon;
   return (
-    <View
-      style={[
-        styles.section,
-        { backgroundColor: s.bg, borderColor: audience === 'social' ? s.tint : theme.hairline },
-      ]}
-      testID={`capture-section-${audience}`}
-    >
+    <View style={styles.section} testID={`capture-section-${audience}`}>
       <View style={styles.sectionHeader}>
         <Icon color={s.tint} />
         <Text variant="h3" color={s.tint}>
@@ -90,50 +103,55 @@ function Section({ audience }: { audience: CaptureAudience }) {
       <Text variant="caption" color={theme.color.textSecondary}>
         {s.note}
       </Text>
-      {actionsFor(audience).map((a) => (
-        <ActionRow key={a.id} action={a} tint={s.tint} />
-      ))}
+      <View style={styles.grid}>
+        {actionsFor(audience).map((a) => (
+          <Tile key={a.id} action={a} tint={s.tint} />
+        ))}
+      </View>
     </View>
   );
 }
 
 /**
- * The Compass capture sheet. Private and social actions are visually and
- * structurally separate, so it is always clear which side of the privacy
- * boundary an action is on.
+ * The Compass capture sheet: one tap to what you want to do, as tiles with an icon and a few
+ * words. Private and social actions stay in separate groups, so it is always clear which side of
+ * the privacy boundary an action is on (DESIGN_SYSTEM §8).
  */
 export function CaptureSheet() {
   return (
     <View style={styles.container}>
       <Section audience="private" />
       <Section audience="social" />
-      <Text variant="caption" color={theme.color.textSecondary} style={styles.footer}>
-        Actions marked with a phase arrive later in the build. Nothing here is simulated.
-      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: theme.space.lg },
-  section: {
+  container: { gap: theme.space.xl },
+  section: { gap: theme.space.sm },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md, marginTop: theme.space.xs },
+  tile: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minHeight: 120,
+    gap: theme.space.xs,
+    padding: theme.space.lg,
     borderRadius: theme.radius.lg,
     borderWidth: 1,
-    padding: theme.space.lg,
-    gap: theme.space.sm,
+    borderColor: theme.hairline,
+    backgroundColor: theme.palette.parchment[50],
+    ...theme.shadow,
   },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
-  row: {
-    flexDirection: 'row',
+  tileOff: { opacity: 0.6 },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
     alignItems: 'center',
-    gap: theme.space.md,
-    paddingVertical: theme.space.md,
-    borderTopWidth: 1,
-    borderTopColor: theme.hairline,
-    opacity: 0.75,
+    justifyContent: 'center',
+    marginBottom: theme.space.xs,
   },
-  rowReady: { opacity: 1, minHeight: 44 },
-  rowText: { flex: 1, gap: 2 },
-  soon: { textAlign: 'right' },
-  footer: { textAlign: 'center' },
 });

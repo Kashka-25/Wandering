@@ -4,6 +4,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useImmersive } from '@/features/map/immersive';
 import { EyeIcon, EyeOffIcon } from './icons';
+import { useLaptopLayout } from './laptop';
 import { Text } from './Text';
 import { theme } from './theme';
 
@@ -52,7 +53,9 @@ export function MapScreen({
   const { chrome, hidden, toggle, reset } = useImmersive();
   // Leaving the screen brings everything back.
   useFocusEffect(useCallback(() => () => reset(), [reset]));
-  const bottom = (inTabs ? TAB_BAR_HEIGHT : 0) + insets.bottom + theme.space.md;
+  const laptop = useLaptopLayout();
+  // The tab bar floats over the map on a phone; on a laptop it is a sidebar beside it.
+  const bottom = (inTabs && !laptop ? TAB_BAR_HEIGHT : 0) + insets.bottom + theme.space.md;
   return (
     <View style={[styles.root, expression === 'atlas' ? styles.rootAtlas : styles.rootSocial]}>
       <View style={StyleSheet.absoluteFill}>{map}</View>
@@ -158,5 +161,12 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   notice: { alignItems: 'flex-start', gap: theme.space.sm },
-  footer: { position: 'absolute', left: theme.space.md, right: theme.space.md },
+  footer: {
+    position: 'absolute',
+    left: theme.space.md,
+    right: theme.space.md,
+    maxWidth: 560,
+    alignSelf: 'center',
+    marginHorizontal: 'auto',
+  },
 });

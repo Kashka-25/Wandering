@@ -100,11 +100,21 @@ export default function CelestialHomeScreen() {
               Thank you for supporting Wandering. Ko-fi memberships renew each month; your access
               continues with each payment.
             </Text>
-            <Button label="Birth details" onPress={() => router.push('/celestial/birth')} />
+            <Button label="Ask your map" onPress={() => router.push('/celestial/ask-map')} />
+            <Button
+              label="Birth details"
+              variant="secondary"
+              onPress={() => router.push('/celestial/birth')}
+            />
             <Button
               label="See my lines on the Atlas"
               variant="secondary"
               onPress={() => router.replace('/atlas')}
+            />
+            <Button
+              label="What the lines mean"
+              variant="ghost"
+              onPress={() => router.push('/celestial/lines')}
             />
           </View>
         </Card>
@@ -118,6 +128,12 @@ export default function CelestialHomeScreen() {
                   ✦ {line}
                 </Text>
               ))}
+              <Button
+                label="What the lines mean"
+                variant="ghost"
+                size="compact"
+                onPress={() => router.push('/celestial/lines')}
+              />
               {kofiUrl() ? (
                 <>
                   <Button

@@ -15,8 +15,10 @@ import {
   CELESTIAL_BANDS_SOURCE,
   CELESTIAL_LINES_SOURCE,
   celestialLayers,
+  celestialLineOf,
   type CelestialOverlay,
 } from '@/features/celestial/celestialMap';
+import type { Angle, CelestialBody } from '@wandering/celestial';
 import { theme } from '@/ui/theme';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import {
@@ -77,6 +79,11 @@ export interface WanderingMapProps {
   onSelectPerson?: (person: MapPerson) => void;
   /** Celestial Atlas lines (and bands for a time window), drawn under routes. */
   celestial?: CelestialOverlay | null;
+  /** A celestial line was tapped (or clicked, on the web): say what it means. */
+  onSelectCelestialLine?: (
+    line: { body: CelestialBody; angle: Angle },
+    at: { lat: number; lng: number },
+  ) => void;
 }
 
 /** A friend on the social map: their avatar, ringed by how fresh their position is. */
@@ -129,6 +136,7 @@ export function WanderingMap({
   people,
   onSelectPerson,
   celestial,
+  onSelectCelestialLine,
 }: WanderingMapProps) {
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -230,6 +238,14 @@ export function WanderingMap({
           <GeoJSONSource
             id={CELESTIAL_LINES_SOURCE}
             data={celestial.lines as GeoJSON.FeatureCollection}
+            // A tap within the 44 pt hitbox of a line says what that line means.
+            onPress={(e) => {
+              const line = celestialLineOf(e.nativeEvent.features[0]?.properties);
+              if (!line || !onSelectCelestialLine) return;
+              e.stopPropagation();
+              const [lng, lat] = e.nativeEvent.lngLat;
+              onSelectCelestialLine(line, { lat, lng });
+            }}
           >
             <Layer type="line" {...celestialLayers.casing} />
             {celestialLayers.angles.map((l) => (

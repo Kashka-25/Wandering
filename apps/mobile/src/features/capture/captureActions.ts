@@ -11,54 +11,61 @@ export type CaptureAudience = 'private' | 'social';
 export interface CaptureAction {
   id: string;
   audience: CaptureAudience;
+  /** A short verb phrase: the tile's heading. */
   title: string;
+  /** A few words under the title. */
   description: string;
   availableIn?: 'Phase 2' | 'Phase 3' | 'Phase 4';
+  /** Needs the phone's GPS: shown as "On your phone" in the laptop (web) version. */
+  phoneOnly?: boolean;
   /** Where the action leads, once built. */
   href?: '/atlas?add=1' | '/check-in' | '/moment/new' | '/journey/new' | '/story/new' | '/share';
 }
 
+/** Most-used first (Cassidy's feedback, 29 Nov 2026: make Capture simpler and friendlier). */
 export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
   {
-    id: 'start-journey',
+    id: 'new-moment',
     audience: 'private',
-    title: 'Start a journey',
-    description: 'Record your path while you explore. It stays private.',
-    href: '/journey/new',
+    title: 'Write a Moment',
+    description: 'A memory, with photos if you like',
+    href: '/moment/new',
   },
   {
     id: 'check-in',
     audience: 'private',
     title: 'Check in here',
-    description: 'Mark where you are in your atlas.',
+    description: 'Mark where you are',
     href: '/check-in',
-  },
-  {
-    id: 'new-moment',
-    audience: 'private',
-    title: 'New Moment',
-    description: 'Write down a memory, with photos if you like.',
-    href: '/moment/new',
   },
   {
     id: 'save-place',
     audience: 'private',
     title: 'Save a place',
-    description: 'Add a destination to your atlas.',
+    description: 'Add it to your atlas',
     href: '/atlas?add=1',
+  },
+  {
+    id: 'start-journey',
+    audience: 'private',
+    title: 'Record a journey',
+    description: 'Trace your path as you go',
+    phoneOnly: true,
+    href: '/journey/new',
   },
   {
     id: 'new-story',
     audience: 'social',
-    title: 'New Story',
-    description: 'Share something with friends you choose. It expires.',
+    title: 'Post a Story',
+    description: 'For the friends you choose. It fades after a while',
     href: '/story/new',
   },
   {
     id: 'share-location',
     audience: 'social',
     title: 'Share my location',
-    description: 'Choose who sees where you are, and for how long.',
+    description: 'You pick who, and for how long',
+    phoneOnly: true,
     href: '/share',
   },
 ];

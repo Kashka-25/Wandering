@@ -9,7 +9,7 @@ export default function CaptureRoute() {
   return (
     <Screen
       title="Capture"
-      subtitle="What would you like to do?"
+      subtitle="What would you like to keep or share?"
       accessory={<Button label="Close" variant="ghost" onPress={close} />}
     >
       <CaptureSheet />

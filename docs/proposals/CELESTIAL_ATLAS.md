@@ -2,7 +2,7 @@
 
 *Proposal, 20 November 2026; decisions recorded the same day (§9). Stages A–E, G and H are built and tested. In F, the entitlements are built; billing waits on decision 2. It answers Stages 1–3 of the Celestial Atlas
 brief: what Wandering already has, how the astronomy should be calculated, what the licences allow, and
-how the feature fits in. It becomes ADR 0022 when the first code merges.*
+how the feature fits in. It becomes an ADR (the next free number) when the first code merges.*
 
 ## 1. The short version
 

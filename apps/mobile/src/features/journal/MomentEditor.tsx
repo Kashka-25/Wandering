@@ -23,6 +23,8 @@ export interface MomentDraftStart {
   title?: string;
   body?: string;
   tags?: readonly string[];
+  /** The day it happened (YYYY-MM-DD), e.g. the start of a past trip. Defaults to today. */
+  date?: string;
 }
 
 /**
@@ -46,7 +48,9 @@ export function MomentEditor({
 
   const [title, setTitle] = useState(moment?.title ?? start?.title ?? '');
   const [body, setBody] = useState(moment?.body ?? start?.body ?? '');
-  const [date, setDate] = useState(initial.date);
+  const [date, setDate] = useState(
+    !moment && start?.date && /^\d{4}-\d{2}-\d{2}$/.test(start.date) ? start.date : initial.date,
+  );
   const [time, setTime] = useState(initial.time);
   const [tags, setTags] = useState(moment?.tags.join(', ') ?? start?.tags?.join(', ') ?? '');
   const [placeId, setPlaceId] = useState<string | null>(

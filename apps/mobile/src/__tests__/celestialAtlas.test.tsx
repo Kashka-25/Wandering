@@ -84,6 +84,75 @@ describe('Celestial Atlas on the map', () => {
     await waitFor(() => expect(source('celestial-lines')).toBeUndefined());
   });
 
+  it('turns the lines off and on with one tap of the star button', async () => {
+    await saveBirth(rowanBirthInput());
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await waitFor(() => expect(lineIds()).toHaveLength(20));
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide celestial lines' }));
+    await waitFor(() => expect(source('celestial-lines')).toBeUndefined());
+    await fireEvent.press(screen.getByRole('button', { name: 'Show celestial lines' }));
+    await waitFor(() => expect(lineIds()).toHaveLength(20));
+  });
+
+  it('opens the line guide from the layers card, with all ten planets', async () => {
+    await saveBirth(rowanBirthInput());
+    await openLayers();
+    await fireEvent.press(await screen.findByRole('button', { name: 'What the lines mean' }));
+    await waitFor(() => expect(screen).toHavePathname('/celestial/lines'));
+    for (const b of ['sun', 'moon', 'venus', 'pluto'])
+      expect(screen.getByTestId(`guide-${b}`)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '♀  Venus' }));
+    expect(screen.getByText(/^Venus DC · Descendant/)).toBeTruthy();
+  });
+
+  it('says what a line means when it is tapped, and answers about it on the map', async () => {
+    await saveBirth(rowanBirthInput());
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await waitFor(() => expect(lineIds()).toHaveLength(20));
+    const lines = screen.getByTestId('geojson-celestial-lines') as unknown as {
+      props: { onPress: (e: unknown) => void };
+    };
+    await act(async () =>
+      lines.props.onPress({
+        nativeEvent: {
+          features: [{ properties: { body: 'venus', angle: 'DC' } }],
+          lngLat: [-9.14, 38.71],
+        },
+        stopPropagation: () => undefined,
+      }),
+    );
+    expect(await screen.findByText('Venus DC · Descendant')).toBeTruthy();
+
+    // The fuller meaning opens inside the card, without leaving the map.
+    await fireEvent.press(screen.getByRole('button', { name: 'What it means' }));
+    expect(screen.getByText(/^Leans towards:/)).toBeTruthy();
+    expect(screen).toHavePathname('/atlas');
+
+    // So does an answer from the atlas, about the spot that was tapped.
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask about it' }));
+    expect(await screen.findByLabelText("The atlas's answer")).toBeTruthy();
+    expect(screen).toHavePathname('/atlas');
+    const call = mockClient.calls.find((c) => c.method === 'functions:ask-atlas');
+    const body = call?.args as { placeName: string; question: string };
+    expect(body.placeName).toBe('A spot on your Venus DC line');
+
+    // Or any question in your own words.
+    await fireEvent.changeText(
+      screen.getByLabelText('Your question about this line'),
+      'Could this line say something about a hard arrival I had here?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() =>
+      expect(
+        mockClient.calls
+          .filter((c) => c.method === 'functions:ask-atlas')
+          .map((c) => (c.args as { question: string }).question),
+      ).toContain('Could this line say something about a hard arrival I had here?'),
+    );
+    expect(JSON.stringify(body)).not.toMatch(/38\.71|-9\.14|1991|Edinburgh/);
+  });
+
   it('invites birth details when there are none', async () => {
     await openLayers();
     expect(

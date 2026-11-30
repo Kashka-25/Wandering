@@ -13,6 +13,7 @@ export default function NewMomentScreen() {
     title?: string;
     body?: string;
     tags?: string;
+    date?: string;
   }>();
   const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
   const router = useRouter();
@@ -32,6 +33,7 @@ export default function NewMomentScreen() {
               title: text(params.title),
               body: text(params.body),
               tags: text(params.tags)?.split(',').filter(Boolean),
+              date: text(params.date),
             }}
             onSaved={() => close()}
           />

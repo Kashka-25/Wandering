@@ -164,6 +164,33 @@ export function LocateIcon({ color, size = 22 }: IconProps) {
   );
 }
 
+/** A four-pointed star: the Celestial Atlas lines. */
+export function StarIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path
+        d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"
+        stroke={color}
+        {...stroke}
+      />
+    </DecorativeSvg>
+  );
+}
+
+/** A globe: see the whole world. */
+export function GlobeIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Circle cx={12} cy={12} r={8.5} stroke={color} {...stroke} />
+      <Path
+        d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5s1.3-6.1 3.9-8.5z"
+        stroke={color}
+        {...stroke}
+      />
+    </DecorativeSvg>
+  );
+}
+
 /** A plus: add. */
 export function PlusIcon({ color, size = 22 }: IconProps) {
   return (

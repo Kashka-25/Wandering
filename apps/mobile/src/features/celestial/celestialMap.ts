@@ -3,12 +3,14 @@ import type {
   SymbolLayerSpecification,
 } from '@maplibre/maplibre-react-native';
 import {
+  ANGLES,
   CELESTIAL_BODIES,
   chartToGeoJson,
   computeChart,
   LINE_VIEWS,
   resolveBirthWindow,
   windowBandsGeoJson,
+  type Angle,
   type CelestialBody,
   type CelestialFeatureCollection,
   type LineView,
@@ -46,12 +48,30 @@ type SymbolLayer = Omit<SymbolLayerSpecification, 'source' | 'type'>;
  * and strongest, IC solid and thinner, AC long dashes, DC short dashes. A parchment casing keeps
  * each line clear over roads and water. Labels sit along the lines.
  */
+/** The line a tapped or clicked map feature belongs to, if it is a celestial line. */
+export function celestialLineOf(
+  properties: Record<string, unknown> | null | undefined,
+): { body: CelestialBody; angle: Angle } | null {
+  const body = properties?.body;
+  const angle = properties?.angle;
+  return (CELESTIAL_BODIES as readonly unknown[]).includes(body) &&
+    (ANGLES as readonly unknown[]).includes(angle)
+    ? { body: body as CelestialBody, angle: angle as Angle }
+    : null;
+}
+
 export const celestialLayers: {
+  hit: LineLayer;
   casing: LineLayer;
   angles: LineLayer[];
   labels: SymbolLayer;
   bands: LineLayer;
 } = {
+  // Invisible and wide, so a thin line is easy to hover and click on the web.
+  hit: {
+    id: 'celestial-hit',
+    paint: { 'line-color': '#000000', 'line-width': 18, 'line-opacity': 0 },
+  },
   casing: {
     id: 'celestial-casing',
     paint: { 'line-color': theme.route.casing, 'line-width': 5, 'line-opacity': 0.8 },

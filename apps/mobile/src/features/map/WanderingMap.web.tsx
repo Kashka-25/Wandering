@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
 import { nearestCopy, viewportCenterLng } from '@/features/destinations/clusters';
+import { installGloveCursor } from './gloveCursor.web';
 import { mapConfig, mapStyleFor, WORLD_VIEW } from './mapConfig';
 import { SHOW_NAMES_FROM_ZOOM, useMapItems, WORLD_BOUNDS, type Viewport } from './mapItems';
 import { MapUnavailable } from './MapStatus';
@@ -26,8 +27,12 @@ import {
   CELESTIAL_BANDS_SOURCE,
   CELESTIAL_LINES_SOURCE,
   celestialLayers,
+  celestialLineOf,
   EMPTY_COLLECTION,
 } from '@/features/celestial/celestialMap';
+import { ANGLE_NAMES, BODY_NAMES } from '@wandering/celestial';
+
+const CELESTIAL_HIT_LAYER = 'celestial-hit';
 import type { WanderingMapProps } from './WanderingMap';
 import { publicUrl } from '@/lib/publicUrl';
 
@@ -62,6 +67,7 @@ export function WanderingMap({
   people,
   onSelectPerson,
   celestial,
+  onSelectCelestialLine,
 }: WanderingMapProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -80,9 +86,23 @@ export function WanderingMap({
   const lines = useMemo(() => routeFeatures(drawn, ink), [drawn, ink]);
 
   // Callbacks change on every render; the map listeners read the latest ones through a ref.
-  const handlers = useRef({ onLongPress, onPress, onViewportChange, onGestureStart, onGestureEnd });
+  const handlers = useRef({
+    onLongPress,
+    onPress,
+    onViewportChange,
+    onGestureStart,
+    onGestureEnd,
+    onSelectCelestialLine,
+  });
   useEffect(() => {
-    handlers.current = { onLongPress, onPress, onViewportChange, onGestureStart, onGestureEnd };
+    handlers.current = {
+      onLongPress,
+      onPress,
+      onViewportChange,
+      onGestureStart,
+      onGestureEnd,
+      onSelectCelestialLine,
+    };
   });
 
   useEffect(() => {
@@ -96,6 +116,7 @@ export function WanderingMap({
     });
     mapRef.current = map;
     setMapGeneration((g) => g + 1);
+    installGloveCursor();
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     // Zoom buttons sit on the right under the profile photo and the show/hide-menus button, clear of
     // the round map buttons on the left (27 Nov 2026).
@@ -129,9 +150,38 @@ export function WanderingMap({
     map.on('contextmenu', (e) =>
       handlers.current.onLongPress?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }),
     );
+    // Celestial lines: hovering names the line, clicking says what it means (30 Nov 2026).
+    const hoverLabel = new maplibregl.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 10,
+      className: 'wandering-line-label',
+    });
+    map.on('mousemove', CELESTIAL_HIT_LAYER, (e) => {
+      const line = celestialLineOf(e.features?.[0]?.properties);
+      if (!line) return;
+      map.getCanvas().style.cursor = 'pointer';
+      hoverLabel
+        .setLngLat(e.lngLat)
+        .setText(`${BODY_NAMES[line.body]} ${line.angle} · ${ANGLE_NAMES[line.angle]}`)
+        .addTo(map);
+    });
+    map.on('mouseleave', CELESTIAL_HIT_LAYER, () => {
+      map.getCanvas().style.cursor = '';
+      hoverLabel.remove();
+    });
+    let lineClickedAt = 0;
+    map.on('click', CELESTIAL_HIT_LAYER, (e) => {
+      const line = celestialLineOf(e.features?.[0]?.properties);
+      if (!line || !handlers.current.onSelectCelestialLine) return;
+      lineClickedAt = Date.now();
+      hoverLabel.remove();
+      handlers.current.onSelectCelestialLine(line, { lat: e.lngLat.lat, lng: e.lngLat.lng });
+    });
     // A tap on the map itself (markers are separate elements and don't reach here).
     map.on('click', (e) => {
       if ((e.originalEvent.target as HTMLElement | null)?.closest?.('button')) return;
+      if (Date.now() - lineClickedAt < 50) return; // that click opened a line's card
       handlers.current.onPress?.();
     });
     // Only a failure before the first draw counts: later tile misses (e.g. offline) leave the map usable.
@@ -206,6 +256,7 @@ export function WanderingMap({
       add(celestialLayers.casing, 'line', CELESTIAL_LINES_SOURCE);
       for (const l of celestialLayers.angles) add(l, 'line', CELESTIAL_LINES_SOURCE);
       add(celestialLayers.labels, 'symbol', CELESTIAL_LINES_SOURCE);
+      add(celestialLayers.hit, 'line', CELESTIAL_LINES_SOURCE);
     };
     if (map.isStyleLoaded()) apply();
     else map.once('load', apply);

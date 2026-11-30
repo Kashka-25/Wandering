@@ -2,9 +2,11 @@ import { DESTINATION_STATUSES, type DestinationStatus } from '@wandering/domain'
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
-import type { CelestialBody } from '@wandering/celestial';
+import type { Angle, CelestialBody } from '@wandering/celestial';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
+import { AskBar } from '@/features/celestial/AskBar';
+import { LineCard } from '@/features/celestial/LineCard';
 import { CelestialLayers } from '@/features/celestial/CelestialLayers';
 import { useMembership } from '@/features/celestial/membership';
 import { overlayFor, type CelestialView } from '@/features/celestial/celestialMap';
@@ -23,7 +25,7 @@ import { SharingLocationPill } from '@/features/social/SharingLocationPill';
 import { placeRefFor, type PlaceResult, zoomFor } from '@/features/search/searchApi';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
-import { LayersIcon, LocateIcon, PlusIcon, SearchIcon } from '@/ui/icons';
+import { GlobeIcon, LayersIcon, LocateIcon, PlusIcon, SearchIcon, StarIcon } from '@/ui/icons';
 import { MapButton } from '@/ui/MapButton';
 import { MapCard } from '@/ui/MapCard';
 import { MapScreen } from '@/ui/MapScreen';
@@ -62,6 +64,11 @@ export default function AtlasScreen() {
   const [adding, setAdding] = useState(false);
   const [found, setFound] = useState<PlaceResult | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // A celestial line tapped on the map: its brief meaning in a card (30 Nov 2026).
+  const [lineInfo, setLineInfo] = useState<{
+    line: { body: CelestialBody; angle: Angle };
+    at: { lat: number; lng: number };
+  } | null>(null);
   const [focus, setFocus] = useState<MapFocus | undefined>(undefined);
   const [hidden, setHidden] = useState<ReadonlySet<DestinationStatus>>(new Set());
   const [showLines, setShowLines] = useState(true);
@@ -77,6 +84,11 @@ export default function AtlasScreen() {
     [celestialOn],
   );
   const [celestialView, setCelestialView] = useState<CelestialView>('simple');
+  // The view to come back to when the star button turns the lines on again.
+  const lastCelestialView = useRef<Exclude<CelestialView, 'off'>>('simple');
+  useEffect(() => {
+    if (celestialView !== 'off') lastCelestialView.current = celestialView;
+  }, [celestialView]);
   const [hiddenBodies, setHiddenBodies] = useState<ReadonlySet<CelestialBody>>(new Set());
   const chart = birth.status === 'ready' ? birth.data : null;
   const celestialReady = celestialOn && !!chart?.utcInstant;
@@ -168,6 +180,7 @@ export default function AtlasScreen() {
     setFound(null);
     setSelected(null);
     setLocateNote(null);
+    setLineInfo(null);
   }
 
   // Back closes whatever card is open before it leaves the Atlas.
@@ -258,6 +271,14 @@ export default function AtlasScreen() {
         />
       ) : null}
     </MapCard>
+  ) : lineInfo && chart ? (
+    <LineCard
+      key={`${lineInfo.line.body}-${lineInfo.line.angle}-${lineInfo.at.lat}-${lineInfo.at.lng}`}
+      line={lineInfo.line}
+      at={lineInfo.at}
+      chart={chart}
+      onClose={() => setLineInfo(null)}
+    />
   ) : place ? (
     <MapCard
       title={place.name}
@@ -323,6 +344,14 @@ export default function AtlasScreen() {
             setPanel('none');
             router.push(celestialOn ? '/celestial/birth' : '/celestial');
           }}
+          onAsk={() => {
+            setPanel('none');
+            router.push('/celestial/ask-map');
+          }}
+          onGuide={() => {
+            setPanel('none');
+            router.push('/celestial/lines');
+          }}
         />
       ) : null}
     </LayersCard>
@@ -330,6 +359,9 @@ export default function AtlasScreen() {
     <MapCard title={locateNote} onClose={() => setLocateNote(null)} />
   ) : places.status === 'unavailable' ? (
     <MapCard title={places.message} />
+  ) : celestialReady && celestialView !== 'off' ? (
+    // While your lines are drawn, ask about them right here (Cassidy, 29 Nov 2026).
+    <AskBar onAsk={(q) => router.push({ pathname: '/celestial/ask-map', params: { q } })} />
   ) : holdHint || empty ? (
     <View style={styles.hint} accessibilityRole="text">
       <Text variant="bodySm" color={theme.color.textOnParchment} style={styles.grow}>
@@ -396,6 +428,39 @@ export default function AtlasScreen() {
               setAdding(true);
             }}
           />
+          <MapButton
+            icon={GlobeIcon}
+            label="See the whole world"
+            hint="Zooms out to show the whole map at once"
+            onPress={() => {
+              closeAll();
+              flyTo(
+                { lat: WORLD_VIEW.center[1], lng: WORLD_VIEW.center[0] },
+                WORLD_VIEW.zoom,
+                'world',
+              );
+            }}
+          />
+          {celestialOn ? (
+            // One tap to show or hide your celestial lines (tester feedback, 30 Nov 2026).
+            <MapButton
+              icon={StarIcon}
+              label={
+                celestialReady && celestialView !== 'off'
+                  ? 'Hide celestial lines'
+                  : 'Show celestial lines'
+              }
+              active={celestialReady && celestialView !== 'off'}
+              onPress={() => {
+                if (!celestialReady) {
+                  router.push('/celestial/birth');
+                  return;
+                }
+                setCelestialView((v) => (v === 'off' ? lastCelestialView.current : 'off'));
+              }}
+              testID="celestial-toggle"
+            />
+          ) : null}
         </>
       }
       notice={offline ? <MapOfflineNote /> : null}
@@ -411,6 +476,10 @@ export default function AtlasScreen() {
               flyTo(pin.location, Math.max(zoom.current, 9), pin.id);
             }}
             onLongPress={addAt}
+            onSelectCelestialLine={(line, at) => {
+              closeAll();
+              setLineInfo({ line, at });
+            }}
             onPress={() => (adding ? undefined : closeAll())}
             focus={focus}
             routes={showLines ? lines : undefined}

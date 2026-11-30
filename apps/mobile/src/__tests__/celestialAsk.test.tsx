@@ -12,6 +12,17 @@ jest.mock('@/lib/supabase', () => ({
   supabaseConfigError: null,
 }));
 
+// A handful of world places keeps these tests quick (the app checks about 140).
+jest.mock('@/features/celestial/worldPlaces', () => ({
+  WORLD_PLACES: [
+    { name: 'Tromsø, Norway', lat: 69.65, lng: 18.96 },
+    { name: 'Reykjavík, Iceland', lat: 64.15, lng: -21.94 },
+    { name: 'Ho Chi Minh City, Vietnam', lat: 10.82, lng: 106.63 },
+    { name: 'Sydney, Australia', lat: -33.87, lng: 151.21 },
+    { name: 'Lima, Peru', lat: -12.05, lng: -77.04 },
+  ],
+}));
+
 const mockDb: { current: unknown } = { current: null };
 jest.mock('@/data/openLocalDatabase', () => {
   const { LocalDatabase, migrate } = jest.requireActual('@wandering/local-data');
@@ -68,6 +79,122 @@ async function openAsk() {
 }
 
 const askCalls = () => mockClient.calls.filter((c) => c.method === 'functions:ask-atlas');
+
+async function savePlace(name: string, location: { lat: number; lng: number }) {
+  const { DestinationsRepository } = jest.requireActual('@wandering/local-data');
+  const { openLocalDatabase, randomBytes } = jest.requireMock('@/data/openLocalDatabase') as {
+    openLocalDatabase: () => Promise<never>;
+    randomBytes: (n: number) => Uint8Array;
+  };
+  await new DestinationsRepository({
+    db: await openLocalDatabase(),
+    ownerId: makeSession().user.id,
+    randomBytes,
+  }).create({ name, location, status: 'planned' });
+}
+
+describe('Ask your map', () => {
+  it('asks across your places, sending their names and lines but no positions or birth details', async () => {
+    await saveRowan();
+    await savePlace('Somewhere on Venus', onVenusDc());
+    await savePlace('Reykjavík', { lat: 64.15, lng: -21.94 });
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
+    expect(await screen.findByText('Across 2 places, and the world')).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ask: Where might I feel most at home?' }),
+    );
+    await screen.findByLabelText("The atlas's answer");
+
+    const [call] = askCalls();
+    const body = call?.args as {
+      mode: string;
+      places: { name: string; lines: { body: string; angle: string }[] }[];
+    };
+    expect(body.mode).toBe('map');
+    expect(body.places.map((p) => p.name).sort()).toEqual(['Reykjavík', 'Somewhere on Venus']);
+    expect(body.places.find((p) => p.name === 'Somewhere on Venus')?.lines).toContainEqual(
+      expect.objectContaining({ body: 'venus', angle: 'DC' }),
+    );
+    const sent = JSON.stringify(body);
+    // No positions, no distances in kilometres, no birth details.
+    expect(sent).not.toMatch(/"lat"|"lng"|"km"|64\.15|1991|Edinburgh|07:42/);
+  });
+
+  it('asks straight from the bar on the Atlas while the lines are drawn', async () => {
+    await saveRowan();
+    await savePlace('Somewhere on Venus', onVenusDc());
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await fireEvent.changeText(
+      await screen.findByLabelText('Ask your map'),
+      'Where might love find me?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => expect(screen).toHavePathname('/celestial/ask-map'));
+    await screen.findByLabelText("The atlas's answer");
+    const [call] = askCalls();
+    expect((call?.args as { question: string; mode: string }).question).toBe(
+      'Where might love find me?',
+    );
+    expect((call?.args as { mode: string }).mode).toBe('map');
+  });
+
+  it('asks about a place you have not saved, added with search, without saving it', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
+    await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Lisbon');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Lisbon, Portugal' }));
+    expect(
+      await screen.findByRole('button', { name: 'Remove Lisbon, Portugal from this question' }),
+    ).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByLabelText('Your question'),
+      'What might Portugal bring up for me?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await screen.findByLabelText("The atlas's answer");
+    const body = askCalls()[0]?.args as { places: { name: string }[] };
+    expect(body.places.map((p) => p.name)).toEqual(['Lisbon, Portugal']);
+    expect(JSON.stringify(body)).not.toMatch(/38\.7|-9\.1|"lat"|"km"/);
+  });
+
+  it('answers "where in the world" questions by default, with no saved places', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
+    // The whole world is the default.
+    expect(await screen.findByText('Across the world')).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByLabelText('Your question'),
+      'What location in the world may I feel intimate love with another?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await screen.findByLabelText("The atlas's answer");
+    const body = askCalls()[0]?.args as {
+      places: unknown[];
+      worldPlaces: { name: string; lines: { band: string }[] }[];
+    };
+    expect(body.places).toEqual([]);
+    expect(body.worldPlaces.length).toBeGreaterThan(0);
+    // Only places with a line within 250 km, and never positions, distances or birth details.
+    for (const p of body.worldPlaces)
+      expect(p.lines.some((l) => l.band === 'strong' || l.band === 'noticeable')).toBe(true);
+    // (Edinburgh can appear as a world place; the birth date and time never do.)
+    expect(JSON.stringify(body)).not.toMatch(/"lat"|"lng"|"km"|1991|07:42/);
+  });
+
+  it('narrows to only your places, and then asks for one when there are none', async () => {
+    await saveRowan();
+    mockClient.setMember(true);
+    await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Only my places' }));
+    expect(await screen.findByText(/^Only your saved places and any you add below/)).toBeTruthy();
+    expect(screen.getByText('Add a place above to ask about it.')).toBeTruthy();
+    expect(askCalls()).toHaveLength(0);
+  });
+});
 
 describe('Ask the atlas', () => {
   it('sends only the question and the facts for that place, and shows the answer', async () => {
