@@ -140,12 +140,13 @@ Stopping or failing one has no effect on the other.
   so the function refuses any distance, coordinate or other field for these questions. Place
   names are the member's own data, sent only when they ask, and not stored. Same membership check,
   daily limit and no-storage rule as above.
-- **Places around the world** (opt-in, 30 Nov 2026): a switch on Ask your map, off by default and
-  remembered only on that device. When on, the phone checks a built-in list of about 140 well-known
-  places worldwide and sends, by name, up to 60 that have one of the member's lines within 250 km,
-  with the same band-only facts. This shows more of the pattern of their lines than a handful of
-  places (enough to estimate the chart roughly), so the switch says so plainly; birth date, time,
-  place and coordinates are still never sent, and nothing is stored.
+- **Places around the world** (on by default, the owner's decision of 30 Nov 2026): Ask your map
+  also checks a built-in list of about 140 well-known places worldwide and sends, by name, up to 60
+  that have one of the member's lines within 250 km, with the same band-only facts, so "where in
+  the world…" questions can be answered. An **Only my places** switch (remembered on the device)
+  leaves them out. This shows more of the pattern of their lines than a handful of places (enough to
+  estimate the chart roughly), and the screen says so plainly; birth date, time, place and
+  coordinates are still never sent, and nothing is stored.
 
 ### Memberships (`entitlements`)
 

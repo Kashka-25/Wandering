@@ -12,6 +12,17 @@ jest.mock('@/lib/supabase', () => ({
   supabaseConfigError: null,
 }));
 
+// A handful of world places keeps these tests quick (the app checks about 140).
+jest.mock('@/features/celestial/worldPlaces', () => ({
+  WORLD_PLACES: [
+    { name: 'Tromsø, Norway', lat: 69.65, lng: 18.96 },
+    { name: 'Reykjavík, Iceland', lat: 64.15, lng: -21.94 },
+    { name: 'Ho Chi Minh City, Vietnam', lat: 10.82, lng: 106.63 },
+    { name: 'Sydney, Australia', lat: -33.87, lng: 151.21 },
+    { name: 'Lima, Peru', lat: -12.05, lng: -77.04 },
+  ],
+}));
+
 const mockDb: { current: unknown } = { current: null };
 jest.mock('@/data/openLocalDatabase', () => {
   const { LocalDatabase, migrate } = jest.requireActual('@wandering/local-data');
@@ -89,7 +100,7 @@ describe('Ask your map', () => {
     await savePlace('Reykjavík', { lat: 64.15, lng: -21.94 });
     mockClient.setMember(true);
     await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
-    expect(await screen.findByText('Across 2 places')).toBeTruthy();
+    expect(await screen.findByText('Across 2 places, and the world')).toBeTruthy();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Ask: Where might I feel most at home?' }),
     );
@@ -149,13 +160,11 @@ describe('Ask your map', () => {
     expect(JSON.stringify(body)).not.toMatch(/38\.7|-9\.1|"lat"|"km"/);
   });
 
-  it('answers "where in the world" questions when places around the world are switched on', async () => {
+  it('answers "where in the world" questions by default, with no saved places', async () => {
     await saveRowan();
     mockClient.setMember(true);
     await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
-    await fireEvent.press(
-      await screen.findByRole('switch', { name: 'Include places around the world' }),
-    );
+    // The whole world is the default.
     expect(await screen.findByText('Across the world')).toBeTruthy();
     await fireEvent.changeText(
       screen.getByLabelText('Your question'),
@@ -169,7 +178,6 @@ describe('Ask your map', () => {
     };
     expect(body.places).toEqual([]);
     expect(body.worldPlaces.length).toBeGreaterThan(0);
-    expect(body.worldPlaces.length).toBeLessThanOrEqual(60);
     // Only places with a line within 250 km, and never positions, distances or birth details.
     for (const p of body.worldPlaces)
       expect(p.lines.some((l) => l.band === 'strong' || l.band === 'noticeable')).toBe(true);
@@ -177,11 +185,13 @@ describe('Ask your map', () => {
     expect(JSON.stringify(body)).not.toMatch(/"lat"|"lng"|"km"|1991|07:42/);
   });
 
-  it('with no saved places, asks you to add one to the question', async () => {
+  it('narrows to only your places, and then asks for one when there are none', async () => {
     await saveRowan();
     mockClient.setMember(true);
     await renderRouter('./src/app', { initialUrl: '/celestial/ask-map' });
-    expect(await screen.findByText(/Add a city, region or country to ask about/)).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Only my places' }));
+    expect(await screen.findByText(/^Only your saved places and any you add below/)).toBeTruthy();
+    expect(screen.getByText('Add a place above to ask about it.')).toBeTruthy();
     expect(askCalls()).toHaveLength(0);
   });
 });

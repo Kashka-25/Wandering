@@ -1,4 +1,4 @@
-import { findCrossings, locationReport } from '@wandering/celestial';
+import { locationReport } from '@wandering/celestial';
 import * as SecureStore from 'expo-secure-store';
 import type { DestinationStatus } from '@wandering/domain';
 import type { LatLng } from '@wandering/geo';
@@ -12,7 +12,7 @@ import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { MembersOnly } from '@/features/celestial/MembersOnly';
 import { Disclaimer } from '@/features/celestial/ReportParts';
 import { useBirthChart } from '@/features/celestial/useBirthChart';
-import { WORLD_PLACES } from '@/features/celestial/worldPlaces';
+import { worldReportsFor } from '@/features/celestial/worldReports';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
@@ -24,7 +24,7 @@ import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
 
-const WORLD_KEY = 'wandering.celestial.ask.world';
+const MINE_ONLY_KEY = 'wandering.celestial.ask.mine';
 
 /** Places you're heading to come first when there are more than the atlas can take at once. */
 const ORDER: Record<DestinationStatus, number> = {
@@ -59,34 +59,32 @@ function AskMapInner() {
       .slice(0, MAP_MAX_PLACES)
       .map((p) => ({ name: p.name, report: locationReport(birth.chart, p.at) }));
   }, [birth, placesQ, extras]);
-  // "Include places around the world" (30 Nov 2026): off unless switched on, remembered on this
-  // device. Lets the atlas answer "where in the world…" questions from well-known places near your
-  // lines, worked out here; it sends more of your lines' pattern, so it is your choice.
-  const [world, setWorldState] = useState(false);
+  // The whole world by default (Cassidy's decision, 30 Nov 2026): the atlas also considers
+  // well-known places near your lines, worked out here, so "where in the world…" questions work.
+  // "Only my places" narrows it to your saved places and any you add, remembered on this device.
+  const [mineOnly, setMineOnlyState] = useState(false);
   useEffect(() => {
     let alive = true;
-    SecureStore.getItemAsync(WORLD_KEY)
-      .then((v) => alive && setWorldState(v === '1'))
+    SecureStore.getItemAsync(MINE_ONLY_KEY)
+      .then((v) => alive && setMineOnlyState(v === '1'))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, []);
-  const setWorld = (on: boolean) => {
-    setWorldState(on);
+  const setMineOnly = (on: boolean) => {
+    setMineOnlyState(on);
     void (
-      on ? SecureStore.setItemAsync(WORLD_KEY, '1') : SecureStore.deleteItemAsync(WORLD_KEY)
+      on ? SecureStore.setItemAsync(MINE_ONLY_KEY, '1') : SecureStore.deleteItemAsync(MINE_ONLY_KEY)
     ).catch(() => undefined);
   };
-  const worldReports = useMemo(() => {
-    if (!world || birth.status !== 'ready') return [];
-    const crossings = findCrossings(birth.chart);
-    return WORLD_PLACES.map((p) => ({
-      name: p.name,
-      report: locationReport(birth.chart, p, crossings),
-    }));
-  }, [world, birth]);
-  const canAsk = Boolean(places?.length) || worldReports.length > 0;
+  const world = !mineOnly;
+  // Your lines near the world places, worked out in the background as soon as you open the screen.
+  const chartKey = birth.status === 'ready' ? (birth.birth.utcInstant ?? '') : '';
+  useEffect(() => {
+    if (world && birth.status === 'ready') void worldReportsFor(birth.chart, chartKey);
+  }, [world, birth, chartKey]);
+  const canAsk = world || Boolean(places?.length);
   const [question, setQuestion] = useState('');
   const [asked, setAsked] = useState<{ question: string; answer: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +98,7 @@ function AskMapInner() {
     setError(null);
     try {
       const accuracy = birth.birth.timeAccuracy === 'window' ? 'window' : 'exact';
+      const worldReports = world ? await worldReportsFor(birth.chart, chartKey) : [];
       const answer = await askAtlas(client, mapAskBody(q, places, accuracy, worldReports));
       setAsked({ question: q.trim(), answer });
       setQuestion('');
@@ -114,11 +113,12 @@ function AskMapInner() {
   const { q: fromBar } = useLocalSearchParams<{ q?: string }>();
   const askedFromBar = useRef(false);
   useEffect(() => {
-    if (askedFromBar.current || !fromBar?.trim() || !canAsk) return;
+    // Wait until your places have loaded, so the question goes with them.
+    if (askedFromBar.current || !fromBar?.trim() || !canAsk || !places) return;
     askedFromBar.current = true;
     void ask(fromBar);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ask once, when the places are ready
-  }, [fromBar, canAsk]);
+  }, [fromBar, canAsk, places]);
 
   if (!celestialEnabled()) return <Redirect href="/atlas" />;
 
@@ -151,30 +151,30 @@ function AskMapInner() {
             <View style={styles.section}>
               <Text variant="label">Ask about anywhere</Text>
               <Text variant="caption" color={theme.color.textSecondary}>
-                {placesQ.status === 'ready' && placesQ.data.length
-                  ? 'Your saved places are included. Asking about somewhere else, like a country you passed through? Add it here first so the atlas can see your lines there. Nothing is saved.'
-                  : 'Add a city, region or country to ask about, so the atlas can see your lines there. Nothing is saved.'}
+                {world
+                  ? 'The atlas looks across the world near your lines, as well as your saved places. To ask about somewhere specific, add it below. Nothing is saved.'
+                  : 'Only your saved places and any you add below. Nothing is saved.'}
               </Text>
               <Pressable
                 accessibilityRole="switch"
-                accessibilityState={{ checked: world }}
-                accessibilityLabel="Include places around the world"
-                onPress={() => setWorld(!world)}
+                accessibilityState={{ checked: mineOnly }}
+                accessibilityLabel="Only my places"
+                onPress={() => setMineOnly(!mineOnly)}
                 style={styles.toggle}
               >
-                <View style={[styles.box, world && styles.boxOn]}>
-                  {world ? (
+                <View style={[styles.box, mineOnly && styles.boxOn]}>
+                  {mineOnly ? (
                     <Text variant="caption" color={theme.palette.parchment[50]}>
                       ✓
                     </Text>
                   ) : null}
                 </View>
                 <View style={styles.grow}>
-                  <Text variant="label">Include places around the world</Text>
+                  <Text variant="label">Only my places</Text>
                   <Text variant="caption" color={theme.color.textSecondary}>
-                    For “where in the world…” questions. Also sends the names of well-known places
-                    near your lines, which shows more of your lines’ pattern. Never your birth
-                    details.
+                    Leaves out places around the world. Asking across the world sends the names of
+                    well-known places near your lines, which shows more of your lines’ pattern;
+                    never your birth details.
                   </Text>
                 </View>
               </Pressable>
