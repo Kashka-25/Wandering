@@ -41,6 +41,7 @@ import { dayLabel } from '@/features/journal/momentTime';
 import { formatDistance, routeSummary } from '@/features/routes/routeCopy';
 import { PlaceSearch } from '@/features/search/PlaceSearch';
 import type { PlaceResult } from '@/features/search/searchApi';
+import { TripPhotos } from '@/features/expeditions/TripPhotos';
 import { ExpeditionCelestialCard } from '@/features/celestial/CelestialConnection';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -347,6 +348,11 @@ export default function ExpeditionScreen() {
 
       {x.status === 'planning' || x.status === 'active' ? (
         <PlanningTrailCard expedition={x} onOpen={openStep} />
+      ) : null}
+
+      {/* Photos and memories from the trip (30 Nov 2026), on a trip under way or already taken. */}
+      {x.status === 'completed' || x.status === 'active' ? (
+        <TripPhotos expedition={x} stops={itineraryStops(x, places)} />
       ) : null}
 
       <ExpeditionCelestialCard

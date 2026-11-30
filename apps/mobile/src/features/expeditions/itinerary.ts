@@ -65,7 +65,8 @@ export async function addSearchedToItinerary(
       name: r.name,
       location: r.location,
       placeRef: placeRefFor(r),
-      status: 'wishlist',
+      // A past trip's places were visited; anything else is still a wish.
+      status: expedition.status === 'completed' ? 'visited' : 'wishlist',
     }));
   return addToItinerary(repos, expedition, place, !known);
 }
