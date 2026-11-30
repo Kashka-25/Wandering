@@ -22,6 +22,6 @@
 | [0019](0019-immersive-maps.md) | Immersive maps: round buttons and small cards instead of panels | Accepted |
 | [0020](0020-reading-tickets-and-drawing-bookings.md) | Reading PDF tickets, and drawing booked legs on the map | Accepted |
 | [0021](0021-planning-trail-and-passport.md) | The planning trail, and passport stamps | Accepted |
-| [0022](0022-laptop-version.md) | The laptop version: the web build with your real atlas, synced, kept in memory | Accepted |
+| [0023](0023-laptop-version.md) | The laptop version: the web build with your real atlas, synced, kept in memory | Accepted |
 
 \* Accepted pending the owner's review of Phase 0.

@@ -1,4 +1,4 @@
-# ADR 0022 — The laptop version: the web build with your real atlas, synced, kept in memory
+# ADR 0023 — The laptop version: the web build with your real atlas, synced, kept in memory
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
