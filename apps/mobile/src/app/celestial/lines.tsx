@@ -9,7 +9,7 @@ import {
   INTERPRETATIONS,
   themeWord,
 } from '@wandering/celestial';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { Disclaimer } from '@/features/celestial/ReportParts';
@@ -26,6 +26,8 @@ import { theme } from '@/ui/theme';
  */
 export default function LineGuideScreen() {
   const router = useRouter();
+  // Opened from a line on the map: that planet starts open.
+  const { planet } = useLocalSearchParams<{ planet?: string }>();
   const close = () => (router.canGoBack() ? router.back() : router.replace('/celestial'));
   if (!celestialEnabled()) return <Redirect href="/atlas" />;
   return (
@@ -58,6 +60,7 @@ export default function LineGuideScreen() {
           key={b}
           title={`${BODY_GLYPHS[b]}  ${BODY_NAMES[b]}`}
           summary={BODY_ESSENCES[b]}
+          initiallyOpen={planet === b}
           testID={`guide-${b}`}
         >
           {ANGLES.map((a) => {

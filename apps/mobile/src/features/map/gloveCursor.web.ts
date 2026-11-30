@@ -53,6 +53,8 @@ export function installGloveCursor(): void {
 .maplibregl-canvas-container.maplibregl-interactive { cursor: url("${OPEN}") 16 10, grab; }
 .maplibregl-canvas-container.maplibregl-interactive:active,
 .maplibregl-canvas-container.maplibregl-interactive.maplibregl-track-pointer:active { cursor: url("${CLOSED}") 16 14, grabbing; }
+.wandering-line-label .maplibregl-popup-content { padding: 4px 10px; border-radius: 999px; font: 600 12px Inter, system-ui, sans-serif; color: #1F3A2C; background: #FBF7EE; box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
+.wandering-line-label .maplibregl-popup-tip { display: none; }
 `;
   document.head.appendChild(style);
 }

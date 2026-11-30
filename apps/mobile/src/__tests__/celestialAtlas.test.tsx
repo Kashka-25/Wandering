@@ -105,6 +105,27 @@ describe('Celestial Atlas on the map', () => {
     expect(screen.getByText(/^Venus DC · Descendant/)).toBeTruthy();
   });
 
+  it('says what a line means when it is tapped, and opens its planet in the guide', async () => {
+    await saveBirth(rowanBirthInput());
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await waitFor(() => expect(lineIds()).toHaveLength(20));
+    const lines = screen.getByTestId('geojson-celestial-lines') as unknown as {
+      props: { onPress: (e: unknown) => void };
+    };
+    await act(async () =>
+      lines.props.onPress({
+        nativeEvent: { features: [{ properties: { body: 'venus', angle: 'DC' } }] },
+        stopPropagation: () => undefined,
+      }),
+    );
+    expect(await screen.findByText('Venus DC · Descendant')).toBeTruthy();
+    expect(screen.getByTestId('line-card')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'What it means' }));
+    await waitFor(() => expect(screen).toHavePathname('/celestial/lines'));
+    // Venus starts open: its four lines are showing.
+    expect(screen.getByText(/^Venus DC · Descendant/)).toBeTruthy();
+  });
+
   it('invites birth details when there are none', async () => {
     await openLayers();
     expect(
