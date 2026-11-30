@@ -148,4 +148,12 @@ describe('Ask your map', () => {
     expect(MAP_SYSTEM_PROMPT).toMatch(/health, money, safety/);
     expect(MAP_SYSTEM_PROMPT).toMatch(/not a science/);
   });
+
+  it('lets both voices reflect on past experiences, without blame, causes or legal advice', () => {
+    for (const prompt of [SYSTEM_PROMPT, MAP_SYSTEM_PROMPT]) {
+      expect(prompt).toMatch(/something that already happened in a place/);
+      expect(prompt).toMatch(/Never say the lines caused it/);
+      expect(prompt).toMatch(/no legal or immigration advice/);
+    }
+  });
 });

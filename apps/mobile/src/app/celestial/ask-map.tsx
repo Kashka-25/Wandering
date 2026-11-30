@@ -118,8 +118,8 @@ function AskMapInner() {
               <Text variant="label">Ask about anywhere</Text>
               <Text variant="caption" color={theme.color.textSecondary}>
                 {placesQ.status === 'ready' && placesQ.data.length
-                  ? 'Your saved places are included. Add any other city, region or country to this question.'
-                  : 'Add a city, region or country to ask about. Nothing is saved.'}
+                  ? 'Your saved places are included. Asking about somewhere else, like a country you passed through? Add it here first so the atlas can see your lines there. Nothing is saved.'
+                  : 'Add a city, region or country to ask about, so the atlas can see your lines there. Nothing is saved.'}
               </Text>
               <PlaceSearch
                 onChoose={(r) =>

@@ -136,6 +136,20 @@ describe('Celestial Atlas on the map', () => {
     const call = mockClient.calls.find((c) => c.method === 'functions:ask-atlas');
     const body = call?.args as { placeName: string; question: string };
     expect(body.placeName).toBe('A spot on your Venus DC line');
+
+    // Or any question in your own words.
+    await fireEvent.changeText(
+      screen.getByLabelText('Your question about this line'),
+      'Could this line say something about a hard arrival I had here?',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() =>
+      expect(
+        mockClient.calls
+          .filter((c) => c.method === 'functions:ask-atlas')
+          .map((c) => (c.args as { question: string }).question),
+      ).toContain('Could this line say something about a hard arrival I had here?'),
+    );
     expect(JSON.stringify(body)).not.toMatch(/38\.71|-9\.14|1991|Edinburgh/);
   });
 

@@ -10,7 +10,7 @@ import {
 } from '@wandering/celestial';
 import type { BirthChart } from '@wandering/local-data';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
@@ -48,6 +48,8 @@ export function LineCard({
     [chart.utcInstant, at],
   );
 
+  // Any question, in your own words (30 Nov 2026); empty asks the gentle default.
+  const [question, setQuestion] = useState('');
   const ask = async () => {
     if (!report) return;
     setBusy(true);
@@ -58,7 +60,7 @@ export function LineCard({
         await askAtlas(
           client,
           askBody(
-            `What might my ${name} line bring up for me here?`,
+            question.trim() || `What might my ${name} line bring up for me here?`,
             `A spot on your ${name} line`,
             report,
             accuracy,
@@ -105,6 +107,20 @@ export function LineCard({
           </Text>
         ) : null}
       </ScrollView>
+      <TextInput
+        value={question}
+        onChangeText={(t) => {
+          setError(null);
+          setQuestion(t);
+        }}
+        onSubmitEditing={() => void ask()}
+        placeholder={`Ask anything about your ${name} line…`}
+        placeholderTextColor={theme.color.textSecondary}
+        accessibilityLabel="Your question about this line"
+        returnKeyType="send"
+        maxLength={500}
+        style={styles.input}
+      />
       <View style={styles.buttons}>
         <View style={styles.grow}>
           <Button
@@ -116,7 +132,15 @@ export function LineCard({
         </View>
         <View style={styles.grow}>
           <Button
-            label={offline ? 'Needs a connection' : answer ? 'Ask again' : 'Ask about it'}
+            label={
+              offline
+                ? 'Needs a connection'
+                : question.trim()
+                  ? 'Ask'
+                  : answer
+                    ? 'Ask again'
+                    : 'Ask about it'
+            }
             variant="ghost"
             size="compact"
             loading={busy}
@@ -140,5 +164,16 @@ const styles = StyleSheet.create({
     borderTopColor: theme.hairline,
   },
   buttons: { flexDirection: 'row', gap: theme.space.sm },
+  input: {
+    minHeight: 44,
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.hairline,
+    backgroundColor: theme.palette.parchment[50],
+    fontFamily: theme.fonts.body,
+    fontSize: 15,
+    color: theme.color.textPrimary,
+  },
   grow: { flex: 1 },
 });
