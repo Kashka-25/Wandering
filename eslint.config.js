@@ -14,6 +14,8 @@ export default tseslint.config(
       'apps/mobile/.expo/**',
       'apps/mobile/android/**',
       'apps/mobile/dist-demo/**',
+      'apps/mobile/dist-web/**',
+      'web-smoke/**',
       'apps/mobile/ios/**',
       'apps/mobile/expo-env.d.ts',
       'apps/mobile/public/maplibre-gl-worker.mjs',

@@ -21,7 +21,10 @@ const app = join(root, 'apps', 'mobile');
 export function checkServer(url, key) {
   if (!url || !key)
     throw new Error('Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY (publishable key).');
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url))
+  // WEB_ALLOW_LOCAL=1 builds against the local stack (npm run db:start), for testing only.
+  const local =
+    process.env.WEB_ALLOW_LOCAL === '1' && /^http:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(url);
+  if (!local && !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url))
     throw new Error(`${url} is not a hosted Supabase project address (https://<ref>.supabase.co).`);
   if (/^sb_secret_/.test(key) || /service_role/.test(decodeJwtRole(key) ?? ''))
     throw new Error('That is a secret key. The web app takes only the publishable key.');

@@ -136,8 +136,8 @@ final name and a domain). Phase 3e (device test matrix) needs Cassidy outdoors w
 
 Bookings and tickets on expeditions (ADR 0018, branch `feat/expedition-bookings`, 17 Nov 2026): a Bookings
 timeline per expedition with status and local times, and ticket files (PDF or re-encoded JPEG) in the
-owner-only `private-documents` bucket. Adds `expo-document-picker`, so phones need a new build; pgTAP 022
-was written without Docker and still needs a run (`npm run db:test`).
+owner-only `private-documents` bucket. Adds `expo-document-picker`, so phones need a new build. pgTAP 022 passed
+on 5 Dec 2026 (all 465 tests, local stack).
 
 Web app for iPhone testers (ADR 0019, branch `feat/web-app`, 5 Dec 2026): the signed-in app runs in
 Safari against `wandering-staging` with an in-memory sql.js database that re-syncs on every open (no
