@@ -189,7 +189,7 @@ Delivered as six reviewable slices:
 | Check-ins, Moments, journeys and live sharing while open (browser geolocation); photos through the file input, re-encoded, EXIF checked | ✅ |
 | "Android app only" notes: screen-off journeys, automatic journeys, screen-off sharing, ticket files, compass heading | ✅ |
 | Add to Home Screen: manifest, Apple touch icon and meta, token colours, safe areas, 100dvh, 16px inputs, static-only service worker | ✅ |
-| `npm run web:build` / `web:serve`; deploy to `/Wandering/app/` | ✅ build; deploy waits for the owner's hosting choice and the repository variables |
+| `npm run web:build` / `web:serve`; deploy to `/Wandering/app/` | ✅ build; deploys from `main` once GitHub Pages is switched on |
 | Feedback recorded as `platform = web`, titled "[web]" in Notion | ✅ |
 | Persist data in IndexedDB (ADR 0019 option B) | Not built: needs the owner's approval |
 

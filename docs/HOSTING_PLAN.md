@@ -32,20 +32,17 @@ Status: **Stage 1 mostly done, 2026-11-05.** Each step that costs money or creat
 | | |
 |---|---|
 | Demo | `npm run demo:web` (fictional Rowan Avery, no backend, no keys). Deployed by `.github/workflows/pages.yml` to `https://kashka-25.github.io/Wandering/demo/` on every push to `main`. |
-| Web app | `npm run web:build` with `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (the staging **publishable** key; the build refuses a secret key). The same workflow deploys it to `https://kashka-25.github.io/Wandering/app/` once the repository variables `WEB_SUPABASE_URL` and `WEB_SUPABASE_KEY` are set. Preview locally with `npm run web:serve`. |
+| Web app | `npm run web:build` with `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (the staging **publishable** key; the build refuses a secret key). The same workflow deploys it to `https://kashka-25.github.io/Wandering/app/`; the staging address and publishable key are in `pages.yml` (public by design; repository variables `WEB_SUPABASE_URL` / `WEB_SUPABASE_KEY` override them). Preview locally with `npm run web:serve`. |
 | Deep links | Each fixed route gets a copy of the page; `scripts/pages-404.mjs` writes a root `404.html` that loads the right app for any other path. A `_redirects` file is included for Cloudflare Pages. |
 | Caching | The service worker caches only the site's own build files, never pages, API data, signed links, photos or tiles. |
 | Auth | `[remotes.staging.auth]` in `supabase/config.toml` adds the web origin to `site_url` / `additional_redirect_urls`. Applied with `supabase config push` (not yet pushed). |
 
-**Proposed host: GitHub Pages** (no new account; one site for both). Needs, by the owner:
+**Host: GitHub Pages** (no new account; one site for both; the repository is public since 5 Dec 2026, so the free plan is enough). Needs, by the owner:
 
-1. Settings → Pages → Source: **GitHub Actions**. Pages for a private repository needs a paid GitHub
-   plan (Pro, $4/month); the published site is public either way (it holds only the app's code and the
-   publishable key, which are public by design).
-2. Settings → Secrets and variables → Actions → **Variables**: `WEB_SUPABASE_URL` =
-   `https://pbivqtcwutiuogpyimnj.supabase.co`, `WEB_SUPABASE_KEY` = the publishable key
-   (`supabase projects api-keys --project-ref pbivqtcwutiuogpyimnj`).
-3. `supabase config push` for the staging redirect URLs (Claude, on request).
+1. Settings → Pages → Source: **GitHub Actions**.
+2. Optional: Supabase → wandering-staging → Authentication → URL Configuration: Site URL
+   `https://kashka-25.github.io/Wandering/app/`, redirect URL `https://kashka-25.github.io/Wandering/app/**`
+   (only email links use them; sign-in is password or 6-digit code).
 
 **Alternative: Cloudflare Pages** (free, works with a private repo on GitHub's free plan, custom
 headers). Needs a Cloudflare account (owner). The same `web:build` output works as-is (`_redirects`

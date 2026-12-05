@@ -2,12 +2,12 @@ name: Web (GitHub Pages)
 
 # Publishes to this repository's GitHub Pages site, on pushes to main and by hand:
 #   <site>/demo/ — the fictional web demo (npm run demo:web: Rowan Avery, no backend, no keys)
-#   <site>/app/  — the web app for iPhone testers (npm run web:build, ADR 0019), only once the
-#                  repository variables WEB_SUPABASE_URL and WEB_SUPABASE_KEY are set (the
-#                  wandering-staging address and its *publishable* key; both public by design).
+#   <site>/app/  — the web app for iPhone testers (npm run web:build, ADR 0019), signed in against
+#                  wandering-staging. Its address and *publishable* key are below: both are public
+#                  by design (privacy is enforced by RLS). Never put a secret key here; the build
+#                  refuses one. Repository variables WEB_SUPABASE_URL / WEB_SUPABASE_KEY override them.
 #
-# One-time setup by the owner: Settings → Pages → Source: "GitHub Actions". GitHub Pages for a
-# private repository needs a paid GitHub plan; the published site is public either way.
+# One-time setup by the owner: Settings → Pages → Source: "GitHub Actions".
 
 on:
   push:
@@ -43,10 +43,9 @@ jobs:
           DEMO_OUT_DIR: demo
         run: npm run demo:web
       - name: Build the web app (staging)
-        if: ${{ vars.WEB_SUPABASE_URL != '' && vars.WEB_SUPABASE_KEY != '' }}
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.WEB_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.WEB_SUPABASE_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.WEB_SUPABASE_URL || 'https://pbivqtcwutiuogpyimnj.supabase.co' }}
+          EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.WEB_SUPABASE_KEY || 'sb_publishable_UY3b1KUubTNUcHXfp6c1Yg_buO3Mfuo' }}
           WEB_BASE_URL: ${{ steps.pages.outputs.base_path }}/app
           WEB_OUT_DIR: app
         run: npm run web:build

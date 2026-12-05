@@ -144,8 +144,8 @@ Safari against `wandering-staging` with an in-memory sql.js database that re-syn
 personal data in browser storage; persisting it needs Cassidy's approval). Browser-impossible features
 show "Android app only". Add to Home Screen works (manifest, static-only service worker).
 `.github/workflows/pages.yml` publishes the demo at `/Wandering/demo/` and the app at `/Wandering/app/`
-once Cassidy turns on GitHub Pages and sets the `WEB_SUPABASE_URL` / `WEB_SUPABASE_KEY` repository
-variables; the staging redirect URLs in `config.toml` still need `supabase config push`. Platform files:
+once Cassidy turns on GitHub Pages (the repo is public; the staging publishable key is in `pages.yml`).
+The staging redirect URLs in `config.toml` are not pushed yet (optional: only email links use them). Platform files:
 `*.web.ts` next to the phone versions (`openLocalDatabase`, `processPhoto`, `usePhotoUri`, `lib/localFiles`);
 `lib/platformSupport.ts` holds the Android-only list.
 

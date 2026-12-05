@@ -46,8 +46,8 @@ includes the download link in the message.
 iPhone friends use Wandering in Safari, with their own account on the same staging server, so
 Android and iPhone friends can find each other. No App Store or TestFlight.
 
-1. Send them the link: **https://kashka-25.github.io/Wandering/app/** (live once the hosting steps in
-   `docs/HOSTING_PLAN.md` are done). Builds with `EXPO_PUBLIC_WEB_APP_URL` set add it to
+1. Send them the link: **https://kashka-25.github.io/Wandering/app/** (live once GitHub Pages is switched on
+   and this branch is merged). Builds with `EXPO_PUBLIC_WEB_APP_URL` set add it to
    **Invite a friend** automatically.
 2. In Safari they tap **Share → Add to Home Screen**, then open Wandering from the new icon (it opens
    full-screen, like an app).
