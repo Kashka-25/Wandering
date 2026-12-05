@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { uuidv7 } from '@wandering/local-data';
-import { File } from 'expo-file-system';
 import { randomBytes } from '@/data/openLocalDatabase';
 import { processPhoto } from '@/features/photos/processPhoto';
+import { readLocalBytes } from '@/lib/localFiles';
 import { removeLocalFile } from '@/features/photos/storageFiles';
 import type { Audience } from './sharingApi';
 
@@ -102,7 +102,7 @@ export async function postStory(
     if (error) throw words(error, 'Your Story couldn’t be shared.');
     const posted = data as { id: string; photo_path: string | null };
     if (localUri && posted.photo_path) {
-      const bytes = await new File(localUri).bytes();
+      const bytes = await readLocalBytes(localUri);
       const { error: up } = await client.storage
         .from(STORY_BUCKET)
         .upload(posted.photo_path, bytes, { contentType: 'image/jpeg' });

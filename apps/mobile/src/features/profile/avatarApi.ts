@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { uuidv7 } from '@wandering/local-data';
-import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { randomBytes } from '@/data/openLocalDatabase';
 import { processPhoto } from '@/features/photos/processPhoto';
+import { readLocalBytes } from '@/lib/localFiles';
 import { removeLocalFile } from '@/features/photos/storageFiles';
 
 export const AVATAR_BUCKET = 'avatars';
@@ -47,7 +47,7 @@ export async function chooseAvatar(client: SupabaseClient, userId: string): Prom
       AVATAR_SIDE,
     );
     localUri = processed.localUri;
-    const bytes = await new File(localUri).bytes();
+    const bytes = await readLocalBytes(localUri);
     const { error: upError } = await client.storage
       .from(AVATAR_BUCKET)
       .upload(avatarPath(userId), bytes, { contentType: 'image/jpeg', upsert: true });
