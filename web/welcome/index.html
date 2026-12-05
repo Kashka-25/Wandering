@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Join the Wandering test</title>
+    <meta name="description" content="How to try Wandering on your iPhone: four quick steps." />
+    <meta name="theme-color" content="#1F3A2C" />
+    <link rel="icon" href="app/favicon.ico" />
+    <link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png" />
+    <!--
+      The page friends are sent to (ADR 0019): how to open the web app on an iPhone. Plain HTML,
+      no outside fonts, scripts or trackers. Colours follow packages/design-tokens.
+    -->
+    <style>
+      :root {
+        --parchment: #fbf7ee;
+        --parchment-100: #f4ecdb;
+        --parchment-200: #e9dcc0;
+        --forest: #1f3a2c;
+        --forest-900: #16291f;
+        --forest-500: #2f5a43;
+        --gold: #b08a3e;
+        --gold-300: #d6b872;
+        --terracotta: #b4532f;
+        --ink: #1e1f1c;
+        --ink-2: #4a4b45;
+        --earth: #5b4332;
+        --hairline: rgba(91, 67, 50, 0.18);
+        --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+        --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--parchment);
+        color: var(--ink);
+        font: 17px/1.5 var(--sans);
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 40px);
+      }
+
+      /* Hero */
+      .hero {
+        margin: 0 -20px 28px;
+        padding: 44px 24px 36px;
+        background:
+          radial-gradient(120% 90% at 50% 0%, rgba(214, 184, 114, 0.22), transparent 60%),
+          var(--forest);
+        color: var(--parchment);
+        text-align: center;
+        border-radius: 0 0 28px 28px;
+      }
+      .hero img {
+        width: 84px;
+        height: 84px;
+        border-radius: 20px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+      .eyebrow {
+        margin: 18px 0 4px;
+        font-size: 13px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold-300);
+      }
+      h1 {
+        margin: 0 0 10px;
+        font: 600 34px/1.15 var(--serif);
+      }
+      .hero p {
+        margin: 0 auto 24px;
+        max-width: 26em;
+        color: rgba(251, 247, 238, 0.86);
+      }
+      .button {
+        display: inline-block;
+        padding: 15px 30px;
+        border-radius: 999px;
+        background: var(--gold);
+        color: var(--ink);
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      }
+      .button:active {
+        transform: translateY(1px);
+      }
+      .hero .small {
+        display: block;
+        margin-top: 12px;
+        font-size: 14px;
+        color: rgba(251, 247, 238, 0.7);
+      }
+
+      /* Notices shown only when they apply */
+      .notice {
+        display: none;
+        margin: 0 0 22px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: #fff4e5;
+        border: 1px solid #ecc48a;
+        font-size: 15px;
+      }
+      .notice.show {
+        display: block;
+      }
+
+      h2 {
+        margin: 34px 0 14px;
+        font: 600 24px/1.2 var(--serif);
+        color: var(--forest);
+      }
+
+      /* Steps */
+      ol.steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        counter-reset: step;
+      }
+      ol.steps li {
+        position: relative;
+        margin: 0 0 14px;
+        padding: 18px 18px 18px 70px;
+        background: #fffdf8;
+        border: 1px solid var(--hairline);
+        border-radius: 18px;
+        box-shadow: 0 1px 2px rgba(91, 67, 50, 0.06);
+        counter-increment: step;
+      }
+      ol.steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 18px;
+        top: 18px;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--forest);
+        color: var(--gold-300);
+        font: 600 18px/36px var(--serif);
+        text-align: center;
+      }
+      .steps h3 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      .steps p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 16px;
+      }
+      .ui {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 9px;
+        border-radius: 8px;
+        background: var(--parchment-100);
+        border: 1px solid var(--parchment-200);
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .ui svg {
+        width: 15px;
+        height: 15px;
+      }
+      .hint {
+        margin-top: 10px !important;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--parchment);
+        font-size: 15px !important;
+      }
+
+      /* Good to know */
+      .facts {
+        display: grid;
+        gap: 12px;
+      }
+      .fact {
+        display: grid;
+        grid-template-columns: 40px 1fr;
+        gap: 12px;
+        align-items: start;
+        padding: 16px;
+        border-radius: 16px;
+        background: var(--parchment-100);
+      }
+      .fact .icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: var(--parchment);
+        font-size: 21px;
+      }
+      .fact h3 {
+        margin: 0 0 2px;
+        font-size: 17px;
+      }
+      .fact p,
+      .fact ul {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 15px;
+      }
+      .fact ul {
+        padding-left: 18px;
+      }
+
+      details {
+        margin: 0 0 10px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: #fffdf8;
+        border: 1px solid var(--hairline);
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--forest);
+      }
+      details p {
+        margin: 8px 0 0;
+        color: var(--ink-2);
+        font-size: 15px;
+      }
+
+      footer {
+        margin-top: 36px;
+        text-align: center;
+        color: var(--ink-2);
+        font-size: 14px;
+      }
+      footer a {
+        color: var(--forest-500);
+      }
+      .rule {
+        height: 4px;
+        margin: 34px 0 0;
+        border-top: 1px solid var(--hairline);
+        border-bottom: 1px solid var(--hairline);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <img src="app/icons/apple-touch-icon.png" alt="" width="84" height="84" />
+        <p class="eyebrow">You’re invited</p>
+        <h1>Come wandering</h1>
+        <p>
+          Wandering is a private atlas of the places you love, the trips you plan and the moments
+          you keep, with friends only when you choose. Here’s how to try it on your iPhone.
+        </p>
+        <a class="button" href="app/">Open Wandering</a>
+        <span class="small">Takes about two minutes. Free, and only for friends testing it.</span>
+      </header>
+
+      <p class="notice" id="not-safari">
+        <strong>Open this page in Safari.</strong> Only Safari can add Wandering to your Home
+        Screen. Tap <span class="ui">⋯</span> or the share button, then
+        <strong>Open in Safari</strong>.
+      </p>
+      <p class="notice" id="android">
+        <strong>On Android?</strong> This works in Chrome too, but the Android app does more: ask
+        Cassidy for it.
+      </p>
+
+      <h2>Four quick steps</h2>
+      <ol class="steps">
+        <li>
+          <h3>Open Wandering in Safari</h3>
+          <p>Tap <strong>Open Wandering</strong> above. You’ll see the sign-in screen.</p>
+        </li>
+        <li>
+          <h3>Add it to your Home Screen</h3>
+          <p>
+            Tap the share button
+            <span class="ui"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />
+                <path
+                  d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"
+                /></svg
+              >Share</span
+            >
+            at the bottom of Safari, scroll down, and tap
+            <span class="ui">⊞ Add to Home Screen</span>, then <strong>Add</strong>.
+          </p>
+          <p class="hint">
+            From now on, open Wandering from its new icon. It opens full-screen, just like an app.
+          </p>
+        </li>
+        <li>
+          <h3>Create your account</h3>
+          <p>
+            Tap <span class="ui">Create an account</span>. Choose your name, an @handle friends can
+            find you by, your email and a password (at least 10 characters).
+          </p>
+        </li>
+        <li>
+          <h3>Allow your location when asked</h3>
+          <p>
+            The first time you check in or add a Moment, Safari asks to use your location. Tap
+            <span class="ui">Allow</span>. It’s only used when you tap, never in the background.
+          </p>
+        </li>
+      </ol>
+
+      <h2>Then find your friends</h2>
+      <ol class="steps" style="counter-reset: step 4">
+        <li>
+          <h3>Add each other</h3>
+          <p>
+            Go to <span class="ui">Social</span> → <span class="ui">Find friends</span> and search
+            for their @handle. When they accept, you can share where you are (only if you both
+            choose to), post Stories and meet up.
+          </p>
+        </li>
+      </ol>
+
+      <h2>Good to know</h2>
+      <div class="facts">
+        <div class="fact">
+          <div class="icon" aria-hidden="true">🔒</div>
+          <div>
+            <h3>Your places stay yours</h3>
+            <p>
+              Places, Moments, journeys and photos are private to you. Friends see only what you
+              choose to share. Hidden location details are removed from your photos.
+            </p>
+          </div>
+        </div>
+        <div class="fact">
+          <div class="icon" aria-hidden="true">📶</div>
+          <div>
+            <h3>You need a connection</h3>
+            <p>
+              Nothing is stored on your phone: your atlas loads fresh each time you open Wandering.
+              Changes save straight away, and if any are still sending when you leave, Safari asks
+              first.
+            </p>
+          </div>
+        </div>
+        <div class="fact">
+          <div class="icon" aria-hidden="true">🤖</div>
+          <div>
+            <h3>A few things need the Android app</h3>
+            <ul>
+              <li>Recording a journey with the screen off</li>
+              <li>Noticing journeys automatically</li>
+              <li>Sharing your location with the screen off</li>
+              <li>Attaching ticket files</li>
+            </ul>
+            <p>On iPhone, journeys and sharing work while Wandering is open on screen.</p>
+          </div>
+        </div>
+        <div class="fact">
+          <div class="icon" aria-hidden="true">💬</div>
+          <div>
+            <h3>Tell us what you think</h3>
+            <p>
+              Tap your initials (top right) → <strong>Send feedback</strong>. Bugs, ideas and things
+              you love all help. It goes straight to Cassidy.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <h2>If something’s not right</h2>
+      <details>
+        <summary>I tapped “Don’t Allow” for location</summary>
+        <p>
+          In Safari, tap <span class="ui">aA</span> in the address bar →
+          <strong>Website Settings</strong> → <strong>Location</strong> → <strong>Allow</strong>.
+          Also check iPhone
+          <strong>Settings → Privacy &amp; Security → Location Services → Safari Websites</strong>
+          is on (“While Using the App”).
+        </p>
+      </details>
+      <details>
+        <summary>I can’t see “Add to Home Screen”</summary>
+        <p>
+          Make sure you’re in Safari, not another app’s browser. In the share sheet, scroll down
+          past the apps. If it’s still missing, tap <strong>Edit Actions</strong> and add it.
+        </p>
+      </details>
+      <details>
+        <summary>I forgot my password</summary>
+        <p>Message Cassidy, who can reset it for you while Wandering is in testing.</p>
+      </details>
+      <details>
+        <summary>The map is blank</summary>
+        <p>Check you’re online, then tap <strong>Try again</strong>. The map needs a connection.</p>
+      </details>
+
+      <div class="rule"></div>
+      <footer>
+        <p>Just curious? <a href="demo/">Try the demo</a> with an example traveller’s atlas.</p>
+        <p>Wandering is in testing. Treat everything as test data.</p>
+      </footer>
+    </main>
+    <script>
+      // Only hints, no tracking: point people to Safari on an iPhone, and mention the Android app.
+      (function () {
+        var ua = navigator.userAgent;
+        var iOS =
+          /iPhone|iPad|iPod/.test(ua) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (iOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|Line\//.test(ua))
+          document.getElementById('not-safari').classList.add('show');
+        if (/Android/.test(ua)) document.getElementById('android').classList.add('show');
+      })();
+    </script>
+  </body>
+</html>

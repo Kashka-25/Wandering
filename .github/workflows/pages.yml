@@ -1,6 +1,7 @@
 name: Web (GitHub Pages)
 
 # Publishes to this repository's GitHub Pages site, on pushes to main and by hand:
+#   <site>/      — the welcome page for testers (web/welcome/index.html): how to join on iPhone
 #   <site>/demo/ — the fictional web demo (npm run demo:web: Rowan Avery, no backend, no keys)
 #   <site>/app/  — the web app for iPhone testers (npm run web:build, ADR 0019), signed in against
 #                  wandering-staging. Its address and *publishable* key are below: both are public
@@ -48,12 +49,16 @@ jobs:
           EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.WEB_SUPABASE_KEY || 'sb_publishable_UY3b1KUubTNUcHXfp6c1Yg_buO3Mfuo' }}
           WEB_BASE_URL: ${{ steps.pages.outputs.base_path }}/app
           WEB_OUT_DIR: app
+          # "Invite a friend" in the web app links iPhone friends to the welcome page.
+          EXPO_PUBLIC_WEB_APP_URL: ${{ steps.pages.outputs.base_url }}/
         run: npm run web:build
       - name: Assemble the site
         env:
           BASE: ${{ steps.pages.outputs.base_path }}
         run: |
           mkdir -p site
+          # The front door friends are sent to: how to open the web app on an iPhone.
+          cp web/welcome/index.html site/index.html
           cp -r apps/mobile/dist-demo/demo site/demo
           bases="$BASE/demo"
           if [ -d apps/mobile/dist-web/app ]; then cp -r apps/mobile/dist-web/app site/app; bases="$bases $BASE/app"; fi
