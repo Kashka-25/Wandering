@@ -20,6 +20,7 @@ import {
 import { saveExport } from '@/features/privacy/saveExport';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { isAutomaticOn, stopAutomatic } from '@/location/automaticMode';
+import { IS_WEB } from '@/lib/platformSupport';
 import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -235,7 +236,7 @@ export default function PrivacyScreen() {
         ) : (
           <View style={styles.section}>
             <Text variant="h3">Location</Text>
-            {Platform.OS !== 'web' ? (
+            {!IS_WEB ? (
               <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: automatic }}

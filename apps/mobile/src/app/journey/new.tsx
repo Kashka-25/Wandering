@@ -1,12 +1,13 @@
 import { ValidationError, type TravelMode } from '@wandering/local-data';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalQuery } from '@/data/useLocalQuery';
 import { defaultJourneyTitle } from '@/features/journeys/journeyCopy';
 import { useJourneyRecorder } from '@/features/journeys/JourneyRecorder';
 import { hasBackgroundLocation } from '@/location/backgroundTracker';
 import { routeSummary, TRAVEL_MODE_CHOICES } from '@/features/routes/routeCopy';
+import { IS_WEB } from '@/lib/platformSupport';
 import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -138,7 +139,7 @@ export default function NewJourneyScreen() {
               ))}
             </View>
           ) : null}
-          {Platform.OS !== 'web' ? (
+          {!IS_WEB ? (
             <Pressable
               accessibilityRole="switch"
               accessibilityState={{ checked: screenOff }}

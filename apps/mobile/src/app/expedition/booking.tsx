@@ -26,6 +26,7 @@ import {
 import { parseAmount } from '@/features/expeditions/expeditionCopy';
 import { openTicket, pickTicket } from '@/features/expeditions/ticketFiles';
 import { removeLocalFile } from '@/features/photos/storageFiles';
+import { IS_WEB } from '@/lib/platformSupport';
 import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -536,7 +537,7 @@ export default function BookingScreen() {
                   />
                 </View>
               ))}
-              {Platform.OS === 'web' ? (
+              {IS_WEB ? (
                 <AndroidOnlyNote feature="attachTickets" />
               ) : (
                 <>
