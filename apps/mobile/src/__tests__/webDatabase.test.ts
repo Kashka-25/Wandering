@@ -1,6 +1,5 @@
 import { DestinationsRepository, SyncEngine, type SqlDriver } from '@wandering/local-data';
 import { FakeSyncServer } from '@wandering/local-data/src/testing/fakeServer';
-import { testRandomBytes } from '@wandering/local-data/src/testing/nodeDriver';
 import initSqlJs from 'sql.js';
 import {
   LOCAL_DATA_IS_EPHEMERAL,
@@ -19,6 +18,10 @@ jest.mock('@/lib/localFiles', () => jest.requireActual('@/lib/localFiles.web'));
  * WebAssembly SQLite the browser runs, with nothing kept between page loads.
  */
 const OWNER = 'aaaaaaaa-0000-4000-8000-000000000001';
+// Node-only test helper (kept out of the app's type check, as in the other tests).
+const { testRandomBytes } = jest.requireActual('@wandering/local-data/src/testing/nodeDriver') as {
+  testRandomBytes: (n: number) => Uint8Array;
+};
 
 // In the browser sql.js loads its .wasm from the site; in Node it reads it from node_modules.
 const nodeSqlJs = async (): Promise<SqlDriver> => sqlJsDriver(new (await initSqlJs()).Database());
