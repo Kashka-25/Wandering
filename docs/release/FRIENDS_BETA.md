@@ -41,6 +41,33 @@ build, then `node scripts/publish-test-app.mjs upload --notes "What's new"`.
 If you set `EXPO_PUBLIC_BETA_URL` (for example to the Drive link) before a build, **Invite a friend**
 includes the download link in the message.
 
+## iPhone friends: the web app (ADR 0019, 5 Dec 2026)
+
+iPhone friends use Wandering in Safari, with their own account on the same staging server, so
+Android and iPhone friends can find each other. No App Store or TestFlight.
+
+1. Send them the link: **https://kashka-25.github.io/Wandering/app/** (live once the hosting steps in
+   `docs/HOSTING_PLAN.md` are done). Builds with `EXPO_PUBLIC_WEB_APP_URL` set add it to
+   **Invite a friend** automatically.
+2. In Safari they tap **Share → Add to Home Screen**, then open Wandering from the new icon (it opens
+   full-screen, like an app).
+3. **Create an account** (email + password; no email code needed), choose a name and @handle.
+4. When Wandering first asks for their location (a check-in or Moment), they tap **Allow**. If they
+   refused by mistake: **aA** in Safari's address bar → Website Settings → Location → Allow (and
+   Settings → Privacy → Location Services → Safari Websites must be on).
+
+What's different from the Android app:
+
+- **Nothing is stored on the iPhone.** Their data downloads each time Wandering opens and lives only
+  while it's open. Changes are sent straight away; if they close it while changes are still waiting,
+  Safari asks first. Without a connection, Wandering can't open.
+- **Android app only:** recording a journey with the screen off, noticing journeys automatically,
+  sharing location with the screen off, attaching ticket files, and the compass following the phone's
+  heading. Each place says so. Journeys and live sharing work while the page stays open.
+- Photos: choose from Photos or take one; location and other hidden details are removed before
+  anything is saved, as on Android.
+- Feedback from the web shows in Notion with **[web]** in the title.
+
 ## What to try together
 
 - [ ] Send and accept a friend request.
@@ -86,4 +113,4 @@ where. Anything that needs your decision stays New with a question in Claude's n
 - Staging is the shared test server. Treat everything as test data.
 - No push notifications: open the app to see new activity (the Social tab shows a badge).
 - Map tiles need a connection; the atlas itself works offline.
-- iOS isn't available yet (decided: after the name and domain).
+- No native iOS app yet (decided: after the name and domain). iPhone friends use the web app above.

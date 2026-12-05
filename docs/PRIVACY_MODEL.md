@@ -106,6 +106,19 @@ Place search goes through Wandering's `geocode` Edge Function, never straight fr
 - the search text is not stored;
 - rate-limit records hold only a user id, an action name and a time, are kept for one day, and are deleted with the account.
 
+## 4f. The web app (ADR 0019)
+
+- Browsers cannot encrypt local data with a key the page can't read, so the web app keeps personal
+  data **only in memory** in the open tab. It downloads it after sign-in and throws it away when the
+  tab closes or the person signs out. Nothing personal is written to browser storage; only the
+  sign-in session is kept (in the site's localStorage), as on any website.
+- Photos are re-encoded in the browser (canvas → new JPEG) and checked for EXIF, XMP and IPTC as on
+  Android; a photo waiting to upload exists only in the tab's memory.
+- The service worker caches only the site's own build files, never data, photos or signed links.
+- Location is asked for by the browser, only on tap, and works only over HTTPS. Background location
+  does not exist on the web, so screen-off recording, automatic journeys and screen-off sharing
+  are Android-only.
+
 ## 5. User rights
 
 - **Export v1 (Phase 1, built):** `export_my_data()` returns every row the user owns as one JSON document: profile, settings, places, friend ids, blocks and activity log. It runs as the user, with an explicit owner filter on top of RLS, and is handed straight to the device. Nothing is stored on the server.

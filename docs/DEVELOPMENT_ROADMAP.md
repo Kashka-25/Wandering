@@ -179,6 +179,20 @@ Delivered as six reviewable slices:
 - Notifications (in-app + push, with no coordinates)
 - pgTAP: the complete PRIVACY_MODEL §6 suite
 
+## Web app for iPhone testers (ADR 0019, branch `feat/web-app`, 5 Dec 2026)
+
+| Step | Status |
+|---|---|
+| Demo on GitHub Pages (`.github/workflows/pages.yml`, `/Wandering/demo/`) | ✅ built and checked on an iPhone 15 viewport; goes live once Pages is switched on |
+| Signed-in web app: in-memory sql.js database, full re-sync on open, outbox unchanged | ✅ |
+| Browser sign-in/sign-up; staging redirect URLs in `config.toml` | ✅ (not yet pushed with `supabase config push`) |
+| Check-ins, Moments, journeys and live sharing while open (browser geolocation); photos through the file input, re-encoded, EXIF checked | ✅ |
+| "Android app only" notes: screen-off journeys, automatic journeys, screen-off sharing, ticket files, compass heading | ✅ |
+| Add to Home Screen: manifest, Apple touch icon and meta, token colours, safe areas, 100dvh, 16px inputs, static-only service worker | ✅ |
+| `npm run web:build` / `web:serve`; deploy to `/Wandering/app/` | ✅ build; deploy waits for the owner's hosting choice and the repository variables |
+| Feedback recorded as `platform = web`, titled "[web]" in Notion | ✅ |
+| Persist data in IndexedDB (ADR 0019 option B) | Not built: needs the owner's approval |
+
 ## Phase 5 — Network integration
 
 `IntegrationProvider` framework, permission and audit UI, then YOU and Kronk providers **once real contracts and credentials exist**.
