@@ -427,6 +427,17 @@ enabled = true
 [remotes.staging]
 project_id = "pbivqtcwutiuogpyimnj"
 
+# The web app for iPhone testers (ADR 0019). Sign-in uses passwords and 6-digit codes, so these only
+# matter for links in emails (e.g. confirming an address). Pushed with `supabase config push`; the
+# web origin follows docs/HOSTING_PLAN.md (GitHub Pages until Cassidy decides otherwise).
+[remotes.staging.auth]
+site_url = "https://kashka-25.github.io/Wandering/app/"
+additional_redirect_urls = [
+  "wandering://**",
+  "https://kashka-25.github.io/Wandering/app/**",
+  "http://localhost:4322/**",
+]
+
 # Sign-in codes are sent through Resend (smtp.resend.com, user "resend", password = API key).
 [remotes.staging.auth.email.smtp]
 enabled = true

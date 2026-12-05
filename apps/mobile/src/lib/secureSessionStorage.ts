@@ -61,7 +61,11 @@ export const secureSessionStorage: AsyncKeyValueStore = {
   },
 };
 
-/** Web preview only (SecureStore does not exist on web). The web build stores no personal data. */
+/**
+ * Web build only (SecureStore does not exist in browsers): the sign-in session sits in the site's
+ * localStorage so a tester stays signed in, as any website does. No travel data is stored there
+ * (ADR 0019); signing out removes the session.
+ */
 const webStorage: AsyncKeyValueStore = {
   async getItem(key) {
     return globalThis.localStorage?.getItem(key) ?? null;
