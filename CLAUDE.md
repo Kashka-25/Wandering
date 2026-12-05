@@ -2,7 +2,7 @@
 
 Wandering is a modern explorer's atlas: a private record of places, Moments and expeditions
 (My Wandering) and, later, an opt-in live map of friends (Social Wandering). Android-first.
-Owner: Cassidy (GitHub `Kashka-25`). Repo `Kashka-25/Wandering` (private), cloned to
+Owner: Cassidy (GitHub `Kashka-25`). Repo `Kashka-25/Wandering` (public since 5 Dec 2026), cloned to
 `C:\Users\cassi\Projects\Wandering`.
 
 ## Independence (hard rule)
