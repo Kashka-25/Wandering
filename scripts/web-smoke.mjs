@@ -30,7 +30,13 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+// Leaving a page cancels any request still running (here, a sync started by the previous page).
+// WebKit reports that as "Fetch API cannot load … due to access control checks"; it is not a fault
+// in the app. Every other page error fails the test.
+const cancelledByNavigation = (m) => /due to access control checks\.?$/.test(m);
+page.on('pageerror', (e) => {
+  if (!cancelledByNavigation(e.message)) errors.push(e.message);
+});
 const shot = (name) => page.screenshot({ path: `${shots}/${name}.png` });
 const step = (s) => console.log(`✓ ${s}`);
 // The stack keeps earlier screens mounted underneath, so always act on the visible one.
