@@ -27,6 +27,27 @@ Status: **Stage 1 mostly done, 2026-11-05.** Each step that costs money or creat
 3. Regions can't be changed in place. Moving means a new project and a backup and restore (Supabase "Migrating within Supabase").
 
 
+## Web: demo and iPhone web app (ADR 0019, 5 Dec 2026)
+
+| | |
+|---|---|
+| Demo | `npm run demo:web` (fictional Rowan Avery, no backend, no keys). Deployed by `.github/workflows/pages.yml` to `https://kashka-25.github.io/Wandering/demo/` on every push to `main`. |
+| Web app | `npm run web:build` with `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (the staging **publishable** key; the build refuses a secret key). The same workflow deploys it to `https://kashka-25.github.io/Wandering/app/`; the staging address and publishable key are in `pages.yml` (public by design; repository variables `WEB_SUPABASE_URL` / `WEB_SUPABASE_KEY` override them). Preview locally with `npm run web:serve`. |
+| Deep links | Each fixed route gets a copy of the page; `scripts/pages-404.mjs` writes a root `404.html` that loads the right app for any other path. A `_redirects` file is included for Cloudflare Pages. |
+| Caching | The service worker caches only the site's own build files, never pages, API data, signed links, photos or tiles. |
+| Auth | `[remotes.staging.auth]` in `supabase/config.toml` adds the web origin to `site_url` / `additional_redirect_urls`. Applied with `supabase config push` (not yet pushed). |
+
+**Host: GitHub Pages** (no new account; one site for both; the repository is public since 5 Dec 2026, so the free plan is enough). Needs, by the owner:
+
+1. Settings → Pages → Source: **GitHub Actions**.
+2. Optional: Supabase → wandering-staging → Authentication → URL Configuration: Site URL
+   `https://kashka-25.github.io/Wandering/app/`, redirect URL `https://kashka-25.github.io/Wandering/app/**`
+   (only email links use them; sign-in is password or 6-digit code).
+
+**Alternative: Cloudflare Pages** (free, works with a private repo on GitHub's free plan, custom
+headers). Needs a Cloudflare account (owner). The same `web:build` output works as-is (`_redirects`
+included); its base path would be `/` (`WEB_BASE_URL=`), and the origin in `config.toml` changes.
+
 ## Why
 
 The backend runs in Docker on one laptop. Only phones on the same Wi-Fi can reach it. It stops when the laptop sleeps, and nothing is backed up. Before anyone else uses Wandering, it needs a hosted Supabase project. The code doesn't change: the same migrations, privacy rules and tests apply, and the app gets a new address and key.

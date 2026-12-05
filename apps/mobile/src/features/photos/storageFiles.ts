@@ -1,12 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PHOTO_BUCKET, type PhotoFiles } from '@wandering/local-data';
-import { File } from 'expo-file-system';
+import { readLocalBytes, removeLocalFile } from '@/lib/localFiles';
+
+export { removeLocalFile };
 
 /** Photo files in the owner's private Supabase Storage folder. */
 export function storageFiles(client: SupabaseClient): PhotoFiles {
   return {
     async upload(objectPath, localUri) {
-      const bytes = await new File(localUri).bytes();
+      const bytes = await readLocalBytes(localUri);
       const { error } = await client.storage
         .from(PHOTO_BUCKET)
         .upload(objectPath, bytes, { contentType: 'image/jpeg', upsert: false });
@@ -25,14 +27,4 @@ export async function signedPhotoUrl(client: SupabaseClient, objectPath: string)
   const { data, error } = await client.storage.from(PHOTO_BUCKET).createSignedUrl(objectPath, 600);
   if (error || !data) throw new Error('The photo could not be fetched.');
   return data.signedUrl;
-}
-
-/** Deletes a file in the app's folder if it is there. Never throws: a leftover file is harmless. */
-export function removeLocalFile(uri: string): void {
-  try {
-    const f = new File(uri);
-    if (f.exists) f.delete();
-  } catch {
-    // ignore
-  }
 }

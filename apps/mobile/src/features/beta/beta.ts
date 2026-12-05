@@ -10,19 +10,30 @@ import { Platform, Share } from 'react-native';
 /** Where friends can get the test app, if one has been set for this build (EXPO_PUBLIC_BETA_URL). */
 export const BETA_URL = process.env.EXPO_PUBLIC_BETA_URL ?? '';
 
-/** "Wandering 0.2.0 (build 2) · test version" */
-export function versionLabel(): string {
+/** Where iPhone testers open the web app, if set for this build (EXPO_PUBLIC_WEB_APP_URL). */
+export const WEB_APP_URL = process.env.EXPO_PUBLIC_WEB_APP_URL ?? '';
+
+/** "0.2.0 (2)" in the Android app, "0.2.0 (web)" in the browser. */
+export function appVersion(os: string = Platform.OS): string {
   const cfg = Constants.expoConfig;
+  return `${cfg?.version ?? '?'} (${os === 'web' ? 'web' : (cfg?.android?.versionCode ?? '?')})`;
+}
+
+/** "Wandering 0.2.0 (build 2) · test version", or "Wandering 0.2.0 · web test version". */
+export function versionLabel(os: string = Platform.OS): string {
+  const cfg = Constants.expoConfig;
+  if (os === 'web') return `Wandering ${cfg?.version ?? ''} · web test version`;
   const build = cfg?.android?.versionCode;
   return `Wandering ${cfg?.version ?? ''}${build ? ` (build ${build})` : ''} · test version`;
 }
 
-export function inviteMessage(handle: string | null, url = BETA_URL): string {
+export function inviteMessage(handle: string | null, url = BETA_URL, webUrl = WEB_APP_URL): string {
   return [
     'Come wandering with me! 🧭 Wandering is a private travel atlas where friends can meet up, only when they choose.',
     url
       ? `Get the Android test app here: ${url}\n(When your phone asks, allow installing it.)`
       : 'Ask me for the test app.',
+    ...(webUrl ? [`On an iPhone? Open ${webUrl} in Safari, then Share → Add to Home Screen.`] : []),
     handle ? `Then sign up and find me as @${handle}.` : 'Then sign up and find me in Friends.',
   ].join('\n\n');
 }
@@ -36,6 +47,11 @@ export async function myHandle(client: SupabaseClient, userId: string): Promise<
 export async function inviteFriend(client: SupabaseClient, userId: string): Promise<void> {
   const handle = await myHandle(client, userId).catch(() => null);
   await Share.share({ message: inviteMessage(handle) });
+}
+
+/** The platform recorded with feedback: the web app is always 'web', so Notion tags it (ADR 0019). */
+export function feedbackPlatform(os: string = Platform.OS): 'android' | 'ios' | 'web' {
+  return os === 'android' || os === 'ios' ? os : 'web';
 }
 
 export type FeedbackKind = 'bug' | 'idea' | 'love' | 'other';
@@ -55,11 +71,10 @@ export async function sendFeedback(
   body: string,
   kind: FeedbackKind = 'other',
 ): Promise<void> {
-  const cfg = Constants.expoConfig;
   const { error } = await client.rpc('send_feedback', {
     body,
-    app_version: `${cfg?.version ?? '?'} (${cfg?.android?.versionCode ?? '?'})`,
-    platform: Platform.OS === 'android' || Platform.OS === 'ios' ? Platform.OS : 'web',
+    app_version: appVersion(),
+    platform: feedbackPlatform(),
     kind,
   });
   if (error)

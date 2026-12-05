@@ -20,6 +20,8 @@ import {
 import { saveExport } from '@/features/privacy/saveExport';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { isAutomaticOn, stopAutomatic } from '@/location/automaticMode';
+import { IS_WEB } from '@/lib/platformSupport';
+import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
@@ -234,7 +236,7 @@ export default function PrivacyScreen() {
         ) : (
           <View style={styles.section}>
             <Text variant="h3">Location</Text>
-            {Platform.OS !== 'web' ? (
+            {!IS_WEB ? (
               <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: automatic }}
@@ -255,7 +257,9 @@ export default function PrivacyScreen() {
                   <View style={[styles.knob, automatic && styles.knobOn]} />
                 </View>
               </Pressable>
-            ) : null}
+            ) : (
+              <AndroidOnlyNote feature="automaticJourneys" />
+            )}
             {/* Nearby friends (S-5): both people must turn it on; only rough distances are shown. */}
             <ChoiceGroup
               label="Let friends see I’m nearby"

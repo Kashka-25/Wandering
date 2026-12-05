@@ -12,6 +12,9 @@ export class LocalStorageUnavailableError extends Error {
   }
 }
 
+/** False on a phone: the encrypted database survives the app closing. True on the web (ADR 0019). */
+export const LOCAL_DATA_IS_EPHEMERAL = false;
+
 export const randomBytes = (n: number) => Crypto.getRandomBytes(n);
 
 export const databaseFileName = (userId: string) =>

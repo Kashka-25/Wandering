@@ -28,7 +28,9 @@ export const supabase: SupabaseClient | null = IS_DEMO
           storage: sessionStorage,
           autoRefreshToken: true,
           persistSession: true,
-          detectSessionInUrl: false,
+          // Web only: a link from a Wandering email (e.g. confirming an address) lands back on the site
+          // with the session in the URL. The phone app has no such links (sign-in uses 6-digit codes).
+          detectSessionInUrl: Platform.OS === 'web',
         },
       })
     : null;

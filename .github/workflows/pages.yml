@@ -1,0 +1,73 @@
+name: Web (GitHub Pages)
+
+# Publishes to this repository's GitHub Pages site, on pushes to main and by hand:
+#   <site>/demo/ — the fictional web demo (npm run demo:web: Rowan Avery, no backend, no keys)
+#   <site>/app/  — the web app for iPhone testers (npm run web:build, ADR 0019), signed in against
+#                  wandering-staging. Its address and *publishable* key are below: both are public
+#                  by design (privacy is enforced by RLS). Never put a secret key here; the build
+#                  refuses one. Repository variables WEB_SUPABASE_URL / WEB_SUPABASE_KEY override them.
+#
+# One-time setup by the owner: Settings → Pages → Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: pages
+        uses: actions/configure-pages@v5
+      # A project site lives at /<repo>/, so the demo is served at /<repo>/demo. The build script
+      # refuses any bundle that contains a server address or key.
+      - name: Build the web demo
+        env:
+          DEMO_BASE_URL: ${{ steps.pages.outputs.base_path }}/demo
+          DEMO_OUT_DIR: demo
+        run: npm run demo:web
+      - name: Build the web app (staging)
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.WEB_SUPABASE_URL || 'https://pbivqtcwutiuogpyimnj.supabase.co' }}
+          EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.WEB_SUPABASE_KEY || 'sb_publishable_UY3b1KUubTNUcHXfp6c1Yg_buO3Mfuo' }}
+          WEB_BASE_URL: ${{ steps.pages.outputs.base_path }}/app
+          WEB_OUT_DIR: app
+        run: npm run web:build
+      - name: Assemble the site
+        env:
+          BASE: ${{ steps.pages.outputs.base_path }}
+        run: |
+          mkdir -p site
+          cp -r apps/mobile/dist-demo/demo site/demo
+          bases="$BASE/demo"
+          if [ -d apps/mobile/dist-web/app ]; then cp -r apps/mobile/dist-web/app site/app; bases="$bases $BASE/app"; fi
+          node scripts/pages-404.mjs site $bases
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}demo/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

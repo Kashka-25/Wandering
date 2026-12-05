@@ -30,7 +30,12 @@ import { ticketStorage } from '@/features/expeditions/ticketFiles';
 import { removeLocalFile, storageFiles } from '@/features/photos/storageFiles';
 import { readCachedSettings } from '@/features/privacy/privacyApi';
 import { resumeAutomatic, setAutomaticListener } from '@/location/automaticMode';
-import { LocalStorageUnavailableError, openLocalDatabase, randomBytes } from './openLocalDatabase';
+import {
+  LOCAL_DATA_IS_EPHEMERAL,
+  LocalStorageUnavailableError,
+  openLocalDatabase,
+  randomBytes,
+} from './openLocalDatabase';
 
 export type DataState =
   | { status: 'closed' }
@@ -195,6 +200,9 @@ export function DataProvider({
     void runSync();
     const appSub = AppState.addEventListener('change', (s) => {
       if (s === 'active') requestSync();
+      // Web (ADR 0019): the tab's copy is lost if Safari discards it, so send changes the moment it
+      // is hidden rather than after the debounce.
+      else if (LOCAL_DATA_IS_EPHEMERAL) void runSync();
     });
     const netUnsub = NetInfo.addEventListener((n) => {
       if (n.isConnected && n.isInternetReachable !== false) requestSync();
@@ -204,6 +212,19 @@ export function DataProvider({
       netUnsub();
     };
   }, [ready, runSync, requestSync]);
+
+  // Web (ADR 0019): closing the tab loses changes that have not reached the server yet, so the
+  // browser asks first while any are waiting.
+  const pending = syncStatus?.pending ?? 0;
+  useEffect(() => {
+    if (!LOCAL_DATA_IS_EPHEMERAL || pending === 0 || typeof window === 'undefined') return;
+    const warn = (e: Event) => {
+      e.preventDefault();
+      (e as unknown as { returnValue: string }).returnValue = ''; // older Safari
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pending]);
 
   const notifyLocalChange = useCallback(() => {
     setDataVersion((v) => v + 1);

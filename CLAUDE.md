@@ -2,7 +2,7 @@
 
 Wandering is a modern explorer's atlas: a private record of places, Moments and expeditions
 (My Wandering) and, later, an opt-in live map of friends (Social Wandering). Android-first.
-Owner: Cassidy (GitHub `Kashka-25`). Repo `Kashka-25/Wandering` (private), cloned to
+Owner: Cassidy (GitHub `Kashka-25`). Repo `Kashka-25/Wandering` (public since 5 Dec 2026), cloned to
 `C:\Users\cassi\Projects\Wandering`.
 
 ## Independence (hard rule)
@@ -42,6 +42,8 @@ npm run demo:seed        # reset the fictional demo traveller Rowan Avery on the
 npm run demo:fixture     # export Rowan's data for the web demo (src/demo/rowanAvery.json)
 npm run demo:web         # build the web demo → apps/mobile/dist-demo/demos/wandering (no backend)
 npm run demo:serve       # preview it at http://localhost:4321/demos/wandering/
+npm run web:build        # web app for iPhone testers (needs EXPO_PUBLIC_SUPABASE_URL/KEY in the env) → apps/mobile/dist-web
+npm run web:serve        # preview it at http://localhost:4322/Wandering/app/
 npx expo start apps/mobile               # start Metro (always from the repo root)
 npm run web --workspace @wandering/mobile      # browser preview
 npm run android --workspace @wandering/mobile  # Android dev build
@@ -117,7 +119,7 @@ friends get an in-app update notice.
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0017 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0019 (add a new ADR for any architectural change)
 - `docs/release/` — the release kit: checklist, privacy policy, terms, store listing, Data safety, background-location declaration
 
 ## Status
@@ -134,8 +136,18 @@ final name and a domain). Phase 3e (device test matrix) needs Cassidy outdoors w
 
 Bookings and tickets on expeditions (ADR 0018, branch `feat/expedition-bookings`, 17 Nov 2026): a Bookings
 timeline per expedition with status and local times, and ticket files (PDF or re-encoded JPEG) in the
-owner-only `private-documents` bucket. Adds `expo-document-picker`, so phones need a new build; pgTAP 022
-was written without Docker and still needs a run (`npm run db:test`).
+owner-only `private-documents` bucket. Adds `expo-document-picker`, so phones need a new build. pgTAP 022 passed
+on 5 Dec 2026 (all 465 tests, local stack).
+
+Web app for iPhone testers (ADR 0019, branch `feat/web-app`, 5 Dec 2026): the signed-in app runs in
+Safari against `wandering-staging` with an in-memory sql.js database that re-syncs on every open (no
+personal data in browser storage; persisting it needs Cassidy's approval). Browser-impossible features
+show "Android app only". Add to Home Screen works (manifest, static-only service worker).
+`.github/workflows/pages.yml` publishes the demo at `/Wandering/demo/` and the app at `/Wandering/app/`
+once Cassidy turns on GitHub Pages (the repo is public; the staging publishable key is in `pages.yml`).
+The staging redirect URLs in `config.toml` are not pushed yet (optional: only email links use them). Platform files:
+`*.web.ts` next to the phone versions (`openLocalDatabase`, `processPhoto`, `usePhotoUri`, `lib/localFiles`);
+`lib/platformSupport.ts` holds the Android-only list.
 
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
 and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender

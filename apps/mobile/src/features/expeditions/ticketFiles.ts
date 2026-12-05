@@ -14,6 +14,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 import { randomBytes } from '@/data/openLocalDatabase';
 import { processPhoto } from '@/features/photos/processPhoto';
 
@@ -210,6 +211,7 @@ export async function openTicket(
   client: SupabaseClient,
   repo: DocumentsRepository,
 ): Promise<void> {
+  if (Platform.OS === 'web') return openTicketInBrowser(doc, client);
   const uri = await localTicket(doc, client, repo);
   if (!(await Sharing.isAvailableAsync()))
     throw new Error('This device cannot open files from Wandering.');
@@ -218,4 +220,23 @@ export async function openTicket(
     dialogTitle: doc.fileName,
     UTI: doc.mimeType === 'application/pdf' ? 'com.adobe.pdf' : 'public.jpeg',
   });
+}
+
+/**
+ * Web build: the ticket opens in a new browser tab through a 10-minute private link and is not
+ * saved in the browser (ADR 0019). The tab is opened before waiting for the link, so Safari's
+ * pop-up blocker treats it as part of the tap.
+ */
+async function openTicketInBrowser(doc: ExpeditionDocument, client: SupabaseClient): Promise<void> {
+  if (!doc.uploaded) throw new Error('This ticket is still on the phone it was added on.');
+  const tab = globalThis.open?.('', '_blank') ?? null;
+  if (tab) tab.opener = null;
+  try {
+    const url = await signedTicketUrl(client, doc.objectPath);
+    if (tab) tab.location.href = url;
+    else globalThis.location.assign(url);
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
 }

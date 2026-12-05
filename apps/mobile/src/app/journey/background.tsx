@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { requestBackgroundLocation } from '@/location/backgroundTracker';
+import { IS_WEB } from '@/lib/platformSupport';
+import { AndroidOnlyScreen } from '@/ui/AndroidOnlyScreen';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
@@ -17,12 +19,25 @@ function Point({ title, children }: { title: string; children: string }) {
   );
 }
 
+export default function BackgroundDisclosureScreen() {
+  if (IS_WEB)
+    return (
+      <AndroidOnlyScreen
+        eyebrow="Journeys"
+        title="Record with the screen off"
+        feature="backgroundJourneys"
+        fallback="/journey/new"
+      />
+    );
+  return <BackgroundDisclosure />;
+}
+
 /**
  * The explanation shown before Android is asked for "Allow all the time" (PRODUCT_SPEC J-2,
  * PRIVACY_MODEL; Google Play's prominent-disclosure rule). It says what is collected, when, why,
  * who sees it and how it stops, and nothing is asked until the person chooses to continue.
  */
-export default function BackgroundDisclosureScreen() {
+function BackgroundDisclosure() {
   const router = useRouter();
   const [state, setState] = useState<'ask' | 'busy' | 'denied' | 'blocked'>('ask');
 

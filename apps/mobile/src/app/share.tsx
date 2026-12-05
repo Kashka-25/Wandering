@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import {
   myFriends,
@@ -18,6 +18,8 @@ import {
 } from '@/features/social/sharingApi';
 import { hasBackgroundLocation, requestBackgroundLocation } from '@/location/backgroundTracker';
 import { useIsOffline } from '@/lib/useIsOffline';
+import { IS_WEB } from '@/lib/platformSupport';
+import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
@@ -284,13 +286,15 @@ export default function ShareScreen() {
             placeholder="At the beach till 5"
             hint="A short line friends see with you. It ends when sharing ends."
           />
-          {Platform.OS !== 'web' ? (
+          {!IS_WEB ? (
             <Pick
               label="Keep sharing with the screen off"
               checked={screenOff}
               onPress={() => void toggleScreenOff()}
             />
-          ) : null}
+          ) : (
+            <AndroidOnlyNote feature="liveShareScreenOff" />
+          )}
         </View>
       </Card>
 

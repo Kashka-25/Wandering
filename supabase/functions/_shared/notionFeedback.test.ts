@@ -21,6 +21,9 @@ const row = (extra: Partial<FeedbackRow> = {}): FeedbackRow => ({
 describe('feedback for Notion Build Notes', () => {
   it('titles it with its kind and first line', () => {
     expect(feedbackTitle(row())).toBe('🐞 Bug: The calendar opens behind the keyboard');
+    expect(feedbackTitle(row({ platform: 'web' }))).toBe(
+      '🐞 Bug [web]: The calendar opens behind the keyboard',
+    );
     expect(feedbackTitle(row({ kind: 'love', body: 'x'.repeat(200) }))).toMatch(
       /^💛 Loved: x{87}…$/,
     );

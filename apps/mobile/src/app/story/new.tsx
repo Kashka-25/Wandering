@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import {
   myFriends,
@@ -144,9 +144,9 @@ export default function NewStoryScreen() {
               />
               <Button label="Remove photo" variant="ghost" onPress={() => setPhoto(null)} />
             </View>
-          ) : Platform.OS !== 'web' ? (
+          ) : (
             <Button label="Add a photo" variant="secondary" onPress={() => void choosePhoto()} />
-          ) : null}
+          )}
           <TextField
             label="Where (optional)"
             value={place}
