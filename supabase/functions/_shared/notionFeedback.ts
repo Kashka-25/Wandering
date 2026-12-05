@@ -23,11 +23,15 @@ const KIND_LABEL: Record<FeedbackRow['kind'], string> = {
   other: '💬 Feedback',
 };
 
-/** Notion titles read best short: the kind, then the first line, trimmed. */
+/**
+ * Notion titles read best short: the kind, then the first line, trimmed. Feedback from the web app
+ * (iPhone testers, ADR 0019) is tagged "[web]" so it stands out from the Android app's.
+ */
 export function feedbackTitle(row: FeedbackRow): string {
   const first = row.body.trim().split('\n')[0]?.trim() ?? '';
   const short = first.length > 90 ? `${first.slice(0, 87).trimEnd()}…` : first;
-  return `${KIND_LABEL[row.kind] ?? KIND_LABEL.other}: ${short}`;
+  const tag = row.platform === 'web' ? ' [web]' : '';
+  return `${KIND_LABEL[row.kind] ?? KIND_LABEL.other}${tag}: ${short}`;
 }
 
 const text = (content: string) => [{ type: 'text', text: { content: content.slice(0, 2000) } }];
