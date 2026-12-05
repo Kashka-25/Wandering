@@ -26,6 +26,7 @@ import {
 import { parseAmount } from '@/features/expeditions/expeditionCopy';
 import { openTicket, pickTicket } from '@/features/expeditions/ticketFiles';
 import { removeLocalFile } from '@/features/photos/storageFiles';
+import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
@@ -536,9 +537,7 @@ export default function BookingScreen() {
                 </View>
               ))}
               {Platform.OS === 'web' ? (
-                <Text variant="bodySm" color={theme.color.textSecondary}>
-                  Attach tickets in the Wandering app on your phone.
-                </Text>
+                <AndroidOnlyNote feature="attachTickets" />
               ) : (
                 <>
                   <Button

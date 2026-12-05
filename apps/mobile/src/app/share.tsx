@@ -18,6 +18,7 @@ import {
 } from '@/features/social/sharingApi';
 import { hasBackgroundLocation, requestBackgroundLocation } from '@/location/backgroundTracker';
 import { useIsOffline } from '@/lib/useIsOffline';
+import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
@@ -290,7 +291,9 @@ export default function ShareScreen() {
               checked={screenOff}
               onPress={() => void toggleScreenOff()}
             />
-          ) : null}
+          ) : (
+            <AndroidOnlyNote feature="liveShareScreenOff" />
+          )}
         </View>
       </Card>
 

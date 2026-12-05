@@ -7,6 +7,7 @@ import { defaultJourneyTitle } from '@/features/journeys/journeyCopy';
 import { useJourneyRecorder } from '@/features/journeys/JourneyRecorder';
 import { hasBackgroundLocation } from '@/location/backgroundTracker';
 import { routeSummary, TRAVEL_MODE_CHOICES } from '@/features/routes/routeCopy';
+import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
@@ -158,7 +159,9 @@ export default function NewJourneyScreen() {
                 <View style={[styles.knob, screenOff && styles.knobOn]} />
               </View>
             </Pressable>
-          ) : null}
+          ) : (
+            <AndroidOnlyNote feature="backgroundJourneys" />
+          )}
           <Button label="Start recording" onPress={() => void start()} loading={busy} />
         </View>
       </Card>

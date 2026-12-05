@@ -6,6 +6,8 @@ import { useSignedIn } from '@/features/auth/AuthProvider';
 import { saveSettings } from '@/features/privacy/privacyApi';
 import { startAutomatic } from '@/location/automaticMode';
 import { requestBackgroundLocation } from '@/location/backgroundTracker';
+import { IS_WEB } from '@/lib/platformSupport';
+import { AndroidOnlyScreen } from '@/ui/AndroidOnlyScreen';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
@@ -21,11 +23,24 @@ function Point({ title, children }: { title: string; children: string }) {
   );
 }
 
+export default function AutomaticJourneysScreen() {
+  if (IS_WEB)
+    return (
+      <AndroidOnlyScreen
+        eyebrow="Journeys"
+        title="Notice my journeys automatically"
+        feature="automaticJourneys"
+        fallback="/privacy"
+      />
+    );
+  return <AutomaticJourneys />;
+}
+
 /**
  * The explanation shown before automatic journeys are turned on (PRODUCT_SPEC J-2, J-5; ADR 0017;
  * Google Play's prominent-disclosure rule). Nothing is asked until the person chooses to continue.
  */
-export default function AutomaticJourneysScreen() {
+function AutomaticJourneys() {
   const router = useRouter();
   const { userId, client } = useSignedIn();
   const { state } = useData();

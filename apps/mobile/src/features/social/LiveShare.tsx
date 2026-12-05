@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { readShareMarker, startLiveShare, stopLiveShare } from '@/location/liveShare';
@@ -76,7 +76,7 @@ export function LiveShareProvider({ children }: { children: ReactNode }) {
 
   // Shares while the app is open: send now, then as the phone moves.
   const watchForeground = useCallback(async () => {
-    if (!client || Platform.OS === 'web') return;
+    if (!client) return; // On the web this shares only while the page stays open (ADR 0019).
     const perm = await Location.requestForegroundPermissionsAsync();
     if (perm.status !== 'granted') return;
     stopWatching();
