@@ -19,6 +19,7 @@ import { JourneyRecorderProvider } from '@/features/journeys/JourneyRecorder';
 import { LiveShareProvider, SharingPill } from '@/features/social/LiveShare';
 import { RecordingPill } from '@/features/journeys/RecordingPill';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { LanguageProvider, useLanguage } from '@/i18n/LanguageProvider';
 import { supabase, supabaseConfigError } from '@/lib/supabase';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { OfflineBanner } from '@/ui/OfflineBanner';
@@ -26,6 +27,7 @@ import { LaunchCompass } from '@/ui/LaunchCompass';
 import { UpdateNotice } from '@/features/beta/UpdateNotice';
 import { ErrorState } from '@/ui/StateViews';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -35,9 +37,11 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   return (
-    <AuthProvider client={supabase} configError={supabaseConfigError}>
-      <AppShell />
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider client={supabase} configError={supabaseConfigError}>
+        <AppShell />
+      </AuthProvider>
+    </LanguageProvider>
   );
 }
 
@@ -50,6 +54,7 @@ function AppShell() {
     Inter_600SemiBold,
   });
   const { state, client } = useAuth();
+  const { language } = useLanguage();
   const offline = useIsOffline();
   const authKnown = state.status !== 'loading';
 
@@ -70,7 +75,8 @@ function AppShell() {
         <AvatarProvider>
           <JourneyRecorderProvider>
             <LiveShareProvider>
-              <View style={{ flex: 1, backgroundColor: theme.color.background }}>
+              {/* Keyed by language: choosing another one in Profile redraws every screen in it. */}
+              <View key={language} style={{ flex: 1, backgroundColor: theme.color.background }}>
                 {/* The web demo says on every screen that it shows example data and isn't released. */}
                 {IS_DEMO ? <DemoBar /> : null}
                 <Stack
@@ -146,7 +152,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme.color.background }}>
       <ErrorState
         message={
-          __DEV__ ? error.message : 'This screen could not be shown. Your saved data is safe.'
+          __DEV__ ? error.message : t('This screen could not be shown. Your saved data is safe.')
         }
         onRetry={retry}
       />

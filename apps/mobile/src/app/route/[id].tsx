@@ -35,13 +35,14 @@ import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -133,7 +134,7 @@ export default function RouteScreen() {
         text:
           e instanceof ValidationError
             ? e.message
-            : 'That change could not be saved on this phone.',
+            : t('That change could not be saved on this phone.'),
         tone: 'error',
       });
     }
@@ -141,7 +142,10 @@ export default function RouteScreen() {
 
   const addWaypoint = (w: RouteWaypoint) => {
     if (r && r.waypoints.length >= MAX_WAYPOINTS) {
-      setNote({ text: `A route can have up to ${MAX_WAYPOINTS} waypoints.`, tone: 'error' });
+      setNote({
+        text: t('A route can have up to {MAX_WAYPOINTS} waypoints.', { MAX_WAYPOINTS }),
+        tone: 'error',
+      });
       return;
     }
     void change((cur) => ({ waypoints: [...cur.waypoints, w] }));
@@ -150,9 +154,9 @@ export default function RouteScreen() {
   const remove = async () => {
     if (state.status !== 'ready' || !r) return;
     const ok = await confirm(
-      `Delete ${r.name}?`,
-      'The route is removed from every device. Its places stay in your atlas.',
-      'Delete',
+      t('Delete {name}?', { name: r.name }),
+      t('The route is removed from every device. Its places stay in your atlas.'),
+      t('Delete'),
     );
     if (!ok) return;
     await state.routes.remove(r.id);
@@ -162,7 +166,10 @@ export default function RouteScreen() {
 
   if (q.status === 'loading' || (r && !draft)) {
     return (
-      <Screen title="Route" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Route')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <Skeleton height={240} />
         </Card>
@@ -171,12 +178,17 @@ export default function RouteScreen() {
   }
   if (q.status === 'unavailable' || !r || !draft) {
     return (
-      <Screen title="Route" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Route')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <ErrorState
-            title="This route isn’t here"
+            title={t('This route isn’t here')}
             message={
-              q.status === 'unavailable' ? q.message : 'It may have been deleted on another device.'
+              q.status === 'unavailable'
+                ? q.message
+                : t('It may have been deleted on another device.')
             }
           />
         </Card>
@@ -191,17 +203,20 @@ export default function RouteScreen() {
   return (
     <Screen
       title={r.name}
-      subtitle={[routeSummary(r), expedition ? `Part of ${expedition.title}` : null]
+      subtitle={[
+        routeSummary(r),
+        expedition ? t('Part of {title}', { title: expedition.title }) : null,
+      ]
         .filter(Boolean)
         .join(' · ')}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <View style={styles.map}>
             <WanderingMap
               experience="atlas"
-              accessibilityLabel={`Map of ${r.name}`}
+              accessibilityLabel={t('Map of {name}', { name: r.name })}
               pins={pins}
               onSelectPin={(pin) => {
                 if (pin.kind !== 'place') return;
@@ -220,12 +235,14 @@ export default function RouteScreen() {
             />
           </View>
           <Text variant="caption" color={theme.color.textSecondary}>
-            Tap one of your places, or long-press anywhere on the map, to add the next waypoint.
+            {t(
+              'Tap one of your places, or long-press anywhere on the map, to add the next waypoint.',
+            )}
           </Text>
           <View style={styles.row}>
             <View style={styles.grow}>
               <Button
-                label="Show the whole route"
+                label={t('Show the whole route')}
                 variant="secondary"
                 disabled={r.waypoints.length === 0}
                 onPress={() => {
@@ -236,7 +253,7 @@ export default function RouteScreen() {
             </View>
             <View style={styles.grow}>
               <Button
-                label="Draw it again"
+                label={t('Draw it again')}
                 variant="ghost"
                 disabled={r.waypoints.length < 2}
                 onPress={() => setInkKey(`${r.id}:${Date.now()}`)}
@@ -258,19 +275,23 @@ export default function RouteScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Waypoints</Text>
+          <Text variant="h3">{t('Waypoints')}</Text>
           {r.waypoints.length >= 2 ? (
             <Text
               variant="bodySm"
-              accessibilityLabel={`Total distance ${formatDistance(legs.reduce((s, d) => s + d, 0))}`}
+              accessibilityLabel={t('Total distance {distance}', {
+                distance: formatDistance(legs.reduce((s, d) => s + d, 0)),
+              })}
             >
-              {formatDistance(legs.reduce((s, d) => s + d, 0))} in all, as the crow flies
+              {t('{formatDistance} in all, as the crow flies', {
+                formatDistance: formatDistance(legs.reduce((s, d) => s + d, 0)),
+              })}
             </Text>
           ) : (
             <Text variant="bodySm" color={theme.color.textSecondary}>
               {r.waypoints.length === 0
-                ? 'No waypoints yet. A route needs at least two.'
-                : 'Add one more waypoint to draw the route.'}
+                ? t('No waypoints yet. A route needs at least two.')
+                : t('Add one more waypoint to draw the route.')}
             </Text>
           )}
           {r.waypoints.map((w, i) => {
@@ -283,14 +304,20 @@ export default function RouteScreen() {
                     variant="caption"
                     color={theme.color.textSecondary}
                     style={styles.leg}
-                    accessibilityLabel={`${formatDistance(legs[i - 1] ?? 0)} from the waypoint before`}
+                    accessibilityLabel={t('{formatDistance} from the waypoint before', {
+                      formatDistance: formatDistance(legs[i - 1] ?? 0),
+                    })}
                   >
                     ↓ {formatDistance(legs[i - 1] ?? 0)}
                   </Text>
                 ) : null}
                 <View
                   style={styles.stopBlock}
-                  accessibilityLabel={`Waypoint ${i + 1} of ${r.waypoints.length}: ${name}`}
+                  accessibilityLabel={t('Waypoint {number} of {length}: {name}', {
+                    number: i + 1,
+                    length: r.waypoints.length,
+                    name,
+                  })}
                 >
                   <View style={styles.stop}>
                     <View style={styles.number}>
@@ -304,8 +331,8 @@ export default function RouteScreen() {
                     </Text>
                     <IconButton
                       icon={ArrowUpIcon}
-                      label="Up"
-                      hint={`Move ${name} earlier`}
+                      label={t('Up')}
+                      hint={t('Move {name} earlier', { name })}
                       disabled={i === 0}
                       onPress={() =>
                         void change((cur) => ({ waypoints: moveItem(cur.waypoints, i, i - 1) }))
@@ -313,8 +340,8 @@ export default function RouteScreen() {
                     />
                     <IconButton
                       icon={ArrowDownIcon}
-                      label="Down"
-                      hint={`Move ${name} later`}
+                      label={t('Down')}
+                      hint={t('Move {name} later', { name })}
                       disabled={i === r.waypoints.length - 1}
                       onPress={() =>
                         void change((cur) => ({ waypoints: moveItem(cur.waypoints, i, i + 1) }))
@@ -322,8 +349,8 @@ export default function RouteScreen() {
                     />
                     <IconButton
                       icon={RemoveIcon}
-                      label="Remove"
-                      hint={`Remove ${name} from the route`}
+                      label={t('Remove')}
+                      hint={t('Remove {name} from the route', { name })}
                       tone="danger"
                       onPress={() =>
                         void change((cur) => ({
@@ -339,14 +366,14 @@ export default function RouteScreen() {
           {adding ? (
             notYet.length === 0 ? (
               <Text variant="bodySm" color={theme.color.textSecondary}>
-                Every place in your atlas is already on this route.
+                {t('Every place in your atlas is already on this route.')}
               </Text>
             ) : (
               notYet.map((p) => (
                 <Pressable
                   key={p.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Add ${p.name}`}
+                  accessibilityLabel={t('Add {name}', { name: p.name })}
                   style={styles.pick}
                   onPress={() => {
                     setAdding(false);
@@ -365,7 +392,7 @@ export default function RouteScreen() {
             )
           ) : null}
           <Button
-            label={adding ? 'Done adding' : 'Add one of your places'}
+            label={adding ? t('Done adding') : t('Add one of your places')}
             variant="secondary"
             onPress={() => setAdding((a) => !a)}
           />
@@ -374,10 +401,12 @@ export default function RouteScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Journeys along it</Text>
+          <Text variant="h3">{t('Journeys along it')}</Text>
           {followed.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Record this route as you travel it, then see how the day compared with the plan.
+              {t(
+                'Record this route as you travel it, then see how the day compared with the plan.',
+              )}
             </Text>
           ) : null}
           {followed.map((j) => (
@@ -398,7 +427,7 @@ export default function RouteScreen() {
           ))}
           {r.waypoints.length >= 2 ? (
             <Button
-              label="Record this route"
+              label={t('Record this route')}
               variant="secondary"
               onPress={() =>
                 router.push({
@@ -417,8 +446,8 @@ export default function RouteScreen() {
       <Card>
         <View style={styles.section}>
           <ChoiceGroup
-            label="Travelling"
-            hint="Flights and crossings are drawn dashed."
+            label={t('Travelling')}
+            hint={t('Flights and crossings are drawn dashed.')}
             options={TRAVEL_MODE_CHOICES}
             value={r.travelMode}
             onChange={(travelMode) => void change(() => ({ travelMode }))}
@@ -428,25 +457,25 @@ export default function RouteScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Details</Text>
+          <Text variant="h3">{t('Details')}</Text>
           <TextField
-            label="Name"
+            label={t('Name')}
             value={draft.name}
             onChangeText={(v) => setDraft({ ...draft, name: v })}
             maxLength={200}
           />
           <TextField
-            label="Route notes"
+            label={t('Route notes')}
             value={draft.notes}
             onChangeText={(v) => setDraft({ ...draft, notes: v })}
             multiline
             maxLength={5000}
-            hint="Tickets, timings, where to stop for lunch."
+            hint={t('Tickets, timings, where to stop for lunch.')}
           />
           <Button
-            label="Save details"
+            label={t('Save details')}
             onPress={() =>
-              void change(() => ({ name: draft.name, notes: draft.notes }), 'Details saved.')
+              void change(() => ({ name: draft.name, notes: draft.notes }), t('Details saved.'))
             }
           />
         </View>
@@ -456,14 +485,14 @@ export default function RouteScreen() {
         <View style={styles.section}>
           {expedition ? (
             <Button
-              label={`Open ${expedition.title}`}
+              label={t('Open {title}', { title: expedition.title })}
               variant="secondary"
               onPress={() =>
                 router.push({ pathname: '/expedition/[id]', params: { id: expedition.id } })
               }
             />
           ) : null}
-          <Button label="Delete route" variant="destructive" onPress={() => void remove()} />
+          <Button label={t('Delete route')} variant="destructive" onPress={() => void remove()} />
         </View>
       </Card>
     </Screen>

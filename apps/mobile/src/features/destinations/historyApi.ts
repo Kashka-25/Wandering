@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DestinationStatus } from '@wandering/domain';
+import { t } from '@/i18n';
 
 export interface StatusEvent {
   from_status: DestinationStatus | null;
@@ -18,6 +19,6 @@ export async function loadStatusHistory(
     .eq('destination_id', destinationId)
     .order('changed_at', { ascending: true })
     .order('id', { ascending: true });
-  if (error) throw new Error('History could not be loaded. Check your connection.');
+  if (error) throw new Error(t('History could not be loaded. Check your connection.'));
   return (data ?? []) as StatusEvent[];
 }

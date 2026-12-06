@@ -1,18 +1,19 @@
 import type { DestinationStatus } from '@wandering/domain';
+import { t } from '@/i18n';
 
 /** The button text for moving a place to `to`, in the traveller's words rather than status names. */
 export function transitionLabel(from: DestinationStatus, to: DestinationStatus): string {
   switch (to) {
     case 'wishlist':
-      return 'Move to wishlist';
+      return t('Move to wishlist');
     case 'planned':
-      return from === 'visited' ? 'Plan a revisit' : 'Plan a trip';
+      return from === 'visited' ? t('Plan a revisit') : t('Plan a trip');
     case 'in_progress':
-      return from === 'visited' ? 'I’m back there now' : 'I’m there now';
+      return from === 'visited' ? t('I’m back there now') : t('I’m there now');
     case 'visited':
-      return 'Mark as visited';
+      return t('Mark as visited');
     case 'saved':
-      return 'Keep as a saved place';
+      return t('Keep as a saved place');
   }
 }
 
@@ -21,10 +22,30 @@ export function transitionLabel(from: DestinationStatus, to: DestinationStatus):
  * "In progress" comes later, from the card.
  */
 export const NEW_PLACE_STATUSES: readonly { value: DestinationStatus; label: string }[] = [
-  { value: 'wishlist', label: 'Wishlist' },
-  { value: 'planned', label: 'Planned' },
-  { value: 'visited', label: 'Visited' },
-  { value: 'saved', label: 'Saved' },
+  {
+    value: 'wishlist',
+    get label() {
+      return t('Wishlist');
+    },
+  },
+  {
+    value: 'planned',
+    get label() {
+      return t('Planned');
+    },
+  },
+  {
+    value: 'visited',
+    get label() {
+      return t('Visited');
+    },
+  },
+  {
+    value: 'saved',
+    get label() {
+      return t('Saved');
+    },
+  },
 ];
 
 /** "38.7223° N, 9.1393° W" */
@@ -38,8 +59,8 @@ export function formatCoordinates(lat: number, lng: number): string {
 export function parseTags(text: string): string[] {
   const seen = new Set<string>();
   for (const raw of text.split(',')) {
-    const t = raw.trim().toLowerCase();
-    if (t) seen.add(t.slice(0, 40));
+    const tmp = raw.trim().toLowerCase();
+    if (tmp) seen.add(tmp.slice(0, 40));
   }
   return [...seen];
 }

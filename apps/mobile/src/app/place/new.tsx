@@ -16,6 +16,7 @@ import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function parseCoordinate(v: string | string[] | undefined, limit: number): number | null {
   const n = typeof v === 'string' ? Number(v) : NaN;
@@ -94,7 +95,7 @@ export default function NewPlaceScreen() {
   const save = async () => {
     if (state.status !== 'ready' || lat === null || lng === null) return;
     if (!name.trim()) {
-      setError('Give the place a name.');
+      setError(t('Give the place a name.'));
       return;
     }
     setBusy(true);
@@ -111,7 +112,7 @@ export default function NewPlaceScreen() {
       close();
     } catch (e) {
       setError(
-        e instanceof ValidationError ? e.message : 'The place could not be saved on this phone.',
+        e instanceof ValidationError ? e.message : t('The place could not be saved on this phone.'),
       );
       setBusy(false);
     }
@@ -119,15 +120,17 @@ export default function NewPlaceScreen() {
 
   return (
     <Screen
-      title="New place"
+      title={t('New place')}
       subtitle={lat !== null && lng !== null ? formatCoordinates(lat, lng) : undefined}
-      accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Cancel')} variant="ghost" onPress={close} />}
     >
       {lat === null || lng === null ? (
         <Card>
           <ErrorState
-            title="No location chosen"
-            message="Long-press the map, or use “Add a place” on the Atlas, to choose where it is."
+            title={t('No location chosen')}
+            message={t(
+              'Long-press the map, or use “Add a place” on the Atlas, to choose where it is.',
+            )}
           />
         </Card>
       ) : state.status !== 'ready' ? (
@@ -135,14 +138,14 @@ export default function NewPlaceScreen() {
           <Text variant="body" color={theme.color.textSecondary}>
             {state.status === 'unavailable' || state.status === 'error'
               ? state.message
-              : 'Opening your saved data…'}
+              : t('Opening your saved data…')}
           </Text>
         </Card>
       ) : (
         <Card tone="parchment">
           <View style={styles.form}>
             <TextField
-              label="Name"
+              label={t('Name')}
               value={name}
               onChangeText={(v) => {
                 setName(v);
@@ -151,29 +154,31 @@ export default function NewPlaceScreen() {
                   setPlaceRef(null);
                 }
               }}
-              placeholder="e.g. Lisbon, or the café on the corner"
+              placeholder={t('e.g. Lisbon, or the café on the corner')}
               maxLength={200}
               error={error ?? undefined}
-              hint={suggested ? 'Suggested from the map. You can change it.' : undefined}
+              hint={suggested ? t('Suggested from the map. You can change it.') : undefined}
               autoFocus
             />
             <ChoiceGroup
-              label="Status"
+              label={t('Status')}
               value={status}
               options={NEW_PLACE_STATUSES}
               onChange={setStatus}
             />
             <TextField
-              label="Why this place? (optional)"
+              label={t('Why this place? (optional)')}
               value={intention}
               onChangeText={setIntention}
               multiline
               maxLength={2000}
-              hint="Your intention, in a sentence. Only you can see it."
+              hint={t('Your intention, in a sentence. Only you can see it.')}
             />
-            <Button label="Save place" onPress={() => void save()} loading={busy} />
+            <Button label={t('Save place')} onPress={() => void save()} loading={busy} />
             <Text variant="caption" color={theme.color.textSecondary}>
-              Private to you. Saved on this phone straight away, and synced when you’re online.
+              {t(
+                'Private to you. Saved on this phone straight away, and synced when you’re online.',
+              )}
             </Text>
           </View>
         </Card>

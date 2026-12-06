@@ -6,10 +6,11 @@ import { formatDistance, waypointName } from '@/features/routes/routeCopy';
 import { Card } from '@/ui/Card';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /** "+0.7 km longer", "0.3 km shorter", "about the same". */
 export function differenceWords(differenceM: number, plannedM: number): string {
-  if (Math.abs(differenceM) < Math.max(50, plannedM * 0.03)) return 'About the same distance';
+  if (Math.abs(differenceM) < Math.max(50, plannedM * 0.03)) return t('About the same distance');
   return `${formatDistance(Math.abs(differenceM))} ${differenceM > 0 ? 'longer' : 'shorter'}`;
 }
 
@@ -36,34 +37,48 @@ export function PlanComparisonCard({
   return (
     <Card>
       <View style={styles.section}>
-        <Text variant="h3">Planned vs recorded</Text>
+        <Text variant="h3">{t('Planned vs recorded')}</Text>
         <View style={styles.row}>
           <View
             style={styles.stat}
             accessible
-            accessibilityLabel={`Planned: ${formatDistance(c.plannedM)}`}
+            accessibilityLabel={t('Planned: {formatDistance}', {
+              formatDistance: formatDistance(c.plannedM),
+            })}
           >
             <Text variant="caption" color={theme.color.textSecondary}>
-              Planned
+              {t('Planned')}
             </Text>
             <Text variant="h3">{formatDistance(c.plannedM)}</Text>
           </View>
           <View
             style={styles.stat}
             accessible
-            accessibilityLabel={`Recorded: ${formatDistance(c.recordedM)}`}
+            accessibilityLabel={t('Recorded: {formatDistance}', {
+              formatDistance: formatDistance(c.recordedM),
+            })}
           >
             <Text variant="caption" color={theme.color.textSecondary}>
-              Recorded
+              {t('Recorded')}
             </Text>
             <Text variant="h3">{formatDistance(c.recordedM)}</Text>
           </View>
         </View>
         <Text variant="bodySm">
-          {differenceWords(c.differenceM, c.plannedM)}. {share}% of your path followed the plan.
+          {t('{differenceWords}. {share}% of your path followed the plan.', {
+            differenceWords: differenceWords(c.differenceM, c.plannedM),
+            share,
+          })}
         </Text>
         <Text variant="label">
-          Reached {reached} of {c.stops.length} {c.stops.length === 1 ? 'stop' : 'stops'}
+          {tn(
+            c.stops.length,
+            'Reached {reached} of {count} stop',
+            'Reached {reached} of {count} stops',
+            {
+              reached,
+            },
+          )}
         </Text>
         <View style={styles.stops}>
           {c.stops.map((s) => {
@@ -78,7 +93,14 @@ export function PlanComparisonCard({
                 key={s.index}
                 style={styles.stop}
                 accessible
-                accessibilityLabel={`${name}: ${s.reached ? 'reached' : `missed, closest ${formatDistance(s.closestM)} away`}`}
+                accessibilityLabel={
+                  s.reached
+                    ? t('{name}: reached', { name })
+                    : t('{name}: missed, closest {distance} away', {
+                        name,
+                        distance: formatDistance(s.closestM),
+                      })
+                }
               >
                 <View style={[styles.dot, s.reached ? styles.dotReached : styles.dotMissed]} />
                 <Text variant="bodySm" style={styles.stopName} numberOfLines={2}>
@@ -88,7 +110,7 @@ export function PlanComparisonCard({
                   variant="caption"
                   color={s.reached ? theme.palette.olive[600] : theme.color.textSecondary}
                 >
-                  {s.reached ? 'Reached' : `${formatDistance(s.closestM)} away`}
+                  {s.reached ? t('Reached') : `${formatDistance(s.closestM)} away`}
                 </Text>
               </View>
             );

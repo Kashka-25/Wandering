@@ -1,3 +1,5 @@
+import { intlLocale } from '@/i18n';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
@@ -82,7 +84,7 @@ function withZone(tz: string | null | undefined): { timeZone?: string } {
 
 /** "Saturday 1 May 2027" in the reader's language, on the day it was where it happened. */
 export function dayLabel(iso: string, tz?: string | null): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(intlLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -93,7 +95,7 @@ export function dayLabel(iso: string, tz?: string | null): string {
 
 /** "07:30" in the reader's language, as the clock read where it happened. */
 export function timeLabel(iso: string, tz?: string | null): string {
-  return new Date(iso).toLocaleTimeString(undefined, {
+  return new Date(iso).toLocaleTimeString(intlLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     ...withZone(tz),

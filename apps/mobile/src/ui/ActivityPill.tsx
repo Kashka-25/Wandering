@@ -1,19 +1,28 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t } from '@/i18n';
 
 export type ActivityKind = 'recording' | 'sharing';
 
 const config: Record<ActivityKind, { label: string; color: string; hint: string }> = {
   recording: {
-    label: 'Recording journey',
+    get label() {
+      return t('Recording journey');
+    },
     color: theme.color.recording,
-    hint: 'Opens journey recording controls',
+    get hint() {
+      return t('Opens journey recording controls');
+    },
   },
   sharing: {
-    label: 'Sharing location',
+    get label() {
+      return t('Sharing location');
+    },
     color: theme.color.sharing,
-    hint: 'Opens location sharing controls',
+    get hint() {
+      return t('Opens location sharing controls');
+    },
   },
 };
 

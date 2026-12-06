@@ -19,6 +19,7 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function Pick({
   label,
@@ -121,15 +122,15 @@ export default function NewStoryScreen() {
 
   return (
     <Screen
-      eyebrow="Share with friends"
-      title="New Story"
-      subtitle="Only the friends you choose see it, and it ends on its own."
-      accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
+      eyebrow={t('Share with friends')}
+      title={t('New Story')}
+      subtitle={t('Only the friends you choose see it, and it ends on its own.')}
+      accessory={<Button label={t('Cancel')} variant="ghost" onPress={close} />}
     >
       <Card>
         <View style={styles.section}>
           <TextField
-            label="What’s happening?"
+            label={t('What’s happening?')}
             value={body}
             onChangeText={setBody}
             maxLength={2000}
@@ -140,20 +141,24 @@ export default function NewStoryScreen() {
               <Image
                 source={{ uri: photo.uri }}
                 style={[styles.photo, { aspectRatio: photo.width / Math.max(1, photo.height) }]}
-                accessibilityLabel="The photo for this Story"
+                accessibilityLabel={t('The photo for this Story')}
               />
-              <Button label="Remove photo" variant="ghost" onPress={() => setPhoto(null)} />
+              <Button label={t('Remove photo')} variant="ghost" onPress={() => setPhoto(null)} />
             </View>
           ) : (
-            <Button label="Add a photo" variant="secondary" onPress={() => void choosePhoto()} />
+            <Button
+              label={t('Add a photo')}
+              variant="secondary"
+              onPress={() => void choosePhoto()}
+            />
           )}
           <TextField
-            label="Where (optional)"
+            label={t('Where (optional)')}
             value={place}
             onChangeText={setPlace}
             maxLength={120}
-            placeholder="Lisbon"
-            hint="A name you write. Your position is never attached."
+            placeholder={t('Lisbon')}
+            hint={t('A name you write. Your position is never attached.')}
           />
         </View>
       </Card>
@@ -161,12 +166,12 @@ export default function NewStoryScreen() {
       <Card>
         <View style={styles.section}>
           <ChoiceGroup
-            label="Who can see it"
+            label={t('Who can see it')}
             value={audience}
             options={[
-              { value: 'all_friends', label: 'All friends' },
-              { value: 'groups', label: 'Groups' },
-              { value: 'individuals', label: 'Chosen friends' },
+              { value: 'all_friends', label: t('All friends') },
+              { value: 'groups', label: t('Groups') },
+              { value: 'individuals', label: t('Chosen friends') },
             ]}
             onChange={setAudience}
           />
@@ -191,7 +196,7 @@ export default function NewStoryScreen() {
               ))
             : null}
           <ChoiceGroup
-            label="It ends after"
+            label={t('It ends after')}
             value={hours}
             options={STORY_LENGTHS.map((l) => ({ value: l.value, label: l.label }))}
             onChange={setHours}
@@ -203,13 +208,14 @@ export default function NewStoryScreen() {
         <View style={styles.section}>
           {photo ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              The photo is cleaned first: its hidden details, including where it was taken, are
-              removed.
+              {t(
+                'The photo is cleaned first: its hidden details, including where it was taken, are removed.',
+              )}
             </Text>
           ) : null}
           {friends.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Add a friend first. Stories are only ever seen by friends you choose.
+              {t('Add a friend first. Stories are only ever seen by friends you choose.')}
             </Text>
           ) : null}
           {error ? (
@@ -218,7 +224,7 @@ export default function NewStoryScreen() {
             </Text>
           ) : null}
           <Button
-            label={offline ? 'Connect to share' : 'Share Story'}
+            label={offline ? t('Connect to share') : t('Share Story')}
             onPress={() => void share()}
             loading={busy}
             disabled={!ready}

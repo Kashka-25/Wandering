@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { displayNameError, handleError, normalizeHandle } from '@/features/auth/validation';
+import { t } from '@/i18n';
 
 export interface Profile {
   id: string;
@@ -17,10 +18,10 @@ export interface ProfileEdit {
 export function validateProfileEdit(p: ProfileEdit): Partial<Record<keyof ProfileEdit, string>> {
   const errors: Partial<Record<keyof ProfileEdit, string>> = {};
   const dn = displayNameError(p.display_name);
-  const h = normalizeHandle(p.handle) === '' ? 'Choose a handle.' : handleError(p.handle);
+  const h = normalizeHandle(p.handle) === '' ? t('Choose a handle.') : handleError(p.handle);
   if (dn) errors.display_name = dn;
   if (h) errors.handle = h;
-  if (p.bio.length > 500) errors.bio = 'Keep your bio under 500 characters.';
+  if (p.bio.length > 500) errors.bio = t('Keep your bio under 500 characters.');
   return errors;
 }
 
@@ -30,7 +31,7 @@ export async function loadProfile(client: SupabaseClient, userId: string): Promi
     .select('id, handle, display_name, bio')
     .eq('id', userId)
     .single();
-  if (error) throw new Error('Your profile could not be loaded. Check your connection.');
+  if (error) throw new Error(t('Your profile could not be loaded. Check your connection.'));
   return data as Profile;
 }
 
@@ -53,10 +54,10 @@ export async function saveProfile(
     .single();
   if (error) {
     if (error.code === '23505')
-      return { ok: false, message: 'That handle is taken.', field: 'handle' };
+      return { ok: false, message: t('That handle is taken.'), field: 'handle' };
     return {
       ok: false,
-      message: 'Your changes could not be saved. Check your connection and try again.',
+      message: t('Your changes could not be saved. Check your connection and try again.'),
     };
   }
   return { ok: true, profile: data as Profile };

@@ -20,6 +20,7 @@ import { MapLegend } from '@/ui/MapLegend';
 import { MapScreen } from '@/ui/MapScreen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** A fixed crosshair in the middle of the map, used to choose where a new place goes. */
 function Crosshair() {
@@ -140,14 +141,14 @@ export default function AtlasScreen() {
   return (
     <MapScreen
       expression="atlas"
-      eyebrow="My Wandering"
-      title="Atlas"
+      eyebrow={t('My Wandering')}
+      title={t('Atlas')}
       accessory={<ProfileButton />}
       map={
         <View style={styles.fill}>
           <WanderingMap
             experience="atlas"
-            accessibilityLabel="Your atlas map"
+            accessibilityLabel={t('Your atlas map')}
             pins={pins}
             onSelectPin={(pin) => router.push({ pathname: '/place/[id]', params: { id: pin.id } })}
             onLongPress={addAt}
@@ -176,13 +177,13 @@ export default function AtlasScreen() {
       footer={
         adding ? (
           <View style={styles.footer}>
-            <Text variant="label">Move the map so the crosshair is on the place.</Text>
+            <Text variant="label">{t('Move the map so the crosshair is on the place.')}</Text>
             <View style={styles.buttons}>
               <View style={styles.grow}>
-                <Button label="Cancel" variant="secondary" onPress={() => setAdding(false)} />
+                <Button label={t('Cancel')} variant="secondary" onPress={() => setAdding(false)} />
               </View>
               <View style={styles.grow}>
-                <Button label="Place it here" onPress={() => addAt(center.current)} />
+                <Button label={t('Place it here')} onPress={() => addAt(center.current)} />
               </View>
             </View>
           </View>
@@ -196,11 +197,11 @@ export default function AtlasScreen() {
             ) : null}
             <View style={styles.buttons}>
               <View style={styles.grow}>
-                <Button label="Close" variant="secondary" onPress={() => setFound(null)} />
+                <Button label={t('Close')} variant="secondary" onPress={() => setFound(null)} />
               </View>
               {places.status === 'ready' ? (
                 <View style={styles.grow}>
-                  <Button label="Add to my atlas" onPress={() => addFound(found)} />
+                  <Button label={t('Add to my atlas')} onPress={() => addFound(found)} />
                 </View>
               ) : null}
             </View>
@@ -215,15 +216,16 @@ export default function AtlasScreen() {
           <View style={styles.footer}>
             {empty ? (
               <Text variant="fieldNote" color={theme.color.textOnParchment}>
-                Your atlas is waiting. Long-press the map, or add a place, to mark somewhere you
-                dream of, plan or have been.
+                {t(
+                  'Your atlas is waiting. Long-press the map, or add a place, to mark somewhere you dream of, plan or have been.',
+                )}
               </Text>
             ) : null}
             <Button
-              label="Add a place"
+              label={t('Add a place')}
               variant={empty ? 'primary' : 'secondary'}
               onPress={() => setAdding(true)}
-              accessibilityHint="Choose a spot by moving the map under a crosshair"
+              accessibilityHint={t('Choose a spot by moving the map under a crosshair')}
             />
           </View>
         )

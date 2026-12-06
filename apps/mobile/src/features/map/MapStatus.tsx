@@ -2,18 +2,19 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** Shown in place of the map when it cannot be drawn. Says why, and offers a retry when that can help. */
 export function MapUnavailable({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={styles.unavailable} accessibilityRole="alert">
       <Text variant="h3" color={theme.color.brand}>
-        The map couldn’t load
+        {t('The map couldn’t load')}
       </Text>
       <Text variant="body" color={theme.color.textSecondary} style={styles.center}>
         {message}
       </Text>
-      {onRetry ? <Button label="Try again" variant="secondary" onPress={onRetry} /> : null}
+      {onRetry ? <Button label={t('Try again')} variant="secondary" onPress={onRetry} /> : null}
     </View>
   );
 }
@@ -24,7 +25,7 @@ export function MapOfflineNote() {
     <View style={styles.note} accessible accessibilityRole="text">
       <View style={styles.dot} />
       <Text variant="caption" color={theme.color.textSecondary}>
-        Offline · showing map areas you’ve already opened
+        {t('Offline · showing map areas you’ve already opened')}
       </Text>
     </View>
   );

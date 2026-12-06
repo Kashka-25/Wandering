@@ -8,8 +8,10 @@ import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
 import { PersonAvatar } from './PersonAvatar';
 import { askToMeet, directionsUrl, type FriendLocation } from './sharingApi';
+import { t, tk } from '@/i18n';
 
-const QUICK = ['Want to meet up?', 'Coffee?', 'I’m nearby!'] as const;
+/** Quick messages, sent in the sender's language. */
+const QUICK = [tk('Want to meet up?'), tk('Coffee?'), tk('I’m nearby!')] as const;
 
 /**
  * A friend on the social map (PRODUCT_SPEC S-2): who, how fresh, their status, and ways to meet:
@@ -28,7 +30,7 @@ export function FriendCard({
   const router = useRouter();
   const { client } = useSignedIn();
   const [asking, setAsking] = useState(false);
-  const [message, setMessage] = useState<string>(QUICK[0]);
+  const [message, setMessage] = useState<string>(() => t(QUICK[0]));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
 
@@ -46,7 +48,10 @@ export function FriendCard({
     try {
       await askToMeet(client, friend.friend_id, message);
       setAsking(false);
-      setNote({ text: `Sent to ${first}. You’ll see their answer in Activity.`, tone: 'ok' });
+      setNote({
+        text: t('Sent to {first}. You’ll see their answer in Activity.', { first }),
+        tone: 'ok',
+      });
     } catch (e) {
       setNote({ text: (e as Error).message, tone: 'error' });
     } finally {
@@ -56,7 +61,7 @@ export function FriendCard({
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close">
+      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')}>
         <Pressable style={styles.sheet} onPress={() => undefined} accessibilityViewIsModal>
           <View style={styles.row}>
             <PersonAvatar
@@ -69,7 +74,7 @@ export function FriendCard({
               <Text variant="h3">{friend.display_name}</Text>
               <Text variant="caption" color={theme.color.textSecondary}>
                 {freshness}
-                {friend.precision === 'approximate' ? ' · about 1 km' : ''}
+                {friend.precision === 'approximate' ? t(' · about 1 km') : ''}
               </Text>
             </View>
           </View>
@@ -82,7 +87,7 @@ export function FriendCard({
           {asking ? (
             <View style={styles.section}>
               <View style={styles.chips}>
-                {QUICK.map((q) => (
+                {QUICK.map((english) => t(english)).map((q) => (
                   <Pressable
                     key={q}
                     accessibilityRole="radio"
@@ -101,30 +106,30 @@ export function FriendCard({
                 ))}
               </View>
               <TextField
-                label="Message"
+                label={t('Message')}
                 value={message}
                 onChangeText={setMessage}
                 maxLength={140}
-                hint="Only the message is sent. Your position isn’t attached."
+                hint={t('Only the message is sent. Your position isn’t attached.')}
               />
               <Button
-                label={`Send to ${first}`}
+                label={t('Send to {first}', { first })}
                 onPress={() => void send()}
                 loading={busy}
                 disabled={!message.trim()}
               />
-              <Button label="Cancel" variant="ghost" onPress={() => setAsking(false)} />
+              <Button label={t('Cancel')} variant="ghost" onPress={() => setAsking(false)} />
             </View>
           ) : (
             <View style={styles.section}>
-              <Button label="Ask to meet" onPress={() => setAsking(true)} />
+              <Button label={t('Ask to meet')} onPress={() => setAsking(true)} />
               <View style={styles.row}>
                 <View style={styles.grow}>
                   <Button
-                    label="Directions"
+                    label={t('Directions')}
                     variant="secondary"
                     size="compact"
-                    accessibilityHint="Opens your maps app"
+                    accessibilityHint={t('Opens your maps app')}
                     onPress={() =>
                       void Linking.openURL(
                         directionsUrl(friend.lat, friend.lng, friend.display_name, Platform.OS),
@@ -134,7 +139,7 @@ export function FriendCard({
                 </View>
                 <View style={styles.grow}>
                   <Button
-                    label="Profile"
+                    label={t('Profile')}
                     variant="secondary"
                     size="compact"
                     onPress={() => {

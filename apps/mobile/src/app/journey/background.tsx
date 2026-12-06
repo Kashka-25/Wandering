@@ -9,6 +9,7 @@ import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function Point({ title, children }: { title: string; children: string }) {
   return (
@@ -23,8 +24,8 @@ export default function BackgroundDisclosureScreen() {
   if (IS_WEB)
     return (
       <AndroidOnlyScreen
-        eyebrow="Journeys"
-        title="Record with the screen off"
+        eyebrow={t('Journeys')}
+        title={t('Record with the screen off')}
         feature="backgroundJourneys"
         fallback="/journey/new"
       />
@@ -55,31 +56,37 @@ function BackgroundDisclosure() {
 
   return (
     <Screen
-      eyebrow="Journeys"
-      title="Recording with the screen off"
-      accessory={<Button label="Not now" variant="ghost" onPress={() => back(false)} />}
+      eyebrow={t('Journeys')}
+      title={t('Recording with the screen off')}
+      accessory={<Button label={t('Not now')} variant="ghost" onPress={() => back(false)} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <Text variant="body">
-            To keep drawing your journey while your phone is in your pocket, Wandering needs to use
-            your location in the background. Here is exactly what that means.
+            {t(
+              'To keep drawing your journey while your phone is in your pocket, Wandering needs to use your location in the background. Here is exactly what that means.',
+            )}
           </Text>
-          <Point title="What">
-            Your precise location: the path of the journey you’re recording.
+          <Point title={t('What')}>
+            {t('Your precise location: the path of the journey you’re recording.')}
           </Point>
-          <Point title="When">
-            Only while you’re recording a journey, including when the screen is off or Wandering is
-            closed. Never at any other time.
+          <Point title={t('When')}>
+            {t(
+              'Only while you’re recording a journey, including when the screen is off or Wandering is closed. Never at any other time.',
+            )}
           </Point>
-          <Point title="Why">To draw your path, and work out its distance and time.</Point>
-          <Point title="Who sees it">
-            Only you. It’s kept privately on this phone, and synced to your private account when you
-            save the journey. It is never shared, and never shown to friends.
+          <Point title={t('Why')}>
+            {t('To draw your path, and work out its distance and time.')}
           </Point>
-          <Point title="How you know, and how it stops">
-            A notification shows the whole time it’s recording. Pause or finish the journey in
-            Wandering and recording stops at once.
+          <Point title={t('Who sees it')}>
+            {t(
+              'Only you. It’s kept privately on this phone, and synced to your private account when you save the journey. It is never shared, and never shown to friends.',
+            )}
+          </Point>
+          <Point title={t('How you know, and how it stops')}>
+            {t(
+              'A notification shows the whole time it’s recording. Pause or finish the journey in Wandering and recording stops at once.',
+            )}
           </Point>
         </View>
       </Card>
@@ -88,33 +95,35 @@ function BackgroundDisclosure() {
         <View style={styles.section}>
           {state === 'denied' ? (
             <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
-              Background location wasn’t allowed. You can still record with Wandering open.
+              {t('Background location wasn’t allowed. You can still record with Wandering open.')}
             </Text>
           ) : state === 'blocked' ? (
             <>
               <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
-                Location is set to not ask again. In your phone’s settings, choose Location → “Allow
-                all the time” for Wandering, then come back.
+                {t(
+                  'Location is set to not ask again. In your phone’s settings, choose Location → “Allow all the time” for Wandering, then come back.',
+                )}
               </Text>
               <Button
-                label="Open settings"
+                label={t('Open settings')}
                 variant="secondary"
                 onPress={() => void Linking.openSettings()}
               />
             </>
           ) : (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Next, Android asks for your location. On the second screen choose “Allow all the
-              time”.
+              {t(
+                'Next, Android asks for your location. On the second screen choose “Allow all the time”.',
+              )}
             </Text>
           )}
           <Button
-            label={state === 'denied' ? 'Ask again' : 'Continue'}
+            label={state === 'denied' ? t('Ask again') : t('Continue')}
             onPress={() => void allow()}
             loading={state === 'busy'}
           />
           <Button
-            label="Record only while Wandering is open"
+            label={t('Record only while Wandering is open')}
             variant="ghost"
             onPress={() => back(false)}
           />
@@ -123,10 +132,11 @@ function BackgroundDisclosure() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">On Samsung phones</Text>
+          <Text variant="h3">{t('On Samsung phones')}</Text>
           <Text variant="bodySm">
-            If a recording stops when the screen is off, set Wandering’s battery use to
-            “Unrestricted”: Settings → Apps → Wandering → Battery.
+            {t(
+              'If a recording stops when the screen is off, set Wandering’s battery use to “Unrestricted”: Settings → Apps → Wandering → Battery.',
+            )}
           </Text>
         </View>
       </Card>

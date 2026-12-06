@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 /**
  * Everything the Compass button can start, split by privacy boundary
  * (DESIGN_SYSTEM §8, PRODUCT_SPEC principles 3–5).
@@ -22,43 +24,67 @@ export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
   {
     id: 'start-journey',
     audience: 'private',
-    title: 'Start a journey',
-    description: 'Record your path while you explore. It stays private.',
+    get title() {
+      return t('Start a journey');
+    },
+    get description() {
+      return t('Record your path while you explore. It stays private.');
+    },
     href: '/journey/new',
   },
   {
     id: 'check-in',
     audience: 'private',
-    title: 'Check in here',
-    description: 'Mark where you are in your atlas.',
+    get title() {
+      return t('Check in here');
+    },
+    get description() {
+      return t('Mark where you are in your atlas.');
+    },
     href: '/check-in',
   },
   {
     id: 'new-moment',
     audience: 'private',
-    title: 'New Moment',
-    description: 'Write down a memory, with photos if you like.',
+    get title() {
+      return t('New Moment');
+    },
+    get description() {
+      return t('Write down a memory, with photos if you like.');
+    },
     href: '/moment/new',
   },
   {
     id: 'save-place',
     audience: 'private',
-    title: 'Save a place',
-    description: 'Add a destination to your atlas.',
+    get title() {
+      return t('Save a place');
+    },
+    get description() {
+      return t('Add a destination to your atlas.');
+    },
     href: '/atlas?add=1',
   },
   {
     id: 'new-story',
     audience: 'social',
-    title: 'New Story',
-    description: 'Share something with friends you choose. It expires.',
+    get title() {
+      return t('New Story');
+    },
+    get description() {
+      return t('Share something with friends you choose. It expires.');
+    },
     href: '/story/new',
   },
   {
     id: 'share-location',
     audience: 'social',
-    title: 'Share my location',
-    description: 'Choose who sees where you are, and for how long.',
+    get title() {
+      return t('Share my location');
+    },
+    get description() {
+      return t('Choose who sees where you are, and for how long.');
+    },
     href: '/share',
   },
 ];

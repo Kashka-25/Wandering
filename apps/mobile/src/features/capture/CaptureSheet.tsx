@@ -4,18 +4,27 @@ import { Text } from '@/ui/Text';
 import { LockIcon, PeopleIcon } from '@/ui/icons';
 import { theme } from '@/ui/theme';
 import { actionsFor, type CaptureAction, type CaptureAudience } from './captureActions';
+import { t } from '@/i18n';
 
 const sections: Record<CaptureAudience, { title: string; note: string; tint: string; bg: string }> =
   {
     private: {
-      title: 'Private',
-      note: 'Only you can see these. Nothing here is ever shared automatically.',
+      get title() {
+        return t('Private');
+      },
+      get note() {
+        return t('Only you can see these. Nothing here is ever shared automatically.');
+      },
       tint: theme.color.brand,
       bg: theme.color.surface,
     },
     social: {
-      title: 'Share with friends',
-      note: 'You choose the audience and duration before anything is shared.',
+      get title() {
+        return t('Share with friends');
+      },
+      get note() {
+        return t('You choose the audience and duration before anything is shared.');
+      },
       tint: theme.social.accent,
       bg: theme.palette.parchment[50],
     },
@@ -42,7 +51,7 @@ function ActionRow({ action, tint }: { action: CaptureAction; tint: string }) {
           </Text>
         </View>
         <Text variant="label" color={tint} style={styles.soon}>
-          Open
+          {t('Open')}
         </Text>
       </Pressable>
     );
@@ -52,7 +61,11 @@ function ActionRow({ action, tint }: { action: CaptureAction; tint: string }) {
       style={styles.row}
       accessible
       accessibilityState={{ disabled: true }}
-      accessibilityLabel={`${action.title}. ${action.description} Not available yet, arrives in ${action.availableIn}.`}
+      accessibilityLabel={t('{title}. {description} Not available yet, arrives in {availableIn}.', {
+        title: action.title,
+        description: action.description,
+        availableIn: action.availableIn,
+      })}
       testID={`capture-${action.id}`}
     >
       <View style={styles.rowText}>
@@ -108,7 +121,7 @@ export function CaptureSheet() {
       <Section audience="private" />
       <Section audience="social" />
       <Text variant="caption" color={theme.color.textSecondary} style={styles.footer}>
-        Actions marked with a phase arrive later in the build. Nothing here is simulated.
+        {t('Actions marked with a phase arrive later in the build. Nothing here is simulated.')}
       </Text>
     </View>
   );

@@ -2,13 +2,14 @@ import { StyleSheet, View } from 'react-native';
 import { ANDROID_ONLY, type AndroidOnlyFeature } from '@/lib/platformSupport';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t } from '@/i18n';
 
 /** A quiet note in place of a feature the web build cannot offer (ADR 0019). */
 export function AndroidOnlyNote({ feature }: { feature: AndroidOnlyFeature }) {
   return (
     <View style={styles.note} accessibilityRole="text" testID={`android-only-${feature}`}>
       <Text variant="label" color={theme.color.textSecondary}>
-        Android app only
+        {t('Android app only')}
       </Text>
       <Text variant="bodySm" color={theme.color.textSecondary}>
         {ANDROID_ONLY[feature]}

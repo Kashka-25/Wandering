@@ -16,6 +16,7 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** Start recording a journey (PRODUCT_SPEC J-1). Location is asked for only now, on this tap. */
 export default function NewJourneyScreen() {
@@ -91,37 +92,37 @@ export default function NewJourneyScreen() {
       }
       router.replace({ pathname: '/journey/[id]', params: { id: r.journey.id } });
     } catch (e) {
-      setError(e instanceof ValidationError ? e.message : 'The journey could not be started.');
+      setError(e instanceof ValidationError ? e.message : t('The journey could not be started.'));
       setBusy(false);
     }
   };
 
   return (
     <Screen
-      title="Start a journey"
-      subtitle={partOf ? `Part of ${partOf.title}` : undefined}
-      accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
+      title={t('Start a journey')}
+      subtitle={partOf ? t('Part of {title}', { title: partOf.title }) : undefined}
+      accessory={<Button label={t('Cancel')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <TextField
-            label="Name"
+            label={t('Name')}
             value={title}
             onChangeText={setTitle}
             maxLength={200}
             placeholder={suggested}
-            hint="Leave it blank to use the suggestion. You can rename it later."
+            hint={t('Leave it blank to use the suggestion. You can rename it later.')}
             error={error ?? undefined}
           />
           <ChoiceGroup
-            label="Travelling"
+            label={t('Travelling')}
             options={TRAVEL_MODE_CHOICES}
             value={mode}
             onChange={setMode}
           />
           {planned.length ? (
             <View style={styles.section}>
-              <Text variant="label">Following a route (optional)</Text>
+              <Text variant="label">{t('Following a route (optional)')}</Text>
               {planned.map((r) => (
                 <Pressable
                   key={r.id}
@@ -143,17 +144,19 @@ export default function NewJourneyScreen() {
             <Pressable
               accessibilityRole="switch"
               accessibilityState={{ checked: screenOff }}
-              accessibilityLabel="Keep recording with the screen off"
-              accessibilityHint="Uses your location in the background while this journey records, with a notification"
+              accessibilityLabel={t('Keep recording with the screen off')}
+              accessibilityHint={t(
+                'Uses your location in the background while this journey records, with a notification',
+              )}
               onPress={() => void toggleScreenOff()}
               style={[styles.option, styles.toggle, screenOff && styles.selected]}
             >
               <View style={styles.grow}>
-                <Text variant="body">Keep recording with the screen off</Text>
+                <Text variant="body">{t('Keep recording with the screen off')}</Text>
                 <Text variant="caption" color={theme.color.textSecondary}>
                   {screenOff
-                    ? 'A notification shows while it records.'
-                    : 'Off: recording pauses when the screen locks.'}
+                    ? t('A notification shows while it records.')
+                    : t('Off: recording pauses when the screen locks.')}
                 </Text>
               </View>
               <View style={[styles.track, screenOff && styles.trackOn]}>
@@ -163,19 +166,21 @@ export default function NewJourneyScreen() {
           ) : (
             <AndroidOnlyNote feature="backgroundJourneys" />
           )}
-          <Button label="Start recording" onPress={() => void start()} loading={busy} />
+          <Button label={t('Start recording')} onPress={() => void start()} loading={busy} />
         </View>
       </Card>
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">What’s recorded</Text>
+          <Text variant="h3">{t('What’s recorded')}</Text>
           <Text variant="bodySm">
-            Your path, distance and time, kept privately on this phone while you go. When you
-            finish, the journey is saved to your atlas. Nothing is shared with anyone.
+            {t(
+              'Your path, distance and time, kept privately on this phone while you go. When you finish, the journey is saved to your atlas. Nothing is shared with anyone.',
+            )}
           </Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            With the screen off, Android shows a notification for as long as Wandering records, and
-            recording stops the moment you pause or finish.
+            {t(
+              'With the screen off, Android shows a notification for as long as Wandering records, and recording stops the moment you pause or finish.',
+            )}
           </Text>
         </View>
       </Card>

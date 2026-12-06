@@ -1,5 +1,6 @@
 import { keepLocalBlob } from '@/lib/localFiles';
 import { findJpegMetadata } from './jpegMetadata';
+import { t } from '@/i18n';
 
 /** Longest side of a stored photo (same as the phone app). */
 export const MAX_SIDE = 2048;
@@ -39,16 +40,18 @@ export async function processPhoto(
     canvas.width = target.width;
     canvas.height = target.height;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new PhotoProcessingError('This browser could not prepare the photo.');
+    if (!ctx) throw new PhotoProcessingError(t('This browser could not prepare the photo.'));
     ctx.drawImage(bitmap, 0, 0, target.width, target.height);
     const jpeg = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', QUALITY),
     );
-    if (!jpeg) throw new PhotoProcessingError('This browser could not prepare the photo.');
+    if (!jpeg) throw new PhotoProcessingError(t('This browser could not prepare the photo.'));
     const bytes = new Uint8Array(await jpeg.arrayBuffer());
     if (findJpegMetadata(bytes).length > 0) {
       throw new PhotoProcessingError(
-        'This photo still carried hidden details after processing, so it was not added. Try another photo.',
+        t(
+          'This photo still carried hidden details after processing, so it was not added. Try another photo.',
+        ),
       );
     }
     return {

@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 /**
  * Finds metadata blocks in a JPEG that could reveal where or how a photo was taken: EXIF (which
  * holds GPS), XMP and Photoshop/IPTC. Wandering re-encodes photos before upload, which should
@@ -14,7 +16,7 @@ export class NotAJpegError extends Error {}
 
 export function findJpegMetadata(bytes: Uint8Array): MetadataKind[] {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8)
-    throw new NotAJpegError('Not a JPEG file.');
+    throw new NotAJpegError(t('Not a JPEG file.'));
   const found = new Set<MetadataKind>();
   let i = 2;
   while (i + 4 <= bytes.length) {
@@ -39,7 +41,7 @@ export function findJpegMetadata(bytes: Uint8Array): MetadataKind[] {
         startsWith(bytes, data, 'http://ns.adobe.com/xmp')
       )
         found.add('xmp');
-    } else if (marker === 0xed && startsWith(bytes, data, 'Photoshop 3.0')) {
+    } else if (marker === 0xed && startsWith(bytes, data, t('Photoshop 3.0'))) {
       found.add('iptc');
     }
     i += 2 + length;

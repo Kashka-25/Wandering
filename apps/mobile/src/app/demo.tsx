@@ -7,6 +7,7 @@ import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function Item({ children }: { children: string }) {
   return (
@@ -27,67 +28,76 @@ export default function DemoScreen() {
   if (!IS_DEMO) return <Redirect href="/" />;
   return (
     <Screen
-      eyebrow="Wandering · demo"
-      title="A modern explorer’s atlas"
-      subtitle="The world is your story. Keep exploring."
+      eyebrow={t('Wandering · demo')}
+      title={t('A modern explorer’s atlas')}
+      subtitle={t('The world is your story. Keep exploring.')}
     >
       <Card tone="parchment">
         <View style={styles.section}>
-          <Text variant="h3">You’re exploring as Rowan Avery</Text>
+          <Text variant="h3">{t('You’re exploring as Rowan Avery')}</Text>
           <Text variant="body">
-            Rowan is a fictional slow traveller. Every place, Moment, expedition and route here is
-            example data, written to show how Wandering feels after two years of use.
+            {t(
+              'Rowan is a fictional slow traveller. Every place, Moment, expedition and route here is example data, written to show how Wandering feels after two years of use.',
+            )}
           </Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            Everything stays in this browser tab. Nothing you add is sent anywhere, and Reset (or
-            reloading the page) starts again.
+            {t(
+              'Everything stays in this browser tab. Nothing you add is sent anywhere, and Reset (or reloading the page) starts again.',
+            )}
           </Text>
-          <Button label="Start exploring" onPress={() => router.replace('/atlas')} />
+          <Button label={t('Start exploring')} onPress={() => router.replace('/atlas')} />
         </View>
       </Card>
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Things to try</Text>
+          <Text variant="h3">{t('Things to try')}</Text>
           <Item>
-            The Atlas: places marked by status (visited, in progress, wishlist, saved) and routes
-            drawn in ink. Scroll sideways: the world wraps all the way round.
+            {t(
+              'The Atlas: places marked by status (visited, in progress, wishlist, saved) and routes drawn in ink. Scroll sideways: the world wraps all the way round.',
+            )}
           </Item>
           <Item>
-            Plan: open “Portugal by train”, then its rail route. Try “The long way to Kyoto” for a
-            great-circle flight.
+            {t(
+              'Plan: open “Portugal by train”, then its rail route. Try “The long way to Kyoto” for a great-circle flight.',
+            )}
           </Item>
-          <Item>Journal: Moments from Edinburgh to Vienna, by day, with tags and search.</Item>
           <Item>
-            The gold compass: save a place, check in, or write a Moment of your own. Search finds a
-            short list of cities, offline.
+            {t('Journal: Moments from Edinburgh to Vienna, by day, with tags and search.')}
+          </Item>
+          <Item>
+            {t(
+              'The gold compass: save a place, check in, or write a Moment of your own. Search finds a short list of cities, offline.',
+            )}
           </Item>
         </View>
       </Card>
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Not in this demo</Text>
+          <Text variant="h3">{t('Not in this demo')}</Text>
           <Text variant="body">
-            Photos, accounts and syncing between devices need the app. Social Wandering, the opt-in
-            map of friends, is still to come, so there are no friends here yet.
+            {t(
+              'Photos, accounts and syncing between devices need the app. Social Wandering, the opt-in map of friends, is still to come, so there are no friends here yet.',
+            )}
           </Text>
         </View>
       </Card>
 
       <Card tone="parchment">
         <View style={styles.section}>
-          <Text variant="h3">Wandering is yet to be released</Text>
+          <Text variant="h3">{t('Wandering is yet to be released')}</Text>
           <Text variant="body">
-            It’s in development for Android, with places, journeys, expeditions and routes working
-            today. This demo runs the real app in your browser with example data.
+            {t(
+              'It’s in development for Android, with places, journeys, expeditions and routes working today. This demo runs the real app in your browser with example data.',
+            )}
           </Text>
           <Button
-            label="Back to Creative Universe"
+            label={t('Back to Creative Universe')}
             variant="secondary"
             onPress={() => void Linking.openURL(demoHomeUrl())}
           />
-          <Button label="Reset the demo" variant="ghost" onPress={resetDemo} />
+          <Button label={t('Reset the demo')} variant="ghost" onPress={resetDemo} />
         </View>
       </Card>
     </Screen>

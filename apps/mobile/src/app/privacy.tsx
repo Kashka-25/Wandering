@@ -30,13 +30,14 @@ import { Skeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -130,7 +131,7 @@ export default function PrivacyScreen() {
     if (r.ok) {
       setSettings(r.settings);
       setFromCache(false);
-      setSettingsNote({ text: 'Saved.', tone: 'ok' });
+      setSettingsNote({ text: t('Saved.'), tone: 'ok' });
     } else {
       setSettings(before);
       setSettingsNote({ text: r.message, tone: 'error' });
@@ -152,8 +153,16 @@ export default function PrivacyScreen() {
       setExportNote({
         text:
           pending > 0
-            ? `Export ready. ${pending} ${pending === 1 ? 'change' : 'changes'} on this phone had not reached the server and ${pending === 1 ? 'is' : 'are'} not included.`
-            : `Export ready: ${doc.destinations.length} ${doc.destinations.length === 1 ? 'place' : 'places'}, your profile, settings and activity log.`,
+            ? tn(
+                pending,
+                'Export ready. {count} change on this phone had not reached the server and is not included.',
+                'Export ready. {count} changes on this phone had not reached the server and are not included.',
+              )
+            : tn(
+                doc.destinations.length,
+                'Export ready: {count} place, your profile, settings and activity log.',
+                'Export ready: {count} places, your profile, settings and activity log.',
+              ),
         tone: 'ok',
       });
     } catch (e) {
@@ -165,9 +174,11 @@ export default function PrivacyScreen() {
 
   const askDeletion = async () => {
     const ok = await confirm(
-      'Delete your Wandering account?',
-      'In 7 days your account and everything in it are permanently deleted: your profile, atlas, places, settings and friend connections. Your profile is hidden from everyone straight away. You can cancel any time before then by signing in. Consider exporting your data first.',
-      'Schedule deletion',
+      t('Delete your Wandering account?'),
+      t(
+        'In 7 days your account and everything in it are permanently deleted: your profile, atlas, places, settings and friend connections. Your profile is hidden from everyone straight away. You can cancel any time before then by signing in. Consider exporting your data first.',
+      ),
+      t('Schedule deletion'),
     );
     if (!ok) return;
     setDeleting(true);
@@ -187,7 +198,7 @@ export default function PrivacyScreen() {
     try {
       await cancelDeletion(client);
       setDeletion(null);
-      setDeletionNote({ text: 'Deletion cancelled. Your account is staying.', tone: 'ok' });
+      setDeletionNote({ text: t('Deletion cancelled. Your account is staying.'), tone: 'ok' });
     } catch (e) {
       setDeletionNote({ text: (e as Error).message, tone: 'error' });
     } finally {
@@ -214,11 +225,11 @@ export default function PrivacyScreen() {
 
   return (
     <Screen
-      title="Privacy & data"
-      subtitle="Private by default. You choose what is shared."
+      title={t('Privacy & data')}
+      subtitle={t('Private by default. You choose what is shared.')}
       accessory={
         <Button
-          label="Done"
+          label={t('Done')}
           variant="ghost"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
         />
@@ -228,29 +239,33 @@ export default function PrivacyScreen() {
         {loadError ? (
           <ErrorState message={loadError} onRetry={() => void load()} />
         ) : !settings ? (
-          <View style={styles.section} accessibilityLabel="Loading your settings">
+          <View style={styles.section} accessibilityLabel={t('Loading your settings')}>
             <Skeleton height={56} />
             <Skeleton height={56} />
             <Skeleton height={56} />
           </View>
         ) : (
           <View style={styles.section}>
-            <Text variant="h3">Location</Text>
+            <Text variant="h3">{t('Location')}</Text>
             {!IS_WEB ? (
               <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: automatic }}
-                accessibilityLabel="Notice my journeys automatically"
-                accessibilityHint="Uses your location in the background, with a notification. Noticed journeys wait for your review."
+                accessibilityLabel={t('Notice my journeys automatically')}
+                accessibilityHint={t(
+                  'Uses your location in the background, with a notification. Noticed journeys wait for your review.',
+                )}
                 onPress={() => void toggleAutomatic()}
                 style={styles.switchRow}
               >
                 <View style={styles.grow}>
-                  <Text variant="label">Notice my journeys automatically</Text>
+                  <Text variant="label">{t('Notice my journeys automatically')}</Text>
                   <Text variant="caption" color={theme.color.textSecondary}>
                     {automatic
-                      ? 'On, with a notification. Noticed journeys wait in your Journal for review.'
-                      : 'Off. Journeys are recorded only when you start one.'}
+                      ? t(
+                          'On, with a notification. Noticed journeys wait in your Journal for review.',
+                        )
+                      : t('Off. Journeys are recorded only when you start one.')}
                   </Text>
                 </View>
                 <View style={[styles.track, automatic && styles.trackOn]}>
@@ -262,19 +277,21 @@ export default function PrivacyScreen() {
             )}
             {/* Nearby friends (S-5): both people must turn it on; only rough distances are shown. */}
             <ChoiceGroup
-              label="Let friends see I’m nearby"
-              hint="Only friends you share your location with, who have this on too, see roughly how far away you are (e.g. under 1 km). Never where."
+              label={t('Let friends see I’m nearby')}
+              hint={t(
+                'Only friends you share your location with, who have this on too, see roughly how far away you are (e.g. under 1 km). Never where.',
+              )}
               value={settings.nearby_discovery_enabled ? 'on' : 'off'}
               options={[
-                { value: 'off', label: 'Off' },
-                { value: 'on', label: 'On' },
+                { value: 'off', label: t('Off') },
+                { value: 'on', label: t('On') },
               ]}
               onChange={(v) => void change({ nearby_discovery_enabled: v === 'on' })}
               disabled={editingBlocked || saving}
             />
             {settings.nearby_discovery_enabled ? (
               <ChoiceGroup
-                label="Nearby means within"
+                label={t('Nearby means within')}
                 value={
                   String(settings.nearby_radius_m) as '1000' | '2000' | '5000' | '10000' | '20000'
                 }
@@ -290,44 +307,48 @@ export default function PrivacyScreen() {
               />
             ) : null}
             <ChoiceGroup
-              label="Keep raw journey tracks"
-              hint="The full GPS detail of saved journeys is backed up privately and kept this long. Journeys always keep their simplified path."
+              label={t('Keep raw journey tracks')}
+              hint={t(
+                'The full GPS detail of saved journeys is backed up privately and kept this long. Journeys always keep their simplified path.',
+              )}
               value={settings.raw_track_retention}
               options={[
                 { value: '30d', label: '30 days' },
                 { value: '365d', label: '1 year' },
-                { value: 'forever', label: 'Forever' },
+                { value: 'forever', label: t('Forever') },
               ]}
               onChange={(v) => void change({ raw_track_retention: v })}
               disabled={editingBlocked || saving}
             />
 
             <View style={styles.rule} />
-            <Text variant="h3">Sharing</Text>
+            <Text variant="h3">{t('Sharing')}</Text>
             <ChoiceGroup
-              label="Default length for live sharing"
-              hint="Used when you start sharing your location (Phase 4). Sharing always ends on its own unless you pick “Until I stop”."
+              label={t('Default length for live sharing')}
+              hint={t(
+                'Used when you start sharing your location (Phase 4). Sharing always ends on its own unless you pick “Until I stop”.',
+              )}
               value={settings.default_share_duration}
               options={[
                 { value: '15m', label: '15 min' },
                 { value: '1h', label: '1 hour' },
                 { value: '8h', label: '8 hours' },
-                { value: 'until_stopped', label: 'Until I stop' },
+                { value: 'until_stopped', label: t('Until I stop') },
               ]}
               onChange={(v) => void change({ default_share_duration: v })}
               disabled={editingBlocked || saving}
             />
             <FixedSetting
-              label="Default Story audience"
-              value="All friends"
-              note="Groups and chosen friends arrive with Stories in Phase 4."
+              label={t('Default Story audience')}
+              value={t('All friends')}
+              note={t('Groups and chosen friends arrive with Stories in Phase 4.')}
             />
             <ChoiceGroup
-              label="Who can send you friend requests"
+              label={t('Who can send you friend requests')}
               value={settings.friend_requests_from}
               options={[
-                { value: 'everyone', label: 'Anyone' },
-                { value: 'nobody', label: 'Nobody' },
+                { value: 'everyone', label: t('Anyone') },
+                { value: 'nobody', label: t('Nobody') },
               ]}
               onChange={(v) => void change({ friend_requests_from: v })}
               disabled={editingBlocked || saving}
@@ -335,12 +356,12 @@ export default function PrivacyScreen() {
             {editingBlocked ? (
               <Text variant="caption" color={theme.color.textSecondary}>
                 {offline
-                  ? 'Offline · showing your last saved settings. Connect to change them.'
-                  : 'Showing your last saved settings, because the server couldn’t be reached.'}
+                  ? t('Offline · showing your last saved settings. Connect to change them.')
+                  : t('Showing your last saved settings, because the server couldn’t be reached.')}
               </Text>
             ) : null}
             {fromCache && !offline ? (
-              <Button label="Try again" variant="ghost" onPress={() => void load()} />
+              <Button label={t('Try again')} variant="ghost" onPress={() => void load()} />
             ) : null}
             <NoteText note={settingsNote} />
           </View>
@@ -349,20 +370,23 @@ export default function PrivacyScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Your data</Text>
+          <Text variant="h3">{t('Your data')}</Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            Download everything your account holds as a JSON file: profile, settings, places, friend
-            list and activity log. It’s made on request and never stored on our server.
+            {t(
+              'Download everything your account holds as a JSON file: profile, settings, places, friend list and activity log. It’s made on request and never stored on our server.',
+            )}
           </Text>
           {syncStatus && syncStatus.pending > 0 ? (
             <Text variant="caption" color={theme.color.textSecondary}>
-              This phone has {syncStatus.pending} unsynced{' '}
-              {syncStatus.pending === 1 ? 'change' : 'changes'}. They’ll be sent first if you’re
-              online.
+              {tn(
+                syncStatus.pending,
+                'This phone has {count} unsynced change. It will be sent first if you’re online.',
+                'This phone has {count} unsynced changes. They’ll be sent first if you’re online.',
+              )}
             </Text>
           ) : null}
           <Button
-            label={offline ? 'Connect to export' : 'Export my data'}
+            label={offline ? t('Connect to export') : t('Export my data')}
             variant="secondary"
             onPress={() => void doExport()}
             loading={exporting}
@@ -374,20 +398,23 @@ export default function PrivacyScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Delete account</Text>
+          <Text variant="h3">{t('Delete account')}</Text>
           {deletion === undefined && !offline ? (
             <Skeleton height={48} />
           ) : deletion ? (
             <>
               <Text variant="body" color={theme.color.danger} accessibilityRole="alert">
-                Your account will be deleted on {formatDay(deletion.scheduled_for)}.
+                {t('Your account will be deleted on {formatDay}.', {
+                  formatDay: formatDay(deletion.scheduled_for),
+                })}
               </Text>
               <Text variant="bodySm" color={theme.color.textSecondary}>
-                Your profile is already hidden from other people. Cancel before then to keep
-                everything.
+                {t(
+                  'Your profile is already hidden from other people. Cancel before then to keep everything.',
+                )}
               </Text>
               <Button
-                label="Cancel deletion"
+                label={t('Cancel deletion')}
                 onPress={() => void undoDeletion()}
                 loading={deleting}
                 disabled={offline}
@@ -396,11 +423,12 @@ export default function PrivacyScreen() {
           ) : (
             <>
               <Text variant="bodySm" color={theme.color.textSecondary}>
-                Deletion happens 7 days after you ask, so you can change your mind. After that,
-                everything is gone for good.
+                {t(
+                  'Deletion happens 7 days after you ask, so you can change your mind. After that, everything is gone for good.',
+                )}
               </Text>
               <Button
-                label={offline ? 'Connect to delete your account' : 'Delete my account'}
+                label={offline ? t('Connect to delete your account') : t('Delete my account')}
                 variant="destructive"
                 onPress={() => void askDeletion()}
                 loading={deleting}

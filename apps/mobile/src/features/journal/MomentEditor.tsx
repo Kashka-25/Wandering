@@ -16,6 +16,7 @@ import { DateField, TimeField } from '@/ui/DateField';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
 import { fromLocalParts, toLocalParts } from './momentTime';
+import { t, tn } from '@/i18n';
 
 export interface MomentDraftStart {
   destinationId?: string | null;
@@ -91,7 +92,11 @@ export function MomentEditor({
       setAdded((a) => [...a, ...r.photos]);
       if (r.skipped > 0)
         setPhotoNote(
-          `${r.skipped} ${r.skipped === 1 ? 'photo was' : 'photos were'} skipped because ${r.skipped === 1 ? 'it' : 'they'} couldn’t be prepared safely.`,
+          tn(
+            r.skipped,
+            '{count} photo was skipped because it couldn’t be prepared safely.',
+            '{count} photos were skipped because they couldn’t be prepared safely.',
+          ),
         );
     } finally {
       setPicking(false);
@@ -117,7 +122,7 @@ export function MomentEditor({
     if (state.status !== 'ready') return;
     const occurredAt = fromLocalParts(date, time, zone);
     if (!occurredAt) {
-      setError('Use a real date and time, like 2027-05-01 and 07:30.');
+      setError(t('Use a real date and time, like 2027-05-01 and 07:30.'));
       return;
     }
     setBusy(true);
@@ -145,7 +150,9 @@ export function MomentEditor({
       onSaved(result);
     } catch (e) {
       setError(
-        e instanceof ValidationError ? e.message : 'The Moment could not be saved on this phone.',
+        e instanceof ValidationError
+          ? e.message
+          : t('The Moment could not be saved on this phone.'),
       );
       setBusy(false);
     }
@@ -153,36 +160,37 @@ export function MomentEditor({
 
   return (
     <View style={styles.form}>
-      <TextField label="Title" value={title} onChangeText={setTitle} maxLength={200} />
+      <TextField label={t('Title')} value={title} onChangeText={setTitle} maxLength={200} />
       <TextField
-        label="What happened?"
+        label={t('What happened?')}
         value={body}
         onChangeText={setBody}
         multiline
         maxLength={20000}
-        hint="Private to you. Never shared unless you make a separate Story later."
+        hint={t('Private to you. Never shared unless you make a separate Story later.')}
       />
       <View style={styles.row}>
         <View style={styles.grow}>
-          <DateField label="Date" value={date} onChange={setDate} />
+          <DateField label={t('Date')} value={date} onChange={setDate} />
         </View>
         <View style={styles.grow}>
-          <TimeField label="Time" value={time} onChange={setTime} />
+          <TimeField label={t('Time')} value={time} onChange={setTime} />
         </View>
       </View>
       <TextField
-        label="Tags"
+        label={t('Tags')}
         value={tags}
         onChangeText={setTags}
         autoCapitalize="none"
-        hint="Separate with commas, e.g. food, sunrise"
+        hint={t('Separate with commas, e.g. food, sunrise')}
       />
 
       <View style={styles.block}>
-        <Text variant="label">Photos</Text>
+        <Text variant="label">{t('Photos')}</Text>
         <Text variant="caption" color={theme.color.textSecondary}>
-          Hidden details such as where a photo was taken are removed before it’s saved. Only you can
-          see them.
+          {t(
+            'Hidden details such as where a photo was taken are removed before it’s saved. Only you can see them.',
+          )}
         </Text>
         {kept.length + added.length > 0 ? (
           <View style={styles.photos}>
@@ -190,7 +198,7 @@ export function MomentEditor({
               <SavedPhotoThumb
                 key={p.id}
                 photo={p}
-                label={`Photo ${i + 1}`}
+                label={t('Photo {number}', { number: i + 1 })}
                 onRemove={() => setRemovedIds((s) => new Set(s).add(p.id))}
               />
             ))}
@@ -198,7 +206,7 @@ export function MomentEditor({
               <NewPhotoThumb
                 key={p.id}
                 uri={p.localUri}
-                label={`Photo ${kept.length + i + 1}`}
+                label={t('Photo {number}', { number: kept.length + i + 1 })}
                 onRemove={() => {
                   removeLocalFile(p.localUri);
                   setAdded((a) => a.filter((x) => x.id !== p.id));
@@ -211,7 +219,7 @@ export function MomentEditor({
           <View style={styles.row}>
             <View style={styles.grow}>
               <Button
-                label="Add photos"
+                label={t('Add photos')}
                 variant="secondary"
                 onPress={() => void addPhotos('library')}
                 loading={picking}
@@ -219,7 +227,7 @@ export function MomentEditor({
             </View>
             <View style={styles.grow}>
               <Button
-                label="Take a photo"
+                label={t('Take a photo')}
                 variant="secondary"
                 onPress={() => void addPhotos('camera')}
                 disabled={picking}
@@ -228,7 +236,9 @@ export function MomentEditor({
           </View>
         ) : (
           <Text variant="caption" color={theme.color.textSecondary}>
-            {MAX_PHOTOS_PER_MOMENT} photos is the most a Moment can hold.
+            {t('{MAX_PHOTOS_PER_MOMENT} photos is the most a Moment can hold.', {
+              MAX_PHOTOS_PER_MOMENT,
+            })}
           </Text>
         )}
         {photoNote ? (
@@ -239,23 +249,23 @@ export function MomentEditor({
       </View>
 
       <View style={styles.block}>
-        <Text variant="label">Place</Text>
+        <Text variant="label">{t('Place')}</Text>
         {linked ? (
           <View style={styles.linked}>
             <StatusMarker status={linked.status} />
             <Text variant="body" style={styles.grow}>
               {linked.name}
             </Text>
-            <Button label="Unlink" variant="ghost" onPress={() => setPlaceId(null)} />
+            <Button label={t('Unlink')} variant="ghost" onPress={() => setPlaceId(null)} />
           </View>
         ) : all.length === 0 ? (
           <Text variant="caption" color={theme.color.textSecondary}>
-            Link a Moment to one of your places once you’ve added some to your atlas.
+            {t('Link a Moment to one of your places once you’ve added some to your atlas.')}
           </Text>
         ) : (
           <>
             <TextField
-              label="Find one of your places"
+              label={t('Find one of your places')}
               value={placeQuery}
               onChangeText={setPlaceQuery}
               autoCapitalize="none"
@@ -264,7 +274,7 @@ export function MomentEditor({
               <Pressable
                 key={p.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Link to ${p.name}`}
+                accessibilityLabel={t('Link to {name}', { name: p.name })}
                 onPress={() => setPlaceId(p.id)}
                 style={styles.match}
               >
@@ -277,18 +287,18 @@ export function MomentEditor({
       </View>
 
       <View style={styles.block}>
-        <Text variant="label">Position</Text>
+        <Text variant="label">{t('Position')}</Text>
         <Text variant="caption" color={theme.color.textSecondary}>
           {location
             ? formatCoordinates(location.lat, location.lng)
             : linked
-              ? `Shown at ${linked.name}.`
-              : 'No position. It appears in your Journal list, not on the map.'}
+              ? t('Shown at {name}.', { name: linked.name })
+              : t('No position. It appears in your Journal list, not on the map.')}
         </Text>
         <View style={styles.row}>
           <View style={styles.grow}>
             <Button
-              label="Use where I am"
+              label={t('Use where I am')}
               variant="secondary"
               onPress={() => void locateMe()}
               loading={locating}
@@ -296,7 +306,11 @@ export function MomentEditor({
           </View>
           {location ? (
             <View style={styles.grow}>
-              <Button label="Remove position" variant="ghost" onPress={() => setLocation(null)} />
+              <Button
+                label={t('Remove position')}
+                variant="ghost"
+                onPress={() => setLocation(null)}
+              />
             </View>
           ) : null}
         </View>
@@ -308,7 +322,7 @@ export function MomentEditor({
         </Text>
       ) : null}
       <Button
-        label={moment ? 'Save changes' : 'Save Moment'}
+        label={moment ? t('Save changes') : t('Save Moment')}
         onPress={() => void save()}
         loading={busy}
       />

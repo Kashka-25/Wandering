@@ -27,6 +27,7 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t, tk, translated } from '@/i18n';
 
 function Pick({
   label,
@@ -57,11 +58,16 @@ function Pick({
   );
 }
 
-const AUDIENCE_WORDS: Record<Audience, string> = {
-  all_friends: 'all your friends',
-  groups: 'the groups you chose',
-  individuals: 'the friends you chose',
-};
+const EXACT_SENTENCE = translated<Audience>({
+  all_friends: tk('All your friends can see where you are.'),
+  groups: tk('The groups you chose can see where you are.'),
+  individuals: tk('The friends you chose can see where you are.'),
+});
+const APPROXIMATE_SENTENCE = translated<Audience>({
+  all_friends: tk('All your friends can see where you are, to about 1 km.'),
+  groups: tk('The groups you chose can see where you are, to about 1 km.'),
+  individuals: tk('The friends you chose can see where you are, to about 1 km.'),
+});
 
 /**
  * Share my location (PRODUCT_SPEC S-1..S-6; ADR 0007). Off until started here, every time: who
@@ -105,7 +111,9 @@ export default function ShareScreen() {
     setScreenOff(r === 'granted');
     if (r !== 'granted')
       setError(
-        'Without “Allow all the time”, Wandering shares only while it’s open. You can change this in your phone’s settings.',
+        t(
+          'Without “Allow all the time”, Wandering shares only while it’s open. You can change this in your phone’s settings.',
+        ),
       );
   };
 
@@ -144,37 +152,37 @@ export default function ShareScreen() {
     const s = live.session;
     return (
       <Screen
-        eyebrow="Social Wandering"
-        title="You’re sharing your location"
-        accessory={<Button label="Done" variant="ghost" onPress={close} />}
+        eyebrow={t('Social Wandering')}
+        title={t('You’re sharing your location')}
+        accessory={<Button label={t('Done')} variant="ghost" onPress={close} />}
       >
         <Card tone="parchment">
           <View style={styles.section}>
             <Text variant="body">
-              {AUDIENCE_WORDS[s.audience][0]?.toUpperCase()}
-              {AUDIENCE_WORDS[s.audience].slice(1)} can see where you are
-              {s.precision === 'approximate' ? ', to about 1 km' : ''}.
+              {s.precision === 'approximate'
+                ? APPROXIMATE_SENTENCE[s.audience]
+                : EXACT_SENTENCE[s.audience]}
             </Text>
             <Text variant="h3">{untilLabel(s.expires_at)}</Text>
             <Text variant="bodySm" color={theme.color.textSecondary}>
               {live.mode === 'background'
-                ? 'Also with the screen off. A notification shows while you share.'
-                : 'Only while Wandering is open on this phone.'}
+                ? t('Also with the screen off. A notification shows while you share.')
+                : t('Only while Wandering is open on this phone.')}
             </Text>
             <TextField
-              label="Status (optional)"
+              label={t('Status (optional)')}
               value={status}
               onChangeText={setStatus}
               maxLength={80}
-              placeholder="At the beach till 5"
-              hint="Friends who see you see this too. It ends when sharing ends."
+              placeholder={t('At the beach till 5')}
+              hint={t('Friends who see you see this too. It ends when sharing ends.')}
             />
             <Button
-              label={status.trim() ? 'Update status' : 'Clear status'}
+              label={status.trim() ? t('Update status') : t('Clear status')}
               variant="secondary"
               onPress={() =>
                 void live.setStatus(status).then(
-                  () => setStatusNote(status.trim() ? 'Status updated.' : 'Status cleared.'),
+                  () => setStatusNote(status.trim() ? t('Status updated.') : t('Status cleared.')),
                   (e: Error) => setStatusNote(e.message),
                 )
               }
@@ -190,7 +198,7 @@ export default function ShareScreen() {
               </Text>
             ) : null}
             <Button
-              label="Stop sharing"
+              label={t('Stop sharing')}
               variant="destructive"
               onPress={() => void stop()}
               loading={busy}
@@ -215,20 +223,20 @@ export default function ShareScreen() {
 
   return (
     <Screen
-      eyebrow="Social Wandering"
-      title="Share my location"
-      subtitle="Friends see where you are now, never where you’ve been."
-      accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
+      eyebrow={t('Social Wandering')}
+      title={t('Share my location')}
+      subtitle={t('Friends see where you are now, never where you’ve been.')}
+      accessory={<Button label={t('Cancel')} variant="ghost" onPress={close} />}
     >
       <Card>
         <View style={styles.section}>
           <ChoiceGroup
-            label="Who can see you"
+            label={t('Who can see you')}
             value={audience}
             options={[
-              { value: 'all_friends', label: 'All friends' },
-              { value: 'groups', label: 'Groups' },
-              { value: 'individuals', label: 'Chosen friends' },
+              { value: 'all_friends', label: t('All friends') },
+              { value: 'groups', label: t('Groups') },
+              { value: 'individuals', label: t('Chosen friends') },
             ]}
             onChange={setAudience}
           />
@@ -254,14 +262,14 @@ export default function ShareScreen() {
               ))
             ) : (
               <Button
-                label="Make a group"
+                label={t('Make a group')}
                 variant="ghost"
                 onPress={() => router.push('/friends/groups')}
               />
             )
           ) : null}
           <ChoiceGroup
-            label="For how long"
+            label={t('For how long')}
             value={duration}
             options={(Object.keys(DURATION_LABEL) as ShareDuration[]).map((d) => ({
               value: d,
@@ -270,25 +278,25 @@ export default function ShareScreen() {
             onChange={setDuration}
           />
           <ChoiceGroup
-            label="How precisely"
+            label={t('How precisely')}
             value={precision}
             options={[
-              { value: 'precise', label: 'Exactly' },
-              { value: 'approximate', label: 'About 1 km' },
+              { value: 'precise', label: t('Exactly') },
+              { value: 'approximate', label: t('About 1 km') },
             ]}
             onChange={setPrecision}
           />
           <TextField
-            label="Status (optional)"
+            label={t('Status (optional)')}
             value={status}
             onChangeText={setStatus}
             maxLength={80}
-            placeholder="At the beach till 5"
-            hint="A short line friends see with you. It ends when sharing ends."
+            placeholder={t('At the beach till 5')}
+            hint={t('A short line friends see with you. It ends when sharing ends.')}
           />
           {!IS_WEB ? (
             <Pick
-              label="Keep sharing with the screen off"
+              label={t('Keep sharing with the screen off')}
               checked={screenOff}
               onPress={() => void toggleScreenOff()}
             />
@@ -301,14 +309,13 @@ export default function ShareScreen() {
       <Card tone="parchment">
         <View style={styles.section}>
           <Text variant="bodySm">
-            While you share, Wandering sends your current position to the friends you chose and
-            nobody else. It keeps only the newest one, never a history, and deletes it the moment
-            sharing ends. A friend’s phone could still note what it shows, so share with people you
-            trust.
+            {t(
+              'While you share, Wandering sends your current position to the friends you chose and nobody else. It keeps only the newest one, never a history, and deletes it the moment sharing ends. A friend’s phone could still note what it shows, so share with people you trust.',
+            )}
           </Text>
           {friends.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Add a friend first. Being friends shares nothing on its own.
+              {t('Add a friend first. Being friends shares nothing on its own.')}
             </Text>
           ) : null}
           {error ? (
@@ -317,7 +324,7 @@ export default function ShareScreen() {
             </Text>
           ) : null}
           <Button
-            label={offline ? 'Connect to share' : 'Start sharing'}
+            label={offline ? t('Connect to share') : t('Start sharing')}
             onPress={() => void start()}
             loading={busy}
             disabled={!ready}

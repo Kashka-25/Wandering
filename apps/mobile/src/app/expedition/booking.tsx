@@ -38,13 +38,14 @@ import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -107,9 +108,16 @@ function toDraft(b: Booking): Draft {
 
 const KIND_OPTIONS = BOOKING_KINDS.map((k) => ({
   value: k,
-  label: `${KIND_EMOJI[k]} ${KIND_LABEL[k]}`,
+  get label() {
+    return `${KIND_EMOJI[k]} ${KIND_LABEL[k]}`;
+  },
 }));
-const STATUS_OPTIONS = BOOKING_STATUSES.map((s) => ({ value: s, label: BOOKING_STATUS_LABEL[s] }));
+const STATUS_OPTIONS = BOOKING_STATUSES.map((s) => ({
+  value: s,
+  get label() {
+    return BOOKING_STATUS_LABEL[s];
+  },
+}));
 
 const fileSize = (bytes: number) =>
   bytes >= 1024 * 1024
@@ -165,15 +173,15 @@ export default function BookingScreen() {
     const amount = parseAmount(draft.amount);
     const currency = draft.currency.trim().toUpperCase();
     if (amount === 'invalid') {
-      setNote({ text: 'Write the price as a number, like 419 or 1,200.50.', tone: 'error' });
+      setNote({ text: t('Write the price as a number, like 419 or 1,200.50.'), tone: 'error' });
       return;
     }
     if ((amount === null) !== (currency === '')) {
-      setNote({ text: 'A price needs both an amount and a currency.', tone: 'error' });
+      setNote({ text: t('A price needs both an amount and a currency.'), tone: 'error' });
       return;
     }
     if (!draft.title.trim()) {
-      setNote({ text: 'Give the booking a name, like “Lisbon → Mumbai”.', tone: 'error' });
+      setNote({ text: t('Give the booking a name, like “Lisbon → Mumbai”.'), tone: 'error' });
       return;
     }
     const id = bookingId ?? uuidv7(randomBytes);
@@ -206,23 +214,27 @@ export default function BookingScreen() {
         setBookingId(id);
         setCreated(true);
         router.setParams({ bookingId: id });
-        setNote({ text: 'Booking saved. You can attach its tickets below.', tone: 'ok' });
+        setNote({ text: t('Booking saved. You can attach its tickets below.'), tone: 'ok' });
       } else {
-        setNote({ text: 'Booking saved.', tone: 'ok' });
+        setNote({ text: t('Booking saved.'), tone: 'ok' });
       }
     } catch (e) {
-      fail(e, 'That booking could not be saved on this phone.');
+      fail(e, t('That booking could not be saved on this phone.'));
     }
   };
 
   const remove = async () => {
     if (state.status !== 'ready' || !x || !bookingId || !existing) return;
     const ok = await confirm(
-      `Remove ${existing.title}?`,
+      t('Remove {title}?', { title: existing.title }),
       tickets.length
-        ? `Its ${tickets.length === 1 ? 'ticket is' : `${tickets.length} tickets are`} removed too, from every device.`
-        : 'It is removed from every device.',
-      'Remove',
+        ? tn(
+            tickets.length,
+            'Its ticket is removed too, from every device.',
+            'Its {count} tickets are removed too, from every device.',
+          )
+        : t('It is removed from every device.'),
+      t('Remove'),
     );
     if (!ok) return;
     try {
@@ -233,7 +245,7 @@ export default function BookingScreen() {
       notifyLocalChange();
       close();
     } catch (e) {
-      fail(e, 'That booking could not be removed on this phone.');
+      fail(e, t('That booking could not be removed on this phone.'));
     }
   };
 
@@ -255,9 +267,9 @@ export default function BookingScreen() {
         throw e;
       }
       notifyLocalChange();
-      setNote({ text: 'Ticket attached. It stays private to you.', tone: 'ok' });
+      setNote({ text: t('Ticket attached. It stays private to you.'), tone: 'ok' });
     } catch (e) {
-      fail(e, 'That ticket could not be attached.');
+      fail(e, t('That ticket could not be attached.'));
     } finally {
       setBusy(false);
     }
@@ -270,7 +282,7 @@ export default function BookingScreen() {
       await openTicket(doc, client, state.documents);
     } catch (e) {
       setNote({
-        text: e instanceof Error ? e.message : 'That ticket could not be opened.',
+        text: e instanceof Error ? e.message : t('That ticket could not be opened.'),
         tone: 'error',
       });
     }
@@ -279,22 +291,24 @@ export default function BookingScreen() {
   const detach = async (doc: ExpeditionDocument) => {
     if (state.status !== 'ready') return;
     const ok = await confirm(
-      `Remove ${doc.fileName}?`,
-      'The ticket is removed from Wandering on every device. Your own copy elsewhere is not touched.',
-      'Remove',
+      t('Remove {fileName}?', { fileName: doc.fileName }),
+      t(
+        'The ticket is removed from Wandering on every device. Your own copy elsewhere is not touched.',
+      ),
+      t('Remove'),
     );
     if (!ok) return;
     try {
       await state.documents.remove(doc.id);
       notifyLocalChange();
     } catch (e) {
-      fail(e, 'That ticket could not be removed.');
+      fail(e, t('That ticket could not be removed.'));
     }
   };
 
-  const title = existing ? existing.title : 'New booking';
+  const title = existing ? existing.title : t('New booking');
   const header = (
-    <Screen title={title} accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+    <Screen title={title} accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}>
       {q.status === 'loading' || (x && !draft) ? (
         <Card>
           <Skeleton height={96} />
@@ -302,9 +316,11 @@ export default function BookingScreen() {
       ) : (
         <Card>
           <ErrorState
-            title="This booking isn’t here"
+            title={t('This booking isn’t here')}
             message={
-              q.status === 'unavailable' ? q.message : 'It may have been removed on another device.'
+              q.status === 'unavailable'
+                ? q.message
+                : t('It may have been removed on another device.')
             }
           />
         </Card>
@@ -320,7 +336,7 @@ export default function BookingScreen() {
     <Screen
       eyebrow={x.title}
       title={title}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       {note ? (
         <Text
@@ -335,55 +351,55 @@ export default function BookingScreen() {
       <Card tone="parchment">
         <View style={styles.section}>
           <ChoiceGroup
-            label="Status"
+            label={t('Status')}
             options={STATUS_OPTIONS}
             value={draft.status}
             onChange={(status) => set({ status })}
           />
           <ChoiceGroup
-            label="Kind"
+            label={t('Kind')}
             options={KIND_OPTIONS}
             value={draft.kind}
             onChange={(kind) => set({ kind })}
           />
           <TextField
-            label="Name"
+            label={t('Name')}
             value={draft.title}
             onChangeText={(v) => set({ title: v })}
             maxLength={200}
-            placeholder={draft.kind === 'stay' ? 'Guesthouse in Ubud' : 'Lisbon → Mumbai'}
+            placeholder={draft.kind === 'stay' ? t('Guesthouse in Ubud') : t('Lisbon → Mumbai')}
           />
           {draft.kind !== 'stay' ? (
             <View style={styles.row}>
               <View style={styles.grow}>
                 <TextField
-                  label="From"
+                  label={t('From')}
                   value={draft.origin}
                   onChangeText={(v) => set({ origin: v })}
                   maxLength={120}
-                  placeholder="LIS"
+                  placeholder={t('LIS')}
                 />
               </View>
               <View style={styles.grow}>
                 <TextField
-                  label="To"
+                  label={t('To')}
                   value={draft.destination}
                   onChangeText={(v) => set({ destination: v })}
                   maxLength={120}
-                  placeholder="BOM"
+                  placeholder={t('BOM')}
                 />
               </View>
             </View>
           ) : (
             <TextField
-              label="Address or area"
+              label={t('Address or area')}
               value={draft.destination}
               onChangeText={(v) => set({ destination: v })}
               maxLength={120}
             />
           )}
           <TextField
-            label={draft.kind === 'stay' ? 'Hotel or host' : 'Airline or provider'}
+            label={draft.kind === 'stay' ? t('Hotel or host') : t('Airline or provider')}
             value={draft.provider}
             onChangeText={(v) => set({ provider: v })}
             maxLength={120}
@@ -393,9 +409,9 @@ export default function BookingScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">When</Text>
+          <Text variant="h3">{t('When')}</Text>
           <Text variant="caption" color={theme.color.textSecondary}>
-            Local times, as printed on the ticket.
+            {t('Local times, as printed on the ticket.')}
           </Text>
           <View style={styles.row}>
             <View style={styles.grow}>
@@ -409,7 +425,7 @@ export default function BookingScreen() {
             <View style={styles.grow}>
               {draft.startDate ? (
                 <TimeField
-                  label={`${labels.start} time`}
+                  label={t('{start} time', { start: labels.start })}
                   value={draft.startTime}
                   onChange={(v) => set({ startTime: v })}
                 />
@@ -429,7 +445,7 @@ export default function BookingScreen() {
             <View style={styles.grow}>
               {draft.endDate ? (
                 <TimeField
-                  label={`${labels.end} time`}
+                  label={t('{end} time', { end: labels.end })}
                   value={draft.endTime}
                   onChange={(v) => set({ endTime: v })}
                 />
@@ -441,20 +457,20 @@ export default function BookingScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Confirmation</Text>
+          <Text variant="h3">{t('Confirmation')}</Text>
           <TextField
-            label="Booking reference"
+            label={t('Booking reference')}
             value={draft.reference}
             onChangeText={(v) => set({ reference: v })}
             maxLength={64}
             autoCapitalize="characters"
             autoCorrect={false}
-            hint="Kept privately on your devices and your private backup."
+            hint={t('Kept privately on your devices and your private backup.')}
           />
           <View style={styles.row}>
             <View style={styles.grow}>
               <TextField
-                label="Price"
+                label={t('Price')}
                 value={draft.amount}
                 onChangeText={(v) => set({ amount: v })}
                 inputMode="decimal"
@@ -463,42 +479,44 @@ export default function BookingScreen() {
             </View>
             <View style={styles.currency}>
               <TextField
-                label="Currency"
+                label={t('Currency')}
                 value={draft.currency}
                 onChangeText={(v) => set({ currency: v })}
                 autoCapitalize="characters"
                 maxLength={3}
-                placeholder="EUR"
+                placeholder={t('EUR')}
               />
             </View>
           </View>
           <TextField
-            label="Notes"
+            label={t('Notes')}
             value={draft.notes}
             onChangeText={(v) => set({ notes: v })}
             multiline
             maxLength={2000}
-            placeholder="Add a checked bag. 19-hour layover in Abu Dhabi."
+            placeholder={t('Add a checked bag. 19-hour layover in Abu Dhabi.')}
           />
-          <Button label="Save booking" onPress={() => void save()} />
+          <Button label={t('Save booking')} onPress={() => void save()} />
         </View>
       </Card>
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Tickets</Text>
+          <Text variant="h3">{t('Tickets')}</Text>
           {!bookingId ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Save the booking first, then attach its e-ticket or confirmation.
+              {t('Save the booking first, then attach its e-ticket or confirmation.')}
             </Text>
           ) : (
             <>
               <Text variant="caption" color={theme.color.textSecondary}>
-                PDFs, screenshots or photos of a ticket, up to 10 MB each. Only you can open them.
+                {t(
+                  'PDFs, screenshots or photos of a ticket, up to 10 MB each. Only you can open them.',
+                )}
               </Text>
               {tickets.length === 0 ? (
                 <Text variant="bodySm" color={theme.color.textSecondary}>
-                  No tickets attached yet.
+                  {t('No tickets attached yet.')}
                 </Text>
               ) : null}
               {tickets.map((d) => (
@@ -517,22 +535,22 @@ export default function BookingScreen() {
                     <Text variant="caption" color={theme.color.textSecondary}>
                       {fileSize(d.bytes)}
                       {d.uploaded
-                        ? ' · Backed up privately'
-                        : ' · On this phone, backs up when online'}
+                        ? t(' · Backed up privately')
+                        : t(' · On this phone, backs up when online')}
                     </Text>
                   </View>
                   <Button
-                    label="Open"
+                    label={t('Open')}
                     size="compact"
                     variant="secondary"
-                    accessibilityHint={`Open ${d.fileName}`}
+                    accessibilityHint={t('Open {fileName}', { fileName: d.fileName })}
                     onPress={() => void open(d)}
                   />
                   <Button
-                    label="Remove"
+                    label={t('Remove')}
                     size="compact"
                     variant="ghost"
-                    accessibilityHint={`Remove ${d.fileName}`}
+                    accessibilityHint={t('Remove {fileName}', { fileName: d.fileName })}
                     onPress={() => void detach(d)}
                   />
                 </View>
@@ -542,7 +560,7 @@ export default function BookingScreen() {
               ) : (
                 <>
                   <Button
-                    label="Attach a PDF or file"
+                    label={t('Attach a PDF or file')}
                     variant="secondary"
                     disabled={busy}
                     onPress={() => void attach('files')}
@@ -550,7 +568,7 @@ export default function BookingScreen() {
                   <View style={styles.row}>
                     <View style={styles.grow}>
                       <Button
-                        label="From photos"
+                        label={t('From photos')}
                         variant="secondary"
                         disabled={busy}
                         onPress={() => void attach('gallery')}
@@ -558,7 +576,7 @@ export default function BookingScreen() {
                     </View>
                     <View style={styles.grow}>
                       <Button
-                        label="Take a photo"
+                        label={t('Take a photo')}
                         variant="secondary"
                         disabled={busy}
                         onPress={() => void attach('camera')}
@@ -573,7 +591,7 @@ export default function BookingScreen() {
       </Card>
 
       {existing ? (
-        <Button label="Remove booking" variant="destructive" onPress={() => void remove()} />
+        <Button label={t('Remove booking')} variant="destructive" onPress={() => void remove()} />
       ) : null}
     </Screen>
   );

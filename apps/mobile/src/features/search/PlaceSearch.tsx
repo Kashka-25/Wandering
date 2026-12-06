@@ -5,6 +5,7 @@ import { useIsOffline } from '@/lib/useIsOffline';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 import { searchPlaces, type PlaceResult } from './searchApi';
+import { t } from '@/i18n';
 
 const DEBOUNCE_MS = 350;
 
@@ -41,13 +42,13 @@ export function PlaceSearch({
       return;
     }
     const ticket = ++latest.current;
-    const t = setTimeout(async () => {
+    const tmp = setTimeout(async () => {
       setBusy(true);
       try {
         const r = await searchPlaces(client, text, nearRef.current());
         if (ticket !== latest.current) return; // a newer search has started
         setResults(r);
-        setMessage(r.length === 0 ? `Nothing found for “${text}”.` : null);
+        setMessage(r.length === 0 ? t('Nothing found for “{text}”.', { text }) : null);
       } catch (e) {
         if (ticket !== latest.current) return;
         setResults(null);
@@ -56,7 +57,7 @@ export function PlaceSearch({
         if (ticket === latest.current) setBusy(false);
       }
     }, DEBOUNCE_MS);
-    return () => clearTimeout(t);
+    return () => clearTimeout(tmp);
   }, [q, offline, client]);
 
   const choose = (r: PlaceResult) => {
@@ -70,18 +71,18 @@ export function PlaceSearch({
       <TextInput
         value={q}
         onChangeText={setQ}
-        placeholder={offline ? 'Search needs a connection' : 'Search for a place'}
+        placeholder={offline ? t('Search needs a connection') : t('Search for a place')}
         placeholderTextColor={theme.color.textSecondary}
         editable={!offline}
-        accessibilityLabel="Search for a place"
-        accessibilityHint="Results appear below as you type"
+        accessibilityLabel={t('Search for a place')}
+        accessibilityHint={t('Results appear below as you type')}
         autoCorrect={false}
         returnKeyType="search"
         style={styles.input}
       />
       {busy ? (
         <Text variant="caption" color={theme.color.textSecondary} style={styles.status}>
-          Searching…
+          {t('Searching…')}
         </Text>
       ) : null}
       {message ? (
@@ -95,7 +96,7 @@ export function PlaceSearch({
         </Text>
       ) : null}
       {results && results.length > 0 ? (
-        <View style={styles.list} accessibilityRole="list" accessibilityLabel="Search results">
+        <View style={styles.list} accessibilityRole="list" accessibilityLabel={t('Search results')}>
           {results.map((r) => (
             <Pressable
               key={r.placeRef}
@@ -113,7 +114,7 @@ export function PlaceSearch({
             </Pressable>
           ))}
           <Text variant="caption" color={theme.color.textSecondary} style={styles.credit}>
-            Search by Photon · © OpenStreetMap contributors
+            {t('Search by Photon · © OpenStreetMap contributors')}
           </Text>
         </View>
       ) : null}

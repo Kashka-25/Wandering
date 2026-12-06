@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { LocalDatabase } from '@wandering/local-data';
+import { t, intlLocale } from '@/i18n';
 
 /** The owner's privacy settings (DATABASE_SCHEMA §1, `user_settings`). Owner-only on the server. */
 export interface UserSettings {
@@ -31,7 +32,7 @@ const CACHE_KEY = 'cache.user_settings';
 /** Last settings seen from the server, kept in the encrypted local database for offline viewing. */
 export async function readCachedSettings(db: LocalDatabase | null): Promise<UserSettings | null> {
   if (!db) return null;
-  const row = await db.first<{ value: string }>('SELECT value FROM sync_meta WHERE key = ?', [
+  const row = await db.first<{ value: string }>(t('SELECT value FROM sync_meta WHERE key = ?'), [
     CACHE_KEY,
   ]);
   if (!row) return null;
@@ -62,7 +63,7 @@ export async function loadSettings(
     .select(COLUMNS)
     .eq('user_id', userId)
     .single();
-  if (error) throw new Error('Your settings could not be loaded. Check your connection.');
+  if (error) throw new Error(t('Your settings could not be loaded. Check your connection.'));
   const s = data as UserSettings;
   await cacheSettings(db, s);
   return s;
@@ -84,7 +85,7 @@ export async function saveSettings(
   if (error)
     return {
       ok: false,
-      message: 'That change could not be saved. Check your connection and try again.',
+      message: t('That change could not be saved. Check your connection and try again.'),
     };
   const s = data as UserSettings;
   await cacheSettings(db, s);
@@ -105,10 +106,10 @@ export interface ExportDocument {
 export async function fetchExport(client: SupabaseClient): Promise<ExportDocument> {
   const { data, error } = await client.rpc('export_my_data');
   if (error || !data)
-    throw new Error('Your export could not be prepared. Check your connection and try again.');
+    throw new Error(t('Your export could not be prepared. Check your connection and try again.'));
   const doc = data as ExportDocument;
   if (doc.format !== 'wandering-export' || doc.version !== 1)
-    throw new Error('The server sent an export this app does not recognise.');
+    throw new Error(t('The server sent an export this app does not recognise.'));
   return doc;
 }
 
@@ -131,25 +132,25 @@ export async function loadDeletionRequest(client: SupabaseClient): Promise<Delet
     .select('requested_at, scheduled_for')
     .is('cancelled_at', null)
     .maybeSingle();
-  if (error) throw new Error('Your account status could not be loaded. Check your connection.');
+  if (error) throw new Error(t('Your account status could not be loaded. Check your connection.'));
   return (data as DeletionRequest | null) ?? null;
 }
 
 export async function requestDeletion(client: SupabaseClient): Promise<DeletionRequest> {
   const { data, error } = await client.rpc('request_account_deletion');
   if (error || !data)
-    throw new Error('The deletion could not be scheduled. Check your connection and try again.');
+    throw new Error(t('The deletion could not be scheduled. Check your connection and try again.'));
   return data as DeletionRequest;
 }
 
 export async function cancelDeletion(client: SupabaseClient): Promise<void> {
   const { error } = await client.rpc('cancel_account_deletion');
   if (error)
-    throw new Error('The deletion could not be cancelled. Check your connection and try again.');
+    throw new Error(t('The deletion could not be cancelled. Check your connection and try again.'));
 }
 
 /** "Thursday 12 November 2026" in the reader's locale. */
-export function formatDay(iso: string, locale?: string): string {
+export function formatDay(iso: string, locale: string | undefined = intlLocale()): string {
   return new Date(iso).toLocaleDateString(locale, {
     weekday: 'long',
     day: 'numeric',

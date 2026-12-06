@@ -9,6 +9,7 @@ import { ImmersiveProvider, useImmersive } from '@/features/map/immersive';
 import { LivingCompass } from '@/ui/LivingCompass';
 
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /**
  * Four destinations plus the central Compass capture action (DESIGN_SYSTEM §8).
@@ -59,12 +60,12 @@ function TabsWithCompass({
       >
         <Tabs.Screen
           name="atlas"
-          options={{ title: 'Atlas', tabBarIcon: ({ color }) => <AtlasIcon color={color} /> }}
+          options={{ title: t('Atlas'), tabBarIcon: ({ color }) => <AtlasIcon color={color} /> }}
         />
         <Tabs.Screen
           name="social"
           options={{
-            title: 'Social',
+            title: t('Social'),
             tabBarIcon: ({ color }) => <SocialIcon color={color} />,
             tabBarBadge: unread > 0 ? (unread > 9 ? '9+' : unread) : undefined,
             tabBarBadgeStyle: { backgroundColor: theme.social.accent },
@@ -73,13 +74,13 @@ function TabsWithCompass({
         <Tabs.Screen
           name="compass"
           options={{
-            title: 'Capture',
+            title: t('Capture'),
             tabBarButton: () => (
               <View style={styles.compassSlot}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Capture"
-                  accessibilityHint="Opens private and sharing actions"
+                  accessibilityLabel={t('Capture')}
+                  accessibilityHint={t('Opens private and sharing actions')}
                   onPress={() => router.push('/capture')}
                   style={({ pressed }) => [
                     styles.compass,
@@ -99,11 +100,14 @@ function TabsWithCompass({
         />
         <Tabs.Screen
           name="plan"
-          options={{ title: 'Plan', tabBarIcon: ({ color }) => <PlanIcon color={color} /> }}
+          options={{ title: t('Plan'), tabBarIcon: ({ color }) => <PlanIcon color={color} /> }}
         />
         <Tabs.Screen
           name="journal"
-          options={{ title: 'Journal', tabBarIcon: ({ color }) => <JournalIcon color={color} /> }}
+          options={{
+            title: t('Journal'),
+            tabBarIcon: ({ color }) => <JournalIcon color={color} />,
+          }}
         />
       </Tabs>
       {immersive ? (
@@ -111,8 +115,10 @@ function TabsWithCompass({
         <View style={[styles.floating, { bottom: insets.bottom + 24 }]} pointerEvents="box-none">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Capture"
-            accessibilityHint="Opens private and sharing actions. Tap the map to bring the menus back."
+            accessibilityLabel={t('Capture')}
+            accessibilityHint={t(
+              'Opens private and sharing actions. Tap the map to bring the menus back.',
+            )}
             onPress={() => router.push('/capture')}
             style={({ pressed }) => [
               styles.compass,

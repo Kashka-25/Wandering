@@ -6,6 +6,7 @@ import { sendPosition, untilLabel, type Precision } from '@/features/social/shar
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/ui/theme';
 import { hasBackgroundLocation } from './backgroundTracker';
+import { t } from '@/i18n';
 
 /**
  * Live location sharing's own background service (PRIVACY_MODEL §4: independent of journey
@@ -120,8 +121,10 @@ export async function startLiveShare(
       distanceInterval: session.precision === 'precise' ? 25 : 250,
       pausesUpdatesAutomatically: false,
       foregroundService: {
-        notificationTitle: 'Wandering is sharing your location',
-        notificationBody: `With the friends you chose. ${untilLabel(session.expires_at)}. Open Wandering to stop.`,
+        notificationTitle: t('Wandering is sharing your location'),
+        notificationBody: t('With the friends you chose. {untilLabel}. Open Wandering to stop.', {
+          untilLabel: untilLabel(session.expires_at),
+        }),
         notificationColor: theme.social.accent,
         killServiceOnDestroy: false,
       },

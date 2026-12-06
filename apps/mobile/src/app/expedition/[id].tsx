@@ -45,13 +45,14 @@ import { DateField } from '@/ui/DateField';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -138,7 +139,10 @@ export default function ExpeditionScreen() {
       if (place.status !== 'planned' && canTransition(place.status, 'planned'))
         await state.destinations.setStatus(place.id, 'planned');
       if (x.itinerary.some((s) => s.destinationId === place.id)) {
-        setNote({ text: `${place.name} is already in this itinerary.`, tone: 'ok' });
+        setNote({
+          text: t('{name} is already in this itinerary.', { name: place.name }),
+          tone: 'ok',
+        });
         return;
       }
       await state.expeditions.update(x.id, (cur) => ({
@@ -147,13 +151,13 @@ export default function ExpeditionScreen() {
       notifyLocalChange();
       setNote({
         text: known
-          ? `${place.name} added to the itinerary.`
-          : `${place.name} added to the itinerary and saved to your atlas.`,
+          ? t('{name} added to the itinerary.', { name: place.name })
+          : t('{name} added to the itinerary and saved to your atlas.', { name: place.name }),
         tone: 'ok',
       });
     } catch (e) {
       setNote({
-        text: e instanceof ValidationError ? e.message : 'That place could not be added.',
+        text: e instanceof ValidationError ? e.message : t('That place could not be added.'),
         tone: 'error',
       });
     }
@@ -183,7 +187,7 @@ export default function ExpeditionScreen() {
         text:
           e instanceof ValidationError
             ? e.message
-            : 'That change could not be saved on this phone.',
+            : t('That change could not be saved on this phone.'),
         tone: 'error',
       });
     }
@@ -194,11 +198,11 @@ export default function ExpeditionScreen() {
     const amount = parseAmount(draft.amount);
     const currency = draft.currency.trim().toUpperCase();
     if (amount === 'invalid') {
-      setNote({ text: 'Write the budget as a number, like 1200 or 1,200.50.', tone: 'error' });
+      setNote({ text: t('Write the budget as a number, like 1200 or 1,200.50.'), tone: 'error' });
       return;
     }
     if ((amount === null) !== (currency === '')) {
-      setNote({ text: 'A budget needs both an amount and a currency.', tone: 'error' });
+      setNote({ text: t('A budget needs both an amount and a currency.'), tone: 'error' });
       return;
     }
     void change(
@@ -211,16 +215,18 @@ export default function ExpeditionScreen() {
         intention: draft.intention,
         prepNotes: draft.prepNotes,
       }),
-      'Details saved.',
+      t('Details saved.'),
     );
   };
 
   const remove = async () => {
     if (state.status !== 'ready' || !x) return;
     const ok = await confirm(
-      `Delete ${x.title}?`,
-      'The expedition, its bookings and attached tickets are removed from every device. Its places stay in your atlas.',
-      'Delete',
+      t('Delete {title}?', { title: x.title }),
+      t(
+        'The expedition, its bookings and attached tickets are removed from every device. Its places stay in your atlas.',
+      ),
+      t('Delete'),
     );
     if (!ok) return;
     await state.expeditions.remove(x.id);
@@ -231,8 +237,8 @@ export default function ExpeditionScreen() {
   if (q.status === 'loading' || (x && !draft)) {
     return (
       <Screen
-        title="Expedition"
-        accessory={<Button label="Close" variant="ghost" onPress={close} />}
+        title={t('Expedition')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
       >
         <Card>
           <Skeleton height={96} />
@@ -243,14 +249,16 @@ export default function ExpeditionScreen() {
   if (q.status === 'unavailable' || !x || !draft) {
     return (
       <Screen
-        title="Expedition"
-        accessory={<Button label="Close" variant="ghost" onPress={close} />}
+        title={t('Expedition')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
       >
         <Card>
           <ErrorState
-            title="This expedition isn’t here"
+            title={t('This expedition isn’t here')}
             message={
-              q.status === 'unavailable' ? q.message : 'It may have been deleted on another device.'
+              q.status === 'unavailable'
+                ? q.message
+                : t('It may have been deleted on another device.')
             }
           />
         </Card>
@@ -268,7 +276,7 @@ export default function ExpeditionScreen() {
       subtitle={[STATUS_LABEL[x.status], when, x.budget ? formatBudget(x.budget) : null]
         .filter(Boolean)
         .join(' · ')}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       {note ? (
         <Text
@@ -282,10 +290,10 @@ export default function ExpeditionScreen() {
 
       <Card tone="parchment">
         <View style={styles.section}>
-          <Text variant="h3">Bookings</Text>
+          <Text variant="h3">{t('Bookings')}</Text>
           {x.bookings.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Keep every flight, stay and transfer in one place, with its tickets attached.
+              {t('Keep every flight, stay and transfer in one place, with its tickets attached.')}
             </Text>
           ) : (
             <Text variant="caption" color={theme.color.textSecondary}>
@@ -300,7 +308,7 @@ export default function ExpeditionScreen() {
               when,
               route,
               b.provider,
-              files ? `${files} ${files === 1 ? 'ticket' : 'tickets'}` : null,
+              files ? tn(files, '{count} ticket', '{count} tickets') : null,
             ].filter(Boolean);
             return (
               <Pressable
@@ -347,7 +355,7 @@ export default function ExpeditionScreen() {
             );
           })}
           <Button
-            label="Add a booking"
+            label={t('Add a booking')}
             variant="secondary"
             onPress={() =>
               router.push({ pathname: '/expedition/booking', params: { expeditionId: x.id } })
@@ -358,20 +366,20 @@ export default function ExpeditionScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Itinerary</Text>
+          <Text variant="h3">{t('Itinerary')}</Text>
           {x.itinerary.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              No places yet.
+              {t('No places yet.')}
             </Text>
           ) : null}
           {x.itinerary.map((stop, i) => {
             const p = byId.get(stop.destinationId);
-            const name = p?.name ?? 'A place you removed';
+            const name = p?.name ?? t('A place you removed');
             return (
               <View
                 key={stop.destinationId}
                 style={styles.stopBlock}
-                accessibilityLabel={`Stop ${i + 1}: ${name}`}
+                accessibilityLabel={t('Stop {number}: {name}', { number: i + 1, name })}
               >
                 <View style={styles.stop}>
                   <Text variant="label" style={styles.number}>
@@ -383,8 +391,8 @@ export default function ExpeditionScreen() {
                   </Text>
                   <IconButton
                     icon={ArrowUpIcon}
-                    label="Up"
-                    hint={`Move ${name} earlier`}
+                    label={t('Up')}
+                    hint={t('Move {name} earlier', { name })}
                     disabled={i === 0}
                     onPress={() =>
                       void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i - 1) }))
@@ -392,8 +400,8 @@ export default function ExpeditionScreen() {
                   />
                   <IconButton
                     icon={ArrowDownIcon}
-                    label="Down"
-                    hint={`Move ${name} later`}
+                    label={t('Down')}
+                    hint={t('Move {name} later', { name })}
                     disabled={i === x.itinerary.length - 1}
                     onPress={() =>
                       void change((cur) => ({ itinerary: moveItem(cur.itinerary, i, i + 1) }))
@@ -401,8 +409,8 @@ export default function ExpeditionScreen() {
                   />
                   <IconButton
                     icon={RemoveIcon}
-                    label="Remove"
-                    hint={`Remove ${name} from the itinerary`}
+                    label={t('Remove')}
+                    hint={t('Remove {name} from the itinerary', { name })}
                     tone="danger"
                     onPress={() =>
                       void change((cur) => ({
@@ -419,7 +427,7 @@ export default function ExpeditionScreen() {
           {adding ? (
             <View style={styles.searchBlock}>
               <Text variant="caption" color={theme.color.textSecondary}>
-                Search for any city, town or spot, or pick one from your atlas below.
+                {t('Search for any city, town or spot, or pick one from your atlas below.')}
               </Text>
               <PlaceSearch near={searchNear} onChoose={(r) => void addSearched(r)} />
             </View>
@@ -427,15 +435,16 @@ export default function ExpeditionScreen() {
           {adding ? (
             notYet.length === 0 ? (
               <Text variant="bodySm" color={theme.color.textSecondary}>
-                Every place in your atlas is already in this expedition. Search above to add a new
-                one.
+                {t(
+                  'Every place in your atlas is already in this expedition. Search above to add a new one.',
+                )}
               </Text>
             ) : (
               notYet.map((p) => (
                 <Pressable
                   key={p.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Add ${p.name}`}
+                  accessibilityLabel={t('Add {name}', { name: p.name })}
                   style={styles.pick}
                   onPress={() => {
                     setAdding(false);
@@ -451,7 +460,7 @@ export default function ExpeditionScreen() {
             )
           ) : null}
           <Button
-            label={adding ? 'Done adding' : 'Add a place'}
+            label={adding ? t('Done adding') : t('Add a place')}
             variant="secondary"
             onPress={() => setAdding((a) => !a)}
           />
@@ -460,12 +469,12 @@ export default function ExpeditionScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Routes</Text>
+          <Text variant="h3">{t('Routes')}</Text>
           {routes.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
               {x.itinerary.length >= 2
-                ? 'Draw the way between your stops, and see how far it is.'
-                : 'Draw the way you’ll travel, through your places or any spot on the map.'}
+                ? t('Draw the way between your stops, and see how far it is.')
+                : t('Draw the way you’ll travel, through your places or any spot on the map.')}
             </Text>
           ) : null}
           {routes.map((r) => (
@@ -485,7 +494,7 @@ export default function ExpeditionScreen() {
             </Pressable>
           ))}
           <Button
-            label="Draw a route"
+            label={t('Draw a route')}
             variant="secondary"
             onPress={() => router.push({ pathname: '/route/new', params: { expeditionId: x.id } })}
           />
@@ -494,10 +503,10 @@ export default function ExpeditionScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Journeys</Text>
+          <Text variant="h3">{t('Journeys')}</Text>
           {journeys.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Record the way you actually travel. It stays private, like everything here.
+              {t('Record the way you actually travel. It stays private, like everything here.')}
             </Text>
           ) : null}
           {journeys.map((j) => (
@@ -517,7 +526,7 @@ export default function ExpeditionScreen() {
             </Pressable>
           ))}
           <Button
-            label="Record a journey"
+            label={t('Record a journey')}
             variant="secondary"
             onPress={() =>
               router.push({
@@ -534,7 +543,7 @@ export default function ExpeditionScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Checklist</Text>
+          <Text variant="h3">{t('Checklist')}</Text>
           {checklistProgress(x) ? (
             <Text variant="caption" color={theme.color.textSecondary}>
               {checklistProgress(x)}
@@ -567,10 +576,10 @@ export default function ExpeditionScreen() {
                 </Text>
               </Pressable>
               <Button
-                label="Remove"
+                label={t('Remove')}
                 size="compact"
                 variant="ghost"
-                accessibilityHint={`Remove “${item.label}” from the checklist`}
+                accessibilityHint={t('Remove “{label}” from the checklist', { label: item.label })}
                 onPress={() =>
                   void change((cur) => ({
                     checklist: cur.checklist.filter((c) => c.id !== item.id),
@@ -582,7 +591,7 @@ export default function ExpeditionScreen() {
           <View style={styles.row}>
             <View style={styles.grow}>
               <TextField
-                label="New item"
+                label={t('New item')}
                 value={newItem}
                 onChangeText={setNewItem}
                 maxLength={200}
@@ -590,7 +599,7 @@ export default function ExpeditionScreen() {
             </View>
           </View>
           <Button
-            label="Add to checklist"
+            label={t('Add to checklist')}
             variant="secondary"
             disabled={!newItem.trim()}
             onPress={() => {
@@ -606,9 +615,9 @@ export default function ExpeditionScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Travelling with</Text>
+          <Text variant="h3">{t('Travelling with')}</Text>
           <Text variant="caption" color={theme.color.textSecondary}>
-            Names only, for your own notes. Adding someone shares nothing with them.
+            {t('Names only, for your own notes. Adding someone shares nothing with them.')}
           </Text>
           {x.companions.map((c, i) => (
             <View key={`${c.name}-${i}`} style={styles.stop}>
@@ -616,10 +625,10 @@ export default function ExpeditionScreen() {
                 {c.name}
               </Text>
               <Button
-                label="Remove"
+                label={t('Remove')}
                 size="compact"
                 variant="ghost"
-                accessibilityHint={`Remove ${c.name}`}
+                accessibilityHint={t('Remove {name}', { name: c.name })}
                 onPress={() =>
                   void change((cur) => ({ companions: cur.companions.filter((_, j) => j !== i) }))
                 }
@@ -627,13 +636,13 @@ export default function ExpeditionScreen() {
             </View>
           ))}
           <TextField
-            label="Name"
+            label={t('Name')}
             value={newCompanion}
             onChangeText={setNewCompanion}
             maxLength={80}
           />
           <Button
-            label="Add companion"
+            label={t('Add companion')}
             variant="secondary"
             disabled={!newCompanion.trim()}
             onPress={() => {
@@ -647,15 +656,15 @@ export default function ExpeditionScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Details</Text>
+          <Text variant="h3">{t('Details')}</Text>
           <TextField
-            label="Title"
+            label={t('Title')}
             value={draft.title}
             onChangeText={(v) => setDraft({ ...draft, title: v })}
             maxLength={200}
           />
           <TextField
-            label="Region"
+            label={t('Region')}
             value={draft.regionName}
             onChangeText={(v) => setDraft({ ...draft, regionName: v })}
             maxLength={200}
@@ -663,7 +672,7 @@ export default function ExpeditionScreen() {
           <View style={styles.row}>
             <View style={styles.grow}>
               <DateField
-                label="Start"
+                label={t('Start')}
                 value={draft.startDate}
                 onChange={(v) =>
                   setDraft({
@@ -677,7 +686,7 @@ export default function ExpeditionScreen() {
             </View>
             <View style={styles.grow}>
               <DateField
-                label="End"
+                label={t('End')}
                 value={draft.endDate}
                 onChange={(v) => setDraft({ ...draft, endDate: v })}
                 optional
@@ -688,7 +697,7 @@ export default function ExpeditionScreen() {
           <View style={styles.row}>
             <View style={styles.grow}>
               <TextField
-                label="Budget"
+                label={t('Budget')}
                 value={draft.amount}
                 onChangeText={(v) => setDraft({ ...draft, amount: v })}
                 inputMode="decimal"
@@ -697,31 +706,31 @@ export default function ExpeditionScreen() {
             </View>
             <View style={styles.currency}>
               <TextField
-                label="Currency"
+                label={t('Currency')}
                 value={draft.currency}
                 onChangeText={(v) => setDraft({ ...draft, currency: v })}
                 autoCapitalize="characters"
                 maxLength={3}
-                placeholder="EUR"
+                placeholder={t('EUR')}
               />
             </View>
           </View>
           <TextField
-            label="Intention"
+            label={t('Intention')}
             value={draft.intention}
             onChangeText={(v) => setDraft({ ...draft, intention: v })}
             multiline
             maxLength={2000}
-            hint="Why this journey, in a sentence or two."
+            hint={t('Why this journey, in a sentence or two.')}
           />
           <TextField
-            label="Preparation notes"
+            label={t('Preparation notes')}
             value={draft.prepNotes}
             onChangeText={(v) => setDraft({ ...draft, prepNotes: v })}
             multiline
             maxLength={20000}
           />
-          <Button label="Save details" onPress={saveDetails} />
+          <Button label={t('Save details')} onPress={saveDetails} />
         </View>
       </Card>
 
@@ -730,24 +739,28 @@ export default function ExpeditionScreen() {
           {x.status === 'planning' ? (
             <>
               <Button
-                label="Mark completed"
+                label={t('Mark completed')}
                 variant="secondary"
-                onPress={() => void change(() => ({ status: 'completed' }), 'Marked completed.')}
+                onPress={() => void change(() => ({ status: 'completed' }), t('Marked completed.'))}
               />
               <Button
-                label="Set aside"
+                label={t('Set aside')}
                 variant="ghost"
-                onPress={() => void change(() => ({ status: 'abandoned' }), 'Set aside.')}
+                onPress={() => void change(() => ({ status: 'abandoned' }), t('Set aside.'))}
               />
             </>
           ) : (
             <Button
-              label="Back to planning"
+              label={t('Back to planning')}
               variant="secondary"
-              onPress={() => void change(() => ({ status: 'planning' }), 'Back to planning.')}
+              onPress={() => void change(() => ({ status: 'planning' }), t('Back to planning.'))}
             />
           )}
-          <Button label="Delete expedition" variant="destructive" onPress={() => void remove()} />
+          <Button
+            label={t('Delete expedition')}
+            variant="destructive"
+            onPress={() => void remove()}
+          />
         </View>
       </Card>
     </Screen>
