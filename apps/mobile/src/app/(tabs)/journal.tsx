@@ -300,15 +300,12 @@ export default function JournalScreen() {
                   <Pressable
                     key={j.id}
                     accessibilityRole="button"
-                    accessibilityLabel={t(
-                      'Review: {mode}, {dayLabel}, {timeLabel}, {formatDistance}',
-                      {
-                        mode: TRAVEL_MODE_LABEL[j.travelMode],
-                        dayLabel: dayLabel(j.startedAt),
-                        timeLabel: timeLabel(j.startedAt),
-                        formatDistance: formatDistance(j.distanceM),
-                      },
-                    )}
+                    accessibilityLabel={t('Review: {mode}, {dayLabel}, {timeLabel}, {distance}', {
+                      mode: TRAVEL_MODE_LABEL[j.travelMode],
+                      dayLabel: dayLabel(j.startedAt),
+                      timeLabel: timeLabel(j.startedAt),
+                      distance: formatDistance(j.distanceM),
+                    })}
                     onPress={() => router.push({ pathname: '/journey/[id]', params: { id: j.id } })}
                     style={styles.reviewRow}
                   >
@@ -356,7 +353,7 @@ export default function JournalScreen() {
                   key={tmp}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: tag === tmp }}
-                  accessibilityLabel={t('Tag {tmp}', { tmp })}
+                  accessibilityLabel={t('Tag {tag}', { tag: tmp })}
                   onPress={() => setTag(tag === tmp ? null : tmp)}
                   style={[styles.tag, tag === tmp && styles.tagOn]}
                 >

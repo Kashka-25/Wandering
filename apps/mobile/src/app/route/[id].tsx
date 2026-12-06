@@ -143,7 +143,7 @@ export default function RouteScreen() {
   const addWaypoint = (w: RouteWaypoint) => {
     if (r && r.waypoints.length >= MAX_WAYPOINTS) {
       setNote({
-        text: t('A route can have up to {MAX_WAYPOINTS} waypoints.', { MAX_WAYPOINTS }),
+        text: t('A route can have up to {max} waypoints.', { max: MAX_WAYPOINTS }),
         tone: 'error',
       });
       return;
@@ -283,8 +283,8 @@ export default function RouteScreen() {
                 distance: formatDistance(legs.reduce((s, d) => s + d, 0)),
               })}
             >
-              {t('{formatDistance} in all, as the crow flies', {
-                formatDistance: formatDistance(legs.reduce((s, d) => s + d, 0)),
+              {t('{distance} in all, as the crow flies', {
+                distance: formatDistance(legs.reduce((s, d) => s + d, 0)),
               })}
             </Text>
           ) : (
@@ -304,8 +304,8 @@ export default function RouteScreen() {
                     variant="caption"
                     color={theme.color.textSecondary}
                     style={styles.leg}
-                    accessibilityLabel={t('{formatDistance} from the waypoint before', {
-                      formatDistance: formatDistance(legs[i - 1] ?? 0),
+                    accessibilityLabel={t('{distance} from the waypoint before', {
+                      distance: formatDistance(legs[i - 1] ?? 0),
                     })}
                   >
                     ↓ {formatDistance(legs[i - 1] ?? 0)}

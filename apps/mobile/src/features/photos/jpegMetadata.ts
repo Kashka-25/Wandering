@@ -41,7 +41,7 @@ export function findJpegMetadata(bytes: Uint8Array): MetadataKind[] {
         startsWith(bytes, data, 'http://ns.adobe.com/xmp')
       )
         found.add('xmp');
-    } else if (marker === 0xed && startsWith(bytes, data, t('Photoshop 3.0'))) {
+    } else if (marker === 0xed && startsWith(bytes, data, 'Photoshop 3.0')) {
       found.add('iptc');
     }
     i += 2 + length;

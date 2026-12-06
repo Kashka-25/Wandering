@@ -41,16 +41,14 @@ export async function openLocalDatabase(userId: string): Promise<LocalDatabase> 
   const key = await getOrCreateDatabaseKey(userId);
   const native = await SQLite.openDatabaseAsync(databaseFileName(userId));
   try {
-    await native.execAsync(t('PRAGMA key = "x\'{key}\'"', { key }));
-    const cipher = await native.getFirstAsync<{ cipher_version: string }>(
-      t('PRAGMA cipher_version'),
-    );
+    await native.execAsync(`PRAGMA key = "x'${key}'"`);
+    const cipher = await native.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
     if (!cipher?.cipher_version) {
       throw new LocalStorageUnavailableError(
         t('This build cannot encrypt local data, so it will not store any.'),
       );
     }
-    await native.execAsync(t('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;'));
+    await native.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
     const db = new LocalDatabase(expoSqliteDriver(native));
     await migrate(db);
     return db;

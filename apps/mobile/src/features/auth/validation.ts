@@ -24,7 +24,7 @@ export function emailError(email: string): string | undefined {
 export function passwordError(password: string): string | undefined {
   return password.length >= MIN_PASSWORD_LENGTH
     ? undefined
-    : t('Use at least {MIN_PASSWORD_LENGTH} characters.', { MIN_PASSWORD_LENGTH });
+    : t('Use at least {min} characters.', { min: MIN_PASSWORD_LENGTH });
 }
 
 export function handleError(handle: string): string | undefined {
@@ -90,7 +90,7 @@ export function friendlyAuthError(
     return t('An account with this email already exists. Sign in instead.');
   }
   if (code === 'weak_password' || msg.includes('password should')) {
-    return t('Choose a stronger password (at least {MIN_PASSWORD_LENGTH} characters).', {
+    return t('Choose a stronger password (at least {min} characters).', {
       MIN_PASSWORD_LENGTH,
     });
   }

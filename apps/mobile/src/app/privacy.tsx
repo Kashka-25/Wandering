@@ -404,8 +404,8 @@ export default function PrivacyScreen() {
           ) : deletion ? (
             <>
               <Text variant="body" color={theme.color.danger} accessibilityRole="alert">
-                {t('Your account will be deleted on {formatDay}.', {
-                  formatDay: formatDay(deletion.scheduled_for),
+                {t('Your account will be deleted on {day}.', {
+                  day: formatDay(deletion.scheduled_for),
                 })}
               </Text>
               <Text variant="bodySm" color={theme.color.textSecondary}>

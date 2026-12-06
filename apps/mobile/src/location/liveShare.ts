@@ -122,8 +122,8 @@ export async function startLiveShare(
       pausesUpdatesAutomatically: false,
       foregroundService: {
         notificationTitle: t('Wandering is sharing your location'),
-        notificationBody: t('With the friends you chose. {untilLabel}. Open Wandering to stop.', {
-          untilLabel: untilLabel(session.expires_at),
+        notificationBody: t('With the friends you chose. {until}. Open Wandering to stop.', {
+          until: untilLabel(session.expires_at),
         }),
         notificationColor: theme.social.accent,
         killServiceOnDestroy: false,

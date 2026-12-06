@@ -377,7 +377,7 @@ export default function BookingScreen() {
                   value={draft.origin}
                   onChangeText={(v) => set({ origin: v })}
                   maxLength={120}
-                  placeholder={t('LIS')}
+                  placeholder="LIS"
                 />
               </View>
               <View style={styles.grow}>
@@ -386,7 +386,7 @@ export default function BookingScreen() {
                   value={draft.destination}
                   onChangeText={(v) => set({ destination: v })}
                   maxLength={120}
-                  placeholder={t('BOM')}
+                  placeholder="BOM"
                 />
               </View>
             </View>
@@ -484,7 +484,7 @@ export default function BookingScreen() {
                 onChangeText={(v) => set({ currency: v })}
                 autoCapitalize="characters"
                 maxLength={3}
-                placeholder={t('EUR')}
+                placeholder="EUR"
               />
             </View>
           </View>

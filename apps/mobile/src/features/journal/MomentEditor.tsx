@@ -236,7 +236,7 @@ export function MomentEditor({
           </View>
         ) : (
           <Text variant="caption" color={theme.color.textSecondary}>
-            {t('{MAX_PHOTOS_PER_MOMENT} photos is the most a Moment can hold.', {
+            {t('{max} photos is the most a Moment can hold.', {
               MAX_PHOTOS_PER_MOMENT,
             })}
           </Text>

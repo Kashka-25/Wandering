@@ -11,7 +11,10 @@ import { t, tn } from '@/i18n';
 /** "+0.7 km longer", "0.3 km shorter", "about the same". */
 export function differenceWords(differenceM: number, plannedM: number): string {
   if (Math.abs(differenceM) < Math.max(50, plannedM * 0.03)) return t('About the same distance');
-  return `${formatDistance(Math.abs(differenceM))} ${differenceM > 0 ? 'longer' : 'shorter'}`;
+  const distance = formatDistance(Math.abs(differenceM));
+  return differenceM > 0
+    ? t('{distance} longer', { distance })
+    : t('{distance} shorter', { distance });
 }
 
 /**
@@ -42,8 +45,8 @@ export function PlanComparisonCard({
           <View
             style={styles.stat}
             accessible
-            accessibilityLabel={t('Planned: {formatDistance}', {
-              formatDistance: formatDistance(c.plannedM),
+            accessibilityLabel={t('Planned: {distance}', {
+              distance: formatDistance(c.plannedM),
             })}
           >
             <Text variant="caption" color={theme.color.textSecondary}>
@@ -54,8 +57,8 @@ export function PlanComparisonCard({
           <View
             style={styles.stat}
             accessible
-            accessibilityLabel={t('Recorded: {formatDistance}', {
-              formatDistance: formatDistance(c.recordedM),
+            accessibilityLabel={t('Recorded: {distance}', {
+              distance: formatDistance(c.recordedM),
             })}
           >
             <Text variant="caption" color={theme.color.textSecondary}>
@@ -65,8 +68,8 @@ export function PlanComparisonCard({
           </View>
         </View>
         <Text variant="bodySm">
-          {t('{differenceWords}. {share}% of your path followed the plan.', {
-            differenceWords: differenceWords(c.differenceM, c.plannedM),
+          {t('{difference}. {share}% of your path followed the plan.', {
+            difference: differenceWords(c.differenceM, c.plannedM),
             share,
           })}
         </Text>

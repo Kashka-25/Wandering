@@ -711,7 +711,7 @@ export default function ExpeditionScreen() {
                 onChangeText={(v) => setDraft({ ...draft, currency: v })}
                 autoCapitalize="characters"
                 maxLength={3}
-                placeholder={t('EUR')}
+                placeholder="EUR"
               />
             </View>
           </View>

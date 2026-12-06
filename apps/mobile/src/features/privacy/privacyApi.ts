@@ -32,7 +32,7 @@ const CACHE_KEY = 'cache.user_settings';
 /** Last settings seen from the server, kept in the encrypted local database for offline viewing. */
 export async function readCachedSettings(db: LocalDatabase | null): Promise<UserSettings | null> {
   if (!db) return null;
-  const row = await db.first<{ value: string }>(t('SELECT value FROM sync_meta WHERE key = ?'), [
+  const row = await db.first<{ value: string }>('SELECT value FROM sync_meta WHERE key = ?', [
     CACHE_KEY,
   ]);
   if (!row) return null;

@@ -104,7 +104,7 @@ export default function SignUpScreen() {
             value={form.password}
             onChangeText={set('password')}
             error={errors.password}
-            hint={t('At least {MIN_PASSWORD_LENGTH} characters.', { MIN_PASSWORD_LENGTH })}
+            hint={t('At least {min} characters.', { min: MIN_PASSWORD_LENGTH })}
             secureTextEntry
             autoComplete="new-password"
             textContentType="newPassword"
