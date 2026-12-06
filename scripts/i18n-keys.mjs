@@ -55,5 +55,7 @@ export function extractKeys(root = SRC) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { keys, dynamic } = extractKeys();
   for (const k of [...keys.keys()].sort()) console.log(JSON.stringify(k));
-  console.error(`${keys.size} keys; ${dynamic.length} t() calls with computed text: ${dynamic.join(', ')}`);
+  console.error(
+    `${keys.size} keys; ${dynamic.length} t() calls with computed text: ${dynamic.join(', ')}`,
+  );
 }
