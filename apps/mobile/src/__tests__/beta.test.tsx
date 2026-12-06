@@ -1,5 +1,5 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { inviteMessage } from '@/features/beta/beta';
+import { inviteLink, inviteMessage } from '@/features/beta/beta';
 import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
 
 let mockClient: ReturnType<typeof createFakeSupabase>;
@@ -31,13 +31,29 @@ beforeEach(() => {
 });
 
 describe('testing with friends', () => {
-  it('invites with the download link and your handle', () => {
-    const withLink = inviteMessage('amelia_e', 'https://example.test/Wandering.apk');
+  it('without the install page, invites with the download link and your handle', () => {
+    const withLink = inviteMessage('amelia_e', 'https://example.test/Wandering.apk', '');
     expect(withLink).toContain('Get the Android test app here: https://example.test/Wandering.apk');
     expect(withLink).toContain('allow installing it');
     expect(withLink).toMatch(/find me as @amelia_e\.$/);
-    expect(inviteMessage('amelia_e', '')).toContain('Ask me for the test app.');
-    expect(inviteMessage(null, '')).not.toMatch(/@/);
+    expect(inviteMessage('amelia_e', '', '')).toContain('Ask me for the test app.');
+    expect(inviteMessage(null, '', '')).not.toMatch(/@/);
+  });
+
+  it('sends one link to the install page, carrying the Android download after #', () => {
+    const apk =
+      'https://pbivqtcwutiuogpyimnj.supabase.co/storage/v1/object/public/downloads/wandering-0123456789abcdef01234567/Wandering.apk';
+    const page = 'https://kashka-25.github.io/Wandering/';
+    expect(inviteLink(apk, page)).toBe(`${page}#a=wandering-0123456789abcdef01234567`);
+    const message = inviteMessage('amelia_e', apk, page);
+    expect(message).toContain(
+      `Open this on your phone to install it, on iPhone or Android: ${page}#a=wandering-0123456789abcdef01234567`,
+    );
+    expect(message).not.toContain('Wandering.apk');
+    // Any other download address is left off the page link (the page builds only its own).
+    expect(inviteLink('https://example.test/Wandering.apk', page)).toBe(page);
+    expect(inviteLink('', page)).toBe(page);
+    expect(inviteLink(apk, '')).toBe('');
   });
 
   it('sends feedback with the app version and never a location', async () => {

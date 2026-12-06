@@ -11,8 +11,12 @@ import { t } from '@/i18n';
 /** Where friends can get the test app, if one has been set for this build (EXPO_PUBLIC_BETA_URL). */
 export const BETA_URL = process.env.EXPO_PUBLIC_BETA_URL ?? '';
 
-/** Where iPhone testers open the web app, if set for this build (EXPO_PUBLIC_WEB_APP_URL). */
-export const WEB_APP_URL = process.env.EXPO_PUBLIC_WEB_APP_URL ?? '';
+/**
+ * The welcome page invites link to (EXPO_PUBLIC_WEB_APP_URL): install steps for iPhone and Android,
+ * with the web app at app/. Defaults to the GitHub Pages site, so phone builds send it too.
+ */
+export const WEB_APP_URL =
+  process.env.EXPO_PUBLIC_WEB_APP_URL ?? 'https://kashka-25.github.io/Wandering/';
 
 /** "0.2.0 (2)" in the Android app, "0.2.0 (web)" in the browser. */
 export function appVersion(os: string = Platform.OS): string {
@@ -34,19 +38,31 @@ export function versionLabel(os: string = Platform.OS): string {
     : t('Wandering {version} · test version', { version: cfg?.version ?? '' });
 }
 
+/**
+ * The one link an invite sends: the welcome page (EXPO_PUBLIC_WEB_APP_URL), which shows how to
+ * install Wandering on an iPhone or an Android phone. The Android download rides along after `#`
+ * as `a=wandering-<hex>` (the test app's folder in staging's downloads bucket), so it never appears
+ * on the public page itself and the page can only build a link into that bucket.
+ */
+export function inviteLink(url = BETA_URL, webUrl = WEB_APP_URL): string {
+  if (!webUrl) return '';
+  const folder = /\/downloads\/(wandering-[0-9a-f]{24})\/Wandering\.apk$/.exec(url)?.[1];
+  return folder ? `${webUrl}#a=${folder}` : webUrl;
+}
+
 export function inviteMessage(handle: string | null, url = BETA_URL, webUrl = WEB_APP_URL): string {
+  const link = inviteLink(url, webUrl);
   return [
     t(
       'Come wandering with me! 🧭 Wandering is a private travel atlas where friends can meet up, only when they choose.',
     ),
-    url
-      ? t('Get the Android test app here: {url}\n(When your phone asks, allow installing it.)', {
-          url,
-        })
-      : t('Ask me for the test app.'),
-    ...(webUrl
-      ? [t('On an iPhone? Open {webUrl} in Safari, then Share → Add to Home Screen.', { webUrl })]
-      : []),
+    link
+      ? t('Open this on your phone to install it, on iPhone or Android: {link}', { link })
+      : url
+        ? t('Get the Android test app here: {url}\n(When your phone asks, allow installing it.)', {
+            url,
+          })
+        : t('Ask me for the test app.'),
     handle
       ? t('Then sign up and find me as @{handle}.', { handle })
       : t('Then sign up and find me in Friends.'),

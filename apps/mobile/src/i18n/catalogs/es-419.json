@@ -473,7 +473,7 @@
   "Offline · {count} changes saved on this device": "Sin conexión · {count} cambios guardados en este dispositivo",
   "On": "Activado",
   "On Samsung phones": "En teléfonos Samsung",
-  "On an iPhone? Open {webUrl} in Safari, then Share → Add to Home Screen.": "¿Tienes iPhone? Abre {webUrl} en Safari y luego Compartir → Agregar a inicio.",
+  "Open this on your phone to install it, on iPhone or Android: {link}": "Abre esto en tu teléfono para instalarlo, en iPhone o Android: {link}",
   "On foot": "A pie",
   "On my way": "Voy en camino",
   "On your other device": "En tu otro dispositivo",
