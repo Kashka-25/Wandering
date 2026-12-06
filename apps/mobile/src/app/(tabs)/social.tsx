@@ -33,6 +33,7 @@ import { useImmersive } from '@/features/map/immersive';
 import { MapScreen } from '@/ui/MapScreen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /** Friends' positions refresh this often while the Social tab is open. */
 const REFRESH_MS = 30_000;
@@ -81,10 +82,10 @@ export default function SocialScreen() {
         );
       };
       load();
-      const t = setInterval(load, REFRESH_MS);
+      const tmp = setInterval(load, REFRESH_MS);
       return () => {
         alive = false;
-        clearInterval(t);
+        clearInterval(tmp);
       };
     }, [client]),
   );
@@ -164,10 +165,10 @@ export default function SocialScreen() {
         if (alive && here) setMe({ lat: here.coords.latitude, lng: here.coords.longitude });
       };
       void locate();
-      const t = setInterval(() => void locate(), REFRESH_MS);
+      const tmp = setInterval(() => void locate(), REFRESH_MS);
       return () => {
         alive = false;
-        clearInterval(t);
+        clearInterval(tmp);
       };
     }, [sharing]),
   );
@@ -180,11 +181,11 @@ export default function SocialScreen() {
               key: 'me',
               lat: me.lat,
               lng: me.lng,
-              label: 'You, sharing your location',
+              label: t('You, sharing your location'),
               marker: (
                 <View style={styles.meMarker}>
                   <Text variant="caption" color={theme.palette.parchment[50]}>
-                    You
+                    {t('You')}
                   </Text>
                 </View>
               ),
@@ -217,10 +218,10 @@ export default function SocialScreen() {
         if (alive && found) setNearby(found);
       };
       void check();
-      const t = setInterval(() => void check(), 3 * 60_000);
+      const tmp = setInterval(() => void check(), 3 * 60_000);
       return () => {
         alive = false;
-        clearInterval(t);
+        clearInterval(tmp);
       };
     }, [client, db]),
   );
@@ -231,16 +232,20 @@ export default function SocialScreen() {
     <>
       <MapScreen
         expression="social"
-        eyebrow="Social Wandering"
-        title="Social"
+        eyebrow={t('Social Wandering')}
+        title={t('Social')}
         accessory={<ProfileButton />}
         map={
           <WanderingMap
             experience="social"
             accessibilityLabel={
               people.length
-                ? `Social map, ${people.length} ${people.length === 1 ? 'friend' : 'friends'} sharing`
-                : 'Social map'
+                ? tn(
+                    people.length,
+                    'Social map, {count} friend sharing',
+                    'Social map, {count} friends sharing',
+                  )
+                : t('Social map')
             }
             people={mapPeople}
             onSelectPerson={(p) =>
@@ -257,26 +262,34 @@ export default function SocialScreen() {
             <View style={styles.statusRow}>
               <View style={styles.grow}>
                 <Text variant="label" color={live.session ? theme.social.accent : undefined}>
-                  {live.session ? 'You’re sharing your location' : 'Your location isn’t shared'}
+                  {live.session
+                    ? t('You’re sharing your location')
+                    : t('Your location isn’t shared')}
                 </Text>
                 <Text variant="caption" color={theme.color.textSecondary}>
                   {live.session
-                    ? `${untilLabel(live.session.expires_at)}${live.mode === 'foreground' ? ' · while Wandering is open' : ''}`
-                    : 'Off until you choose who, and for how long.'}
+                    ? live.mode === 'foreground'
+                      ? t('{until} · while Wandering is open', {
+                          until: untilLabel(live.session.expires_at),
+                        })
+                      : untilLabel(live.session.expires_at)
+                    : t('Off until you choose who, and for how long.')}
                 </Text>
               </View>
               {live.session || friends > 0 ? (
                 <Button
-                  label={live.session ? 'Options' : 'Share'}
+                  label={live.session ? t('Options') : t('Share')}
                   size="compact"
                   variant={live.session ? 'secondary' : 'primary'}
                   onPress={() => router.push('/share')}
-                  accessibilityHint={live.session ? 'Change or stop sharing' : 'Share my location'}
+                  accessibilityHint={
+                    live.session ? t('Change or stop sharing') : t('Share my location')
+                  }
                 />
               ) : null}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={open ? 'Show less' : 'Show more'}
+                accessibilityLabel={open ? t('Show less') : t('Show more')}
                 accessibilityState={{ expanded: open }}
                 onPress={() => setOpen(!open)}
                 style={styles.toggle}
@@ -290,16 +303,16 @@ export default function SocialScreen() {
             {!open ? (
               <Text variant="caption" color={theme.color.textSecondary}>
                 {[
-                  shown.length ? `${shown.length} sharing with you` : null,
-                  stories.length
-                    ? `${stories.length} ${stories.length === 1 ? 'Story' : 'Stories'}`
-                    : null,
-                  unread ? `${unread} new` : null,
-                  requests ? `${requests} ${requests === 1 ? 'request' : 'requests'}` : null,
+                  shown.length ? t('{count} sharing with you', { count: shown.length }) : null,
+                  stories.length ? tn(stories.length, '{count} Story', '{count} Stories') : null,
+                  unread ? t('{count} new', { count: unread }) : null,
+                  requests ? tn(requests, '{count} request', '{count} requests') : null,
                 ]
                   .filter(Boolean)
                   .join(' · ') ||
-                  (friends ? 'Tap the map for a full-screen view.' : 'Find friends to share with.')}
+                  (friends
+                    ? t('Tap the map for a full-screen view.')
+                    : t('Find friends to share with.'))}
               </Text>
             ) : null}
             {open ? (
@@ -309,11 +322,11 @@ export default function SocialScreen() {
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.stories}
-                    accessibilityLabel="Stories"
+                    accessibilityLabel={t('Stories')}
                   >
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="New Story"
+                      accessibilityLabel={t('New Story')}
                       onPress={() => router.push('/story/new')}
                       style={styles.story}
                     >
@@ -323,14 +336,14 @@ export default function SocialScreen() {
                         </Text>
                       </View>
                       <Text variant="caption" numberOfLines={1}>
-                        New Story
+                        {t('New Story')}
                       </Text>
                     </Pressable>
                     {stories.map((s) => (
                       <Pressable
                         key={s.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`${s.mine ? 'Your Story' : `Story by ${s.author.display_name}`}${s.place_label ? `, ${s.place_label}` : ''}`}
+                        accessibilityLabel={`${s.mine ? t('Your Story') : t('Story by {display_name}', { display_name: s.author.display_name })}${s.place_label ? `, ${s.place_label}` : ''}`}
                         onPress={() =>
                           router.push({ pathname: '/story/[id]', params: { id: s.id } })
                         }
@@ -346,7 +359,7 @@ export default function SocialScreen() {
                           }
                         />
                         <Text variant="caption" numberOfLines={1}>
-                          {s.mine ? 'You' : s.author.display_name.split(' ')[0]}
+                          {s.mine ? t('You') : s.author.display_name.split(' ')[0]}
                         </Text>
                       </Pressable>
                     ))}
@@ -359,7 +372,15 @@ export default function SocialScreen() {
                       <Pressable
                         key={f.friend_id}
                         accessibilityRole="button"
-                        accessibilityLabel={`${f.display_name}, ${label}${f.status_text ? `, “${f.status_text}”` : ''}. Open`}
+                        accessibilityLabel={
+                          f.status_text
+                            ? t('{name}, {label}, “{status}”. Open', {
+                                name: f.display_name,
+                                label,
+                                status: f.status_text,
+                              })
+                            : t('{name}, {label}. Open', { name: f.display_name, label })
+                        }
                         onPress={() => {
                           setFocus({
                             key: `${f.friend_id}-${Date.now()}`,
@@ -384,14 +405,14 @@ export default function SocialScreen() {
                         </View>
                         <Text variant="caption" color={theme.color.textSecondary}>
                           {label}
-                          {f.precision === 'approximate' ? ' · ~1 km' : ''}
+                          {f.precision === 'approximate' ? t(' · ~1 km') : ''}
                         </Text>
                       </Pressable>
                     ))}
                   </View>
                 ) : friends > 0 ? (
                   <Text variant="caption" color={theme.color.textSecondary}>
-                    No friends are sharing with you right now.
+                    {t('No friends are sharing with you right now.')}
                   </Text>
                 ) : null}
                 {nearby.length ? (
@@ -400,21 +421,22 @@ export default function SocialScreen() {
                     color={theme.social.accent}
                     accessibilityLiveRegion="polite"
                   >
-                    Nearby:{' '}
-                    {nearby
-                      .map((n) => `${n.display_name.split(' ')[0]} (${n.distance})`)
-                      .join(', ')}
+                    {t('Nearby: {people}', {
+                      people: nearby
+                        .map((n) => `${n.display_name.split(' ')[0]} (${n.distance})`)
+                        .join(', '),
+                    })}
                   </Text>
                 ) : null}
                 <View style={styles.actions}>
                   {unread > 0 ? (
                     <View style={styles.grow}>
                       <Button
-                        label={`Activity · ${unread}`}
+                        label={t('Activity · {unread}', { unread })}
                         size="compact"
                         variant="secondary"
                         onPress={() => router.push('/activity')}
-                        accessibilityHint={`${unread} new`}
+                        accessibilityHint={t('{unread} new', { unread })}
                       />
                     </View>
                   ) : null}
@@ -422,10 +444,10 @@ export default function SocialScreen() {
                     <Button
                       label={
                         requests
-                          ? `Friends · ${requests} ${requests === 1 ? 'request' : 'requests'}`
+                          ? tn(requests, 'Friends · {count} request', 'Friends · {count} requests')
                           : friends
-                            ? `Friends (${friends})`
-                            : 'Find friends'
+                            ? t('Friends ({friends})', { friends })
+                            : t('Find friends')
                       }
                       size="compact"
                       variant={requests || !friends ? 'primary' : 'secondary'}

@@ -5,6 +5,7 @@ import { processPhoto } from '@/features/photos/processPhoto';
 import { readLocalBytes } from '@/lib/localFiles';
 import { removeLocalFile } from '@/features/photos/storageFiles';
 import type { Audience } from './sharingApi';
+import { t, tn } from '@/i18n';
 
 /**
  * Stories (Phase 4c; PRODUCT_SPEC ST-1..ST-5; ADR 0006). Made on purpose, separately from anything
@@ -15,9 +16,24 @@ export const STORY_BUCKET = 'story-media';
 export const STORY_REACTIONS = ['❤️', '😍', '😂', '😮', '🙌', '🧭'] as const;
 export type StoryReaction = (typeof STORY_REACTIONS)[number];
 export const STORY_LENGTHS = [
-  { value: '24', label: '1 day' },
-  { value: '72', label: '3 days' },
-  { value: '168', label: '7 days' },
+  {
+    value: '24',
+    get label() {
+      return t('1 day');
+    },
+  },
+  {
+    value: '72',
+    get label() {
+      return t('3 days');
+    },
+  },
+  {
+    value: '168',
+    get label() {
+      return t('7 days');
+    },
+  },
 ] as const;
 
 export interface Story {
@@ -50,14 +66,14 @@ function words(error: { message?: string; code?: string }, fallback: string): Er
     return new Error(error.code === '23514' ? fallback : error.message);
   return new Error(
     /fetch|network/i.test(error.message ?? '')
-      ? 'You’re offline. Connect and try again.'
+      ? t('You’re offline. Connect and try again.')
       : fallback,
   );
 }
 
 export async function storyFeed(client: SupabaseClient): Promise<Story[]> {
   const { data, error } = await client.rpc('story_feed');
-  if (error) throw words(error, 'Stories couldn’t be loaded.');
+  if (error) throw words(error, t('Stories couldn’t be loaded.'));
   return Array.isArray(data) ? (data as Story[]) : [];
 }
 
@@ -99,7 +115,7 @@ export async function postStory(
       hours: input.hours,
       with_photo: Boolean(localUri),
     });
-    if (error) throw words(error, 'Your Story couldn’t be shared.');
+    if (error) throw words(error, t('Your Story couldn’t be shared.'));
     const posted = data as { id: string; photo_path: string | null };
     if (localUri && posted.photo_path) {
       const bytes = await readLocalBytes(localUri);
@@ -108,10 +124,12 @@ export async function postStory(
         .upload(posted.photo_path, bytes, { contentType: 'image/jpeg' });
       if (up) {
         await client.rpc('delete_story', { story: posted.id });
-        throw new Error('The photo couldn’t be uploaded, so the Story wasn’t shared. Try again.');
+        throw new Error(
+          t('The photo couldn’t be uploaded, so the Story wasn’t shared. Try again.'),
+        );
       }
       const { error: ready } = await client.rpc('story_photo_ready', { story: posted.id });
-      if (ready) throw words(ready, 'The photo couldn’t be finished. Try again.');
+      if (ready) throw words(ready, t('The photo couldn’t be finished. Try again.'));
     }
     return posted.id;
   } finally {
@@ -121,7 +139,7 @@ export async function postStory(
 
 export async function deleteStory(client: SupabaseClient, id: string): Promise<void> {
   const { error } = await client.rpc('delete_story', { story: id });
-  if (error) throw words(error, 'That Story couldn’t be deleted.');
+  if (error) throw words(error, t('That Story couldn’t be deleted.'));
 }
 
 export async function reactToStory(
@@ -130,7 +148,7 @@ export async function reactToStory(
   emoji: StoryReaction | null,
 ): Promise<void> {
   const { error } = await client.rpc('react_to_story', { story: id, emoji });
-  if (error) throw words(error, 'That reaction couldn’t be sent.');
+  if (error) throw words(error, t('That reaction couldn’t be sent.'));
 }
 
 export async function replyToStory(
@@ -139,12 +157,12 @@ export async function replyToStory(
   body: string,
 ): Promise<void> {
   const { error } = await client.rpc('reply_to_story', { story: id, body });
-  if (error) throw words(error, 'Your reply couldn’t be sent.');
+  if (error) throw words(error, t('Your reply couldn’t be sent.'));
 }
 
 export async function storyActivity(client: SupabaseClient, id: string): Promise<StoryActivity> {
   const { data, error } = await client.rpc('story_activity', { story: id });
-  if (error) throw words(error, 'Replies couldn’t be loaded.');
+  if (error) throw words(error, t('Replies couldn’t be loaded.'));
   const a = (data ?? {}) as Partial<StoryActivity>;
   return { reactions: a.reactions ?? [], replies: a.replies ?? [] };
 }
@@ -152,9 +170,9 @@ export async function storyActivity(client: SupabaseClient, id: string): Promise
 /** "Ends in 5 h", "Ends in 2 days", "Ended". */
 export function endsLabel(expiresAt: string, now = Date.now()): string {
   const ms = Date.parse(expiresAt) - now;
-  if (ms <= 0) return 'Ended';
+  if (ms <= 0) return t('Ended');
   const h = Math.ceil(ms / 3_600_000);
-  if (h < 24) return `Ends in ${h} h`;
+  if (h < 24) return t('Ends in {h} h', { h });
   const d = Math.round(h / 24);
-  return `Ends in ${d} ${d === 1 ? 'day' : 'days'}`;
+  return tn(d, 'Ends in {count} day', 'Ends in {count} days');
 }

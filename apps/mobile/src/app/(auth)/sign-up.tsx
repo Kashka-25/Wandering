@@ -16,6 +16,7 @@ import { EmptyState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 const empty: SignUpInput = {
   displayName: '',
@@ -51,11 +52,13 @@ export default function SignUpScreen() {
 
   if (confirmSent) {
     return (
-      <Screen title="Check your email">
+      <Screen title={t('Check your email')}>
         <EmptyState
-          title="One more step"
-          message={`We sent a confirmation link to ${form.email.trim()}. Open it, then sign in.`}
-          action={{ label: 'Back to sign in', onPress: () => router.replace('/sign-in') }}
+          title={t('One more step')}
+          message={t('We sent a confirmation link to {email}. Open it, then sign in.', {
+            email: form.email.trim(),
+          })}
+          action={{ label: t('Back to sign in'), onPress: () => router.replace('/sign-in') }}
         />
       </Screen>
     );
@@ -63,14 +66,14 @@ export default function SignUpScreen() {
 
   return (
     <Screen
-      eyebrow="Wandering"
-      title="Create your account"
-      subtitle="Your atlas is private to you."
+      eyebrow={t('Wandering')}
+      title={t('Create your account')}
+      subtitle={t('Your atlas is private to you.')}
     >
       <Card tone="parchment">
         <View style={styles.form}>
           <TextField
-            label="Your name"
+            label={t('Your name')}
             value={form.displayName}
             onChangeText={set('displayName')}
             error={errors.displayName}
@@ -78,16 +81,16 @@ export default function SignUpScreen() {
             textContentType="name"
           />
           <TextField
-            label="Handle (optional)"
+            label={t('Handle (optional)')}
             value={form.handle}
             onChangeText={set('handle')}
             error={errors.handle}
-            hint="How friends find you, e.g. amelia_e. You can change it later."
+            hint={t('How friends find you, e.g. amelia_e. You can change it later.')}
             autoCapitalize="none"
             autoComplete="username"
           />
           <TextField
-            label="Email"
+            label={t('Email')}
             value={form.email}
             onChangeText={set('email')}
             error={errors.email}
@@ -97,17 +100,17 @@ export default function SignUpScreen() {
             textContentType="emailAddress"
           />
           <TextField
-            label="Password"
+            label={t('Password')}
             value={form.password}
             onChangeText={set('password')}
             error={errors.password}
-            hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+            hint={t('At least {min} characters.', { min: MIN_PASSWORD_LENGTH })}
             secureTextEntry
             autoComplete="new-password"
             textContentType="newPassword"
           />
           <TextField
-            label="Confirm password"
+            label={t('Confirm password')}
             value={form.confirmPassword}
             onChangeText={set('confirmPassword')}
             error={errors.confirmPassword}
@@ -116,9 +119,9 @@ export default function SignUpScreen() {
             textContentType="newPassword"
           />
           <Text variant="caption" color={theme.color.textSecondary}>
-            Location sharing and journey tracking stay off until you turn them on.
+            {t('Location sharing and journey tracking stay off until you turn them on.')}
           </Text>
-          <Button label="Create account" onPress={() => void submit()} loading={busy} />
+          <Button label={t('Create account')} onPress={() => void submit()} loading={busy} />
           {message ? (
             <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
               {message}
@@ -128,7 +131,7 @@ export default function SignUpScreen() {
       </Card>
       <View style={styles.footer}>
         <Button
-          label="I already have an account"
+          label={t('I already have an account')}
           variant="ghost"
           onPress={() => router.replace('/sign-in')}
         />

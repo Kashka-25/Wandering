@@ -13,6 +13,7 @@ import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function Point({ title, children }: { title: string; children: string }) {
   return (
@@ -27,8 +28,8 @@ export default function AutomaticJourneysScreen() {
   if (IS_WEB)
     return (
       <AndroidOnlyScreen
-        eyebrow="Journeys"
-        title="Notice my journeys automatically"
+        eyebrow={t('Journeys')}
+        title={t('Notice my journeys automatically')}
         feature="automaticJourneys"
         fallback="/privacy"
       />
@@ -61,34 +62,39 @@ function AutomaticJourneys() {
 
   return (
     <Screen
-      eyebrow="Journeys"
-      title="Notice my journeys automatically"
-      accessory={<Button label="Not now" variant="ghost" onPress={back} />}
+      eyebrow={t('Journeys')}
+      title={t('Notice my journeys automatically')}
+      accessory={<Button label={t('Not now')} variant="ghost" onPress={back} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <Text variant="body">
-            Wandering can notice when you set off and arrive, and draw the journey for you to look
-            over later. Here is exactly what that means.
+            {t(
+              'Wandering can notice when you set off and arrive, and draw the journey for you to look over later. Here is exactly what that means.',
+            )}
           </Text>
-          <Point title="What">
-            Your approximate location, about once a minute, and your precise path while you’re
-            moving.
+          <Point title={t('What')}>
+            {t(
+              'Your approximate location, about once a minute, and your precise path while you’re moving.',
+            )}
           </Point>
-          <Point title="When">
-            All the time while this is on, including when Wandering is closed, until you turn it
-            off.
+          <Point title={t('When')}>
+            {t(
+              'All the time while this is on, including when Wandering is closed, until you turn it off.',
+            )}
           </Point>
-          <Point title="Why">
-            To notice journeys you didn’t start by hand, so your atlas fills in by itself.
+          <Point title={t('Why')}>
+            {t('To notice journeys you didn’t start by hand, so your atlas fills in by itself.')}
           </Point>
-          <Point title="Who sees it">
-            Only you, on this phone. A noticed journey waits for you to review it. Nothing leaves
-            your phone until you keep it, and it is never shared or shown to friends.
+          <Point title={t('Who sees it')}>
+            {t(
+              'Only you, on this phone. A noticed journey waits for you to review it. Nothing leaves your phone until you keep it, and it is never shared or shown to friends.',
+            )}
           </Point>
-          <Point title="How you know, and how it stops">
-            A notification shows the whole time it’s on. Turn it off in Privacy & data and it stops
-            at once. It uses some battery.
+          <Point title={t('How you know, and how it stops')}>
+            {t(
+              'A notification shows the whole time it’s on. Turn it off in Privacy & data and it stops at once. It uses some battery.',
+            )}
           </Point>
         </View>
       </Card>
@@ -97,37 +103,40 @@ function AutomaticJourneys() {
         <View style={styles.section}>
           {step === 'denied' ? (
             <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
-              Background location wasn’t allowed, so automatic journeys stay off. You can still
-              record journeys yourself.
+              {t(
+                'Background location wasn’t allowed, so automatic journeys stay off. You can still record journeys yourself.',
+              )}
             </Text>
           ) : step === 'blocked' ? (
             <>
               <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
-                Location is set to not ask again. In your phone’s settings, choose Location → “Allow
-                all the time” for Wandering, then come back.
+                {t(
+                  'Location is set to not ask again. In your phone’s settings, choose Location → “Allow all the time” for Wandering, then come back.',
+                )}
               </Text>
               <Button
-                label="Open settings"
+                label={t('Open settings')}
                 variant="secondary"
                 onPress={() => void Linking.openSettings()}
               />
             </>
           ) : step === 'failed' ? (
             <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
-              Automatic journeys couldn’t start on this phone. Nothing was turned on.
+              {t('Automatic journeys couldn’t start on this phone. Nothing was turned on.')}
             </Text>
           ) : (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Next, Android asks for your location. On the second screen choose “Allow all the
-              time”.
+              {t(
+                'Next, Android asks for your location. On the second screen choose “Allow all the time”.',
+              )}
             </Text>
           )}
           <Button
-            label={step === 'denied' || step === 'failed' ? 'Try again' : 'Turn on'}
+            label={step === 'denied' || step === 'failed' ? t('Try again') : t('Turn on')}
             onPress={() => void turnOn()}
             loading={step === 'busy'}
           />
-          <Button label="Keep it off" variant="ghost" onPress={back} />
+          <Button label={t('Keep it off')} variant="ghost" onPress={back} />
         </View>
       </Card>
     </Screen>

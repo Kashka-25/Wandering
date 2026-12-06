@@ -38,6 +38,7 @@ import {
   type MapRoute,
   type MapWaypoint,
 } from './routeLines';
+import { t } from '@/i18n';
 
 export interface WanderingMapProps {
   experience: MapExperience;
@@ -141,13 +142,13 @@ export function WanderingMap({
 
   if (!mapConfig.ok || !style) {
     return (
-      <MapUnavailable message={mapConfig.ok ? 'The map style is missing.' : mapConfig.message} />
+      <MapUnavailable message={mapConfig.ok ? t('The map style is missing.') : mapConfig.message} />
     );
   }
   if (failed) {
     return (
       <MapUnavailable
-        message="The map tiles couldn’t be reached. Check your connection."
+        message={t('The map tiles couldn’t be reached. Check your connection.')}
         onRetry={() => {
           setFailed(false);
           setLoaded(false);

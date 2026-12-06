@@ -1,15 +1,16 @@
 import type { Booking, BookingKind, BookingStatus, Expedition } from '@wandering/local-data';
+import { t, tk, translated, intlLocale } from '@/i18n';
 
-export const KIND_LABEL: Record<BookingKind, string> = {
-  flight: 'Flight',
-  stay: 'Stay',
-  train: 'Train',
-  bus: 'Bus',
-  ferry: 'Ferry',
-  car: 'Car',
-  activity: 'Activity',
-  other: 'Other',
-};
+export const KIND_LABEL: Record<BookingKind, string> = translated({
+  flight: tk('Flight'),
+  stay: tk('Stay'),
+  train: tk('Train'),
+  bus: tk('Bus'),
+  ferry: tk('Ferry'),
+  car: tk('Car'),
+  activity: tk('Activity'),
+  other: tk('Other'),
+});
 
 export const KIND_EMOJI: Record<BookingKind, string> = {
   flight: '✈️',
@@ -22,19 +23,19 @@ export const KIND_EMOJI: Record<BookingKind, string> = {
   other: '📌',
 };
 
-export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  idea: 'Idea',
-  to_book: 'To book',
-  booked: 'Booked',
-  cancelled: 'Cancelled',
-};
+export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = translated({
+  idea: tk('Idea'),
+  to_book: tk('To book'),
+  booked: tk('Booked'),
+  cancelled: tk('Cancelled'),
+});
 
 /** What the start and end fields are called for each kind, e.g. a stay has check-in and check-out. */
 export function timeLabels(kind: BookingKind): { start: string; end: string } {
-  if (kind === 'stay') return { start: 'Check-in', end: 'Check-out' };
-  if (kind === 'activity' || kind === 'other') return { start: 'Starts', end: 'Ends' };
-  if (kind === 'car') return { start: 'Pick-up', end: 'Drop-off' };
-  return { start: 'Departs', end: 'Arrives' };
+  if (kind === 'stay') return { start: t('Check-in'), end: t('Check-out') };
+  if (kind === 'activity' || kind === 'other') return { start: t('Starts'), end: t('Ends') };
+  if (kind === 'car') return { start: t('Pick-up'), end: t('Drop-off') };
+  return { start: t('Departs'), end: t('Arrives') };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -46,7 +47,7 @@ export function formatLocal(value: string | undefined): string | null {
   if (!m) return value;
   const [, y, mo, d, h, mi] = m;
   const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), 12));
-  const day = date.toLocaleDateString('en-GB', {
+  const day = date.toLocaleDateString(intlLocale() ?? 'en-GB', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -78,7 +79,7 @@ export const bookingRoute = (b: Pick<Booking, 'origin' | 'destination'>) =>
 
 /** "419 EUR" in the reader's number format. */
 export const formatPrice = (p: NonNullable<Booking['price']>) =>
-  `${p.amount.toLocaleString(undefined, { minimumFractionDigits: Number.isInteger(p.amount) ? 0 : 2, maximumFractionDigits: 2 })} ${p.currency}`;
+  `${p.amount.toLocaleString(intlLocale(), { minimumFractionDigits: Number.isInteger(p.amount) ? 0 : 2, maximumFractionDigits: 2 })} ${p.currency}`;
 
 /** Bookings in the order they happen; undated ones keep their order at the end. */
 export function sortBookings(list: readonly Booking[]): Booking[] {
@@ -101,8 +102,8 @@ export function bookingProgress(x: Pick<Expedition, 'bookings'>): string | null 
   if (live.length === 0) return null;
   const booked = live.filter((b) => b.status === 'booked').length;
   return booked === live.length
-    ? `All ${live.length} booked`
-    : `${booked} of ${live.length} booked`;
+    ? t('All {length} booked', { length: live.length })
+    : t('{booked} of {total} booked', { booked, total: live.length });
 }
 
 /**
@@ -119,7 +120,10 @@ export function bookingTotals(x: Pick<Expedition, 'bookings'>): string | null {
   };
   const booked = sum((s) => s === 'booked');
   const toGo = sum((s) => s === 'to_book' || s === 'idea');
-  const parts = [booked ? `${booked} booked` : null, toGo ? `${toGo} to go` : null];
+  const parts = [
+    booked ? t('{amount} booked', { amount: booked }) : null,
+    toGo ? t('{amount} to go', { amount: toGo }) : null,
+  ];
   return parts.some(Boolean) ? parts.filter(Boolean).join(' · ') : null;
 }
 

@@ -249,6 +249,10 @@
       footer a {
         color: var(--forest-500);
       }
+      .languages a[aria-current] {
+        font-weight: 600;
+        text-decoration: none;
+      }
       .rule {
         height: 4px;
         margin: 34px 0 0;
@@ -261,37 +265,41 @@
     <main>
       <header class="hero">
         <img src="app/icons/apple-touch-icon.png" alt="" width="84" height="84" />
-        <p class="eyebrow">You’re invited</p>
-        <h1>Come wandering</h1>
-        <p>
+        <p data-t="eyebrow" class="eyebrow">You’re invited</p>
+        <h1 data-t="h1">Come wandering</h1>
+        <p data-t="intro">
           Wandering is a private atlas of the places you love, the trips you plan and the moments
           you keep, with friends only when you choose. Here’s how to try it on your iPhone.
         </p>
-        <a class="button" href="app/">Open Wandering</a>
-        <span class="small">Takes about two minutes. Free, and only for friends testing it.</span>
+        <a data-t="open" class="button" href="app/">Open Wandering</a>
+        <span data-t="small" class="small"
+          >Takes about two minutes. Free, and only for friends testing it.</span
+        >
       </header>
 
-      <p class="notice" id="not-safari">
+      <p data-t="notSafari" class="notice" id="not-safari">
         <strong>Open this page in Safari.</strong> Only Safari can add Wandering to your Home
         Screen. Tap <span class="ui">⋯</span> or the share button, then
         <strong>Open in Safari</strong>.
       </p>
-      <p class="notice" id="android">
+      <p data-t="android" class="notice" id="android">
         <strong>On Android?</strong> This works in Chrome too, but the Android app does more: ask
         Cassidy for it.
       </p>
 
-      <h2>Four quick steps</h2>
+      <h2 data-t="steps">Four quick steps</h2>
       <ol class="steps">
         <li>
-          <h3>Open Wandering in Safari</h3>
-          <p>Tap <strong>Open Wandering</strong> above. You’ll see the sign-in screen.</p>
+          <h3 data-t="s1h">Open Wandering in Safari</h3>
+          <p data-t="s1p">
+            Tap <strong>Open Wandering</strong> above. You’ll see the sign-in screen.
+          </p>
         </li>
         <li>
-          <h3>Add it to your Home Screen</h3>
-          <p>
+          <h3 data-t="s2h">Add it to your Home Screen</h3>
+          <p data-t="s2p">
             Tap the share button
-            <span class="ui"
+            <span class="ui share"
               ><svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -305,36 +313,36 @@
                 <path
                   d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"
                 /></svg
-              >Share</span
+              ><span data-t="shareLabel">Share</span></span
             >
             at the bottom of Safari, scroll down, and tap
             <span class="ui">⊞ Add to Home Screen</span>, then <strong>Add</strong>.
           </p>
-          <p class="hint">
+          <p data-t="s2hint" class="hint">
             From now on, open Wandering from its new icon. It opens full-screen, just like an app.
           </p>
         </li>
         <li>
-          <h3>Create your account</h3>
-          <p>
+          <h3 data-t="s3h">Create your account</h3>
+          <p data-t="s3p">
             Tap <span class="ui">Create an account</span>. Choose your name, an @handle friends can
             find you by, your email and a password (at least 10 characters).
           </p>
         </li>
         <li>
-          <h3>Allow your location when asked</h3>
-          <p>
+          <h3 data-t="s4h">Allow your location when asked</h3>
+          <p data-t="s4p">
             The first time you check in or add a Moment, Safari asks to use your location. Tap
             <span class="ui">Allow</span>. It’s only used when you tap, never in the background.
           </p>
         </li>
       </ol>
 
-      <h2>Then find your friends</h2>
+      <h2 data-t="friends">Then find your friends</h2>
       <ol class="steps" style="counter-reset: step 4">
         <li>
-          <h3>Add each other</h3>
-          <p>
+          <h3 data-t="s5h">Add each other</h3>
+          <p data-t="s5p">
             Go to <span class="ui">Social</span> → <span class="ui">Find friends</span> and search
             for their @handle. When they accept, you can share where you are (only if you both
             choose to), post Stories and meet up.
@@ -342,13 +350,13 @@
         </li>
       </ol>
 
-      <h2>Good to know</h2>
+      <h2 data-t="good">Good to know</h2>
       <div class="facts">
         <div class="fact">
           <div class="icon" aria-hidden="true">🔒</div>
           <div>
-            <h3>Your places stay yours</h3>
-            <p>
+            <h3 data-t="f1h">Your places stay yours</h3>
+            <p data-t="f1p">
               Places, Moments, journeys and photos are private to you. Friends see only what you
               choose to share. Hidden location details are removed from your photos.
             </p>
@@ -357,8 +365,8 @@
         <div class="fact">
           <div class="icon" aria-hidden="true">📶</div>
           <div>
-            <h3>You need a connection</h3>
-            <p>
+            <h3 data-t="f2h">You need a connection</h3>
+            <p data-t="f2p">
               Nothing is stored on your phone: your atlas loads fresh each time you open Wandering.
               Changes save straight away, and if any are still sending when you leave, Safari asks
               first.
@@ -368,21 +376,23 @@
         <div class="fact">
           <div class="icon" aria-hidden="true">🤖</div>
           <div>
-            <h3>A few things need the Android app</h3>
+            <h3 data-t="f3h">A few things need the Android app</h3>
             <ul>
-              <li>Recording a journey with the screen off</li>
-              <li>Noticing journeys automatically</li>
-              <li>Sharing your location with the screen off</li>
-              <li>Attaching ticket files</li>
+              <li data-t="f3a">Recording a journey with the screen off</li>
+              <li data-t="f3b">Noticing journeys automatically</li>
+              <li data-t="f3c">Sharing your location with the screen off</li>
+              <li data-t="f3d">Attaching ticket files</li>
             </ul>
-            <p>On iPhone, journeys and sharing work while Wandering is open on screen.</p>
+            <p data-t="f3p">
+              On iPhone, journeys and sharing work while Wandering is open on screen.
+            </p>
           </div>
         </div>
         <div class="fact">
           <div class="icon" aria-hidden="true">💬</div>
           <div>
-            <h3>Tell us what you think</h3>
-            <p>
+            <h3 data-t="f4h">Tell us what you think</h3>
+            <p data-t="f4p">
               Tap your initials (top right) → <strong>Send feedback</strong>. Bugs, ideas and things
               you love all help. It goes straight to Cassidy.
             </p>
@@ -390,10 +400,10 @@
         </div>
       </div>
 
-      <h2>If something’s not right</h2>
+      <h2 data-t="help">If something’s not right</h2>
       <details>
-        <summary>I tapped “Don’t Allow” for location</summary>
-        <p>
+        <summary data-t="q1">I tapped “Don’t Allow” for location</summary>
+        <p data-t="a1">
           In Safari, tap <span class="ui">aA</span> in the address bar →
           <strong>Website Settings</strong> → <strong>Location</strong> → <strong>Allow</strong>.
           Also check iPhone
@@ -402,25 +412,35 @@
         </p>
       </details>
       <details>
-        <summary>I can’t see “Add to Home Screen”</summary>
-        <p>
+        <summary data-t="q2">I can’t see “Add to Home Screen”</summary>
+        <p data-t="a2">
           Make sure you’re in Safari, not another app’s browser. In the share sheet, scroll down
           past the apps. If it’s still missing, tap <strong>Edit Actions</strong> and add it.
         </p>
       </details>
       <details>
-        <summary>I forgot my password</summary>
-        <p>Message Cassidy, who can reset it for you while Wandering is in testing.</p>
+        <summary data-t="q3">I forgot my password</summary>
+        <p data-t="a3">Message Cassidy, who can reset it for you while Wandering is in testing.</p>
       </details>
       <details>
-        <summary>The map is blank</summary>
-        <p>Check you’re online, then tap <strong>Try again</strong>. The map needs a connection.</p>
+        <summary data-t="q4">The map is blank</summary>
+        <p data-t="a4">
+          Check you’re online, then tap <strong>Try again</strong>. The map needs a connection.
+        </p>
       </details>
 
       <div class="rule"></div>
       <footer>
-        <p>Just curious? <a href="demo/">Try the demo</a> with an example traveller’s atlas.</p>
-        <p>Wandering is in testing. Treat everything as test data.</p>
+        <p data-t="demo">
+          Just curious? <a href="demo/">Try the demo</a> with an example traveller’s atlas.
+        </p>
+        <p data-t="testing">Wandering is in testing. Treat everything as test data.</p>
+        <p class="languages">
+          <a href="?lang=en" data-lang="en" lang="en">English</a> ·
+          <a href="?lang=pt-BR" data-lang="pt-BR" lang="pt-BR">Português</a> ·
+          <a href="?lang=es-419" data-lang="es-419" lang="es-419">Español</a> ·
+          <a href="?lang=hi" data-lang="hi" lang="hi">हिन्दी</a>
+        </p>
       </footer>
     </main>
     <script>
@@ -433,6 +453,197 @@
         if (iOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|Line\//.test(ua))
           document.getElementById('not-safari').classList.add('show');
         if (/Android/.test(ua)) document.getElementById('android').classList.add('show');
+      })();
+    </script>
+    <script>
+      // The page in the reader's language: the browser's, or ?lang=pt-BR|es-419|hi|en from the links
+      // below. English is the HTML itself. Translations are machine-made; testers can say if one reads oddly.
+      (function () {
+        var T = {
+          'pt-BR': {
+            title: 'Participe do teste do Wandering',
+            eyebrow: 'Você foi convidado',
+            h1: 'Venha explorar',
+            intro:
+              'O Wandering é um atlas privado dos lugares que você ama, das viagens que planeja e dos momentos que guarda, com amigos só quando você quiser. Veja como experimentar no seu iPhone.',
+            open: 'Abrir o Wandering',
+            small: 'Leva uns dois minutos. Gratuito e só para amigos que estão testando.',
+            notSafari:
+              '<strong>Abra esta página no Safari.</strong> Só o Safari consegue adicionar o Wandering à Tela de Início. Toque em <span class="ui">⋯</span> ou no botão de compartilhar e depois em <strong>Abrir no Safari</strong>.',
+            android:
+              '<strong>Usa Android?</strong> Isto também funciona no Chrome, mas o app Android faz mais: peça para a Cassidy.',
+            steps: 'Quatro passos rápidos',
+            s1h: 'Abra o Wandering no Safari',
+            s1p: 'Toque em <strong>Abrir o Wandering</strong> acima. Você verá a tela de entrada.',
+            s2h: 'Adicione à Tela de Início',
+            shareLabel: 'Compartilhar',
+            s2p: 'Toque no botão {share} na parte de baixo do Safari, role para baixo e toque em <span class="ui">⊞ Adicionar à Tela de Início</span> e depois em <strong>Adicionar</strong>.',
+            s2hint:
+              'A partir de agora, abra o Wandering pelo novo ícone. Ele abre em tela cheia, como um app.',
+            s3h: 'Crie sua conta',
+            s3p: 'Toque em <span class="ui">Criar uma conta</span>. Escolha seu nome, um @usuário pelo qual seus amigos encontram você, seu e-mail e uma senha (pelo menos 10 caracteres).',
+            s4h: 'Permita sua localização quando pedir',
+            s4p: 'Na primeira vez que você fizer check-in ou adicionar um Momento, o Safari pede para usar sua localização. Toque em <span class="ui">Permitir</span>. Ela só é usada quando você toca, nunca em segundo plano.',
+            friends: 'Depois, encontre seus amigos',
+            s5h: 'Adicionem um ao outro',
+            s5p: 'Vá em <span class="ui">Social</span> → <span class="ui">Encontrar amigos</span> e pesquise o @usuário da pessoa. Quando ela aceitar, vocês podem compartilhar onde estão (só se os dois quiserem), publicar Stories e se encontrar.',
+            good: 'Bom saber',
+            f1h: 'Seus lugares são só seus',
+            f1p: 'Lugares, Momentos, trajetos e fotos são privados. Os amigos veem só o que você escolher compartilhar. Os detalhes ocultos de localização são removidos das suas fotos.',
+            f2h: 'Você precisa de conexão',
+            f2p: 'Nada fica guardado no seu celular: seu atlas carrega do zero cada vez que você abre o Wandering. As alterações são salvas na hora e, se alguma ainda estiver sendo enviada quando você sair, o Safari pergunta antes.',
+            f3h: 'Algumas coisas precisam do app Android',
+            f3a: 'Gravar um trajeto com a tela desligada',
+            f3b: 'Perceber trajetos automaticamente',
+            f3c: 'Compartilhar sua localização com a tela desligada',
+            f3d: 'Anexar arquivos de passagens',
+            f3p: 'No iPhone, trajetos e compartilhamento funcionam enquanto o Wandering está aberto na tela.',
+            f4h: 'Conte o que achou',
+            f4p: 'Toque nas suas iniciais (no alto, à direita) → <strong>Enviar feedback</strong>. Bugs, ideias e o que você adora: tudo ajuda. Vai direto para a Cassidy.',
+            help: 'Se algo não estiver certo',
+            q1: 'Toquei em “Não Permitir” para a localização',
+            a1: 'No Safari, toque em <span class="ui">aA</span> na barra de endereço → <strong>Ajustes do Site</strong> → <strong>Localização</strong> → <strong>Permitir</strong>. Confira também se <strong>Ajustes → Privacidade e Segurança → Serviços de Localização → Sites do Safari</strong> está ativado (“Durante o Uso do App”).',
+            q2: 'Não encontro “Adicionar à Tela de Início”',
+            a2: 'Confira se você está no Safari, e não no navegador de outro app. Na tela de compartilhar, role para baixo, depois dos apps. Se ainda não aparecer, toque em <strong>Editar Ações</strong> e adicione.',
+            q3: 'Esqueci minha senha',
+            a3: 'Mande uma mensagem para a Cassidy, que pode redefini-la enquanto o Wandering está em teste.',
+            q4: 'O mapa está em branco',
+            a4: 'Confira se você está online e toque em <strong>Tentar de novo</strong>. O mapa precisa de conexão.',
+            demo: 'Só curiosidade? <a href="demo/">Experimente a demonstração</a> com o atlas de uma viajante de exemplo.',
+            testing: 'O Wandering está em teste. Trate tudo como dados de teste.',
+          },
+          'es-419': {
+            title: 'Únete a la prueba de Wandering',
+            eyebrow: 'Estás invitado',
+            h1: 'Ven a explorar',
+            intro:
+              'Wandering es un atlas privado de los lugares que amas, los viajes que planeas y los momentos que guardas, con amigos solo cuando tú quieras. Así puedes probarlo en tu iPhone.',
+            open: 'Abrir Wandering',
+            small: 'Toma unos dos minutos. Gratis y solo para amigos que lo están probando.',
+            notSafari:
+              '<strong>Abre esta página en Safari.</strong> Solo Safari puede agregar Wandering a tu pantalla de inicio. Toca <span class="ui">⋯</span> o el botón de compartir y luego <strong>Abrir en Safari</strong>.',
+            android:
+              '<strong>¿Tienes Android?</strong> Esto también funciona en Chrome, pero la app de Android hace más: pídesela a Cassidy.',
+            steps: 'Cuatro pasos rápidos',
+            s1h: 'Abre Wandering en Safari',
+            s1p: 'Toca <strong>Abrir Wandering</strong> arriba. Verás la pantalla para iniciar sesión.',
+            s2h: 'Agrégalo a tu pantalla de inicio',
+            shareLabel: 'Compartir',
+            s2p: 'Toca el botón {share} en la parte de abajo de Safari, desplázate hacia abajo y toca <span class="ui">⊞ Agregar a inicio</span> y luego <strong>Agregar</strong>.',
+            s2hint:
+              'De ahora en adelante, abre Wandering desde su nuevo ícono. Se abre en pantalla completa, como una app.',
+            s3h: 'Crea tu cuenta',
+            s3p: 'Toca <span class="ui">Crear una cuenta</span>. Elige tu nombre, un @usuario con el que tus amigos te encuentren, tu correo y una contraseña (al menos 10 caracteres).',
+            s4h: 'Permite tu ubicación cuando te lo pida',
+            s4p: 'La primera vez que hagas check-in o agregues un Momento, Safari pide usar tu ubicación. Toca <span class="ui">Permitir</span>. Solo se usa cuando tocas, nunca en segundo plano.',
+            friends: 'Luego, encuentra a tus amigos',
+            s5h: 'Agréguense',
+            s5p: 'Ve a <span class="ui">Social</span> → <span class="ui">Buscar amigos</span> y busca su @usuario. Cuando acepte, pueden compartir dónde están (solo si ambos lo eligen), publicar Stories y verse.',
+            good: 'Bueno saber',
+            f1h: 'Tus lugares son tuyos',
+            f1p: 'Los lugares, Momentos, trayectos y fotos son privados. Tus amigos solo ven lo que elijas compartir. Los detalles ocultos de ubicación se quitan de tus fotos.',
+            f2h: 'Necesitas conexión',
+            f2p: 'No se guarda nada en tu teléfono: tu atlas se carga desde cero cada vez que abres Wandering. Los cambios se guardan al instante y, si alguno aún se está enviando cuando sales, Safari te pregunta antes.',
+            f3h: 'Algunas cosas requieren la app de Android',
+            f3a: 'Grabar un trayecto con la pantalla apagada',
+            f3b: 'Detectar trayectos automáticamente',
+            f3c: 'Compartir tu ubicación con la pantalla apagada',
+            f3d: 'Adjuntar archivos de boletos',
+            f3p: 'En iPhone, los trayectos y el compartir funcionan mientras Wandering está abierto en pantalla.',
+            f4h: 'Cuéntanos qué te parece',
+            f4p: 'Toca tus iniciales (arriba a la derecha) → <strong>Enviar comentarios</strong>. Errores, ideas y lo que te encanta: todo ayuda. Le llega directo a Cassidy.',
+            help: 'Si algo no está bien',
+            q1: 'Toqué “No permitir” para la ubicación',
+            a1: 'En Safari, toca <span class="ui">aA</span> en la barra de direcciones → <strong>Configuración del sitio web</strong> → <strong>Ubicación</strong> → <strong>Permitir</strong>. Revisa también que <strong>Configuración → Privacidad y seguridad → Localización → Sitios web de Safari</strong> esté activado (“Al usarse la app”).',
+            q2: 'No veo “Agregar a inicio”',
+            a2: 'Asegúrate de estar en Safari y no en el navegador de otra app. En la hoja de compartir, desplázate hacia abajo, después de las apps. Si aún no aparece, toca <strong>Editar acciones</strong> y agrégalo.',
+            q3: 'Olvidé mi contraseña',
+            a3: 'Escríbele a Cassidy, que puede restablecerla mientras Wandering está en prueba.',
+            q4: 'El mapa está en blanco',
+            a4: 'Revisa que tengas conexión y toca <strong>Intentar de nuevo</strong>. El mapa necesita conexión.',
+            demo: '¿Solo tienes curiosidad? <a href="demo/">Prueba la demo</a> con el atlas de una viajera de ejemplo.',
+            testing: 'Wandering está en prueba. Trata todo como datos de prueba.',
+          },
+          hi: {
+            title: 'Wandering की टेस्टिंग में शामिल हों',
+            eyebrow: 'आपको बुलाया गया है',
+            h1: 'आइए घूमें',
+            intro:
+              'Wandering आपकी पसंदीदा जगहों, आपकी योजना वाली यात्राओं और आपके संजोए पलों का एक निजी एटलस है, दोस्तों के साथ सिर्फ़ तब जब आप चाहें। अपने iPhone पर इसे आज़माने का तरीका यह है।',
+            open: 'Wandering खोलें',
+            small: 'लगभग दो मिनट लगते हैं। मुफ़्त, और सिर्फ़ टेस्ट कर रहे दोस्तों के लिए।',
+            notSafari:
+              '<strong>यह पेज Safari में खोलें।</strong> सिर्फ़ Safari ही Wandering को आपकी होम स्क्रीन पर जोड़ सकता है। <span class="ui">⋯</span> या शेयर बटन पर टैप करें, फिर <strong>Open in Safari</strong>।',
+            android:
+              '<strong>Android पर हैं?</strong> यह Chrome में भी चलता है, लेकिन Android ऐप ज़्यादा काम करता है: Cassidy से माँगें।',
+            steps: 'चार आसान कदम',
+            s1h: 'Safari में Wandering खोलें',
+            s1p: 'ऊपर <strong>Wandering खोलें</strong> पर टैप करें। आपको साइन-इन स्क्रीन दिखेगी।',
+            s2h: 'इसे होम स्क्रीन पर जोड़ें',
+            shareLabel: 'Share',
+            s2p: 'Safari के नीचे {share} बटन पर टैप करें, नीचे स्क्रॉल करें, और <span class="ui">⊞ Add to Home Screen</span> पर टैप करें, फिर <strong>Add</strong>।',
+            s2hint:
+              'अब से, Wandering को उसके नए आइकन से खोलें। यह किसी ऐप की तरह पूरी स्क्रीन पर खुलता है।',
+            s3h: 'अपना खाता बनाएँ',
+            s3p: '<span class="ui">नया खाता बनाएँ</span> पर टैप करें। अपना नाम, एक @हैंडल जिससे दोस्त आपको ढूँढ सकें, अपना ईमेल और एक पासवर्ड (कम से कम 10 अक्षर) चुनें।',
+            s4h: 'पूछे जाने पर अपनी लोकेशन की अनुमति दें',
+            s4p: 'पहली बार चेक-इन करने या पल जोड़ने पर Safari आपकी लोकेशन इस्तेमाल करने की अनुमति माँगता है। <span class="ui">Allow</span> पर टैप करें। इसका इस्तेमाल सिर्फ़ आपके टैप करने पर होता है, कभी बैकग्राउंड में नहीं।',
+            friends: 'फिर अपने दोस्तों को ढूँढें',
+            s5h: 'एक-दूसरे को जोड़ें',
+            s5p: '<span class="ui">सोशल</span> → <span class="ui">दोस्त ढूँढें</span> पर जाएँ और उनका @हैंडल खोजें। उनके स्वीकार करने पर, आप एक-दूसरे को बता सकते हैं कि आप कहाँ हैं (सिर्फ़ अगर दोनों चाहें), स्टोरी डाल सकते हैं और मिल सकते हैं।',
+            good: 'जानने लायक बातें',
+            f1h: 'आपकी जगहें सिर्फ़ आपकी',
+            f1p: 'जगहें, पल, यात्राएँ और फ़ोटो सिर्फ़ आपके लिए निजी हैं। दोस्त सिर्फ़ वही देखते हैं जो आप शेयर करना चुनते हैं। आपकी फ़ोटो से छिपी लोकेशन जानकारी हटा दी जाती है।',
+            f2h: 'इंटरनेट कनेक्शन चाहिए',
+            f2p: 'आपके फ़ोन पर कुछ भी सेव नहीं होता: हर बार Wandering खोलने पर आपका एटलस नए सिरे से लोड होता है। बदलाव तुरंत सेव होते हैं, और अगर जाते समय कोई अभी भेजा जा रहा हो, तो Safari पहले पूछता है।',
+            f3h: 'कुछ चीज़ों के लिए Android ऐप चाहिए',
+            f3a: 'स्क्रीन बंद होने पर यात्रा रिकॉर्ड करना',
+            f3b: 'यात्राएँ अपने-आप पहचानना',
+            f3c: 'स्क्रीन बंद होने पर लोकेशन शेयर करना',
+            f3d: 'टिकट फ़ाइलें जोड़ना',
+            f3p: 'iPhone पर, यात्राएँ और शेयरिंग तब तक काम करती हैं जब तक Wandering स्क्रीन पर खुला है।',
+            f4h: 'हमें अपनी राय बताएँ',
+            f4p: 'अपने नाम के शुरुआती अक्षरों (ऊपर दाईं ओर) पर टैप करें → <strong>फ़ीडबैक भेजें</strong>। बग, सुझाव और जो आपको पसंद है, सब मदद करता है। यह सीधे Cassidy तक जाता है।',
+            help: 'अगर कुछ ठीक न लगे',
+            q1: 'मैंने लोकेशन के लिए “Don’t Allow” पर टैप कर दिया',
+            a1: 'Safari में, एड्रेस बार में <span class="ui">aA</span> पर टैप करें → <strong>Website Settings</strong> → <strong>Location</strong> → <strong>Allow</strong>। यह भी देखें कि iPhone की <strong>Settings → Privacy &amp; Security → Location Services → Safari Websites</strong> चालू है (“While Using the App”)।',
+            q2: 'मुझे “Add to Home Screen” नहीं दिख रहा',
+            a2: 'पक्का करें कि आप Safari में हैं, किसी दूसरे ऐप के ब्राउज़र में नहीं। शेयर शीट में ऐप्स के नीचे तक स्क्रॉल करें। अगर फिर भी न दिखे, तो <strong>Edit Actions</strong> पर टैप करके इसे जोड़ें।',
+            q3: 'मैं अपना पासवर्ड भूल गया/गई',
+            a3: 'Cassidy को संदेश भेजें, जो टेस्टिंग के दौरान इसे आपके लिए रीसेट कर सकती हैं।',
+            q4: 'नक्शा खाली है',
+            a4: 'देखें कि आप ऑनलाइन हैं, फिर <strong>फिर से कोशिश करें</strong> पर टैप करें। नक्शे के लिए इंटरनेट चाहिए।',
+            demo: 'बस देखना चाहते हैं? एक उदाहरण यात्री के एटलस के साथ <a href="demo/">डेमो आज़माएँ</a>।',
+            testing: 'Wandering अभी टेस्टिंग में है। हर चीज़ को टेस्ट डेटा मानें।',
+          },
+        };
+        function pick(tags) {
+          for (var i = 0; i < tags.length; i++) {
+            var t = String(tags[i] || '').toLowerCase();
+            if (t.indexOf('pt') === 0) return 'pt-BR';
+            if (t.indexOf('es') === 0) return 'es-419';
+            if (t === 'hi' || t.indexOf('hi-') === 0) return 'hi';
+            if (t.indexOf('en') === 0) return 'en';
+          }
+          return 'en';
+        }
+        var asked = new URLSearchParams(location.search).get('lang');
+        var lang = pick(asked ? [asked] : navigator.languages || [navigator.language]);
+        var dict = T[lang];
+        document.querySelectorAll('[data-lang]').forEach(function (a) {
+          if (a.getAttribute('data-lang') === lang) a.setAttribute('aria-current', 'true');
+        });
+        if (!dict) return;
+        document.documentElement.lang = lang;
+        document.title = dict.title;
+        var label = document.querySelector('[data-t="shareLabel"]');
+        if (label) label.textContent = dict.shareLabel;
+        document.querySelectorAll('[data-t]').forEach(function (el) {
+          var key = el.getAttribute('data-t');
+          if (key === 'shareLabel' || !dict[key]) return;
+          var share = el.querySelector('.share');
+          el.innerHTML = dict[key].replace('{share}', share ? share.outerHTML : '');
+        });
       })();
     </script>
   </body>

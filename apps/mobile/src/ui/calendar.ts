@@ -2,6 +2,8 @@
  * Calendar maths for DateField. Dates are plain calendar days, 'YYYY-MM-DD', with no time zone:
  * a trip that starts on 1 May starts on 1 May wherever you are.
  */
+import { intlLocale } from '@/i18n';
+
 export interface Day {
   year: number;
   /** 1–12 */
@@ -62,14 +64,48 @@ export function compareDays(a: Day, b: Day): number {
   return a.year - b.year || a.month - b.month || a.day - b.day;
 }
 
+/** Other languages name days and months with Intl; English keeps the house style below. */
+function intlDay(d: Day, options: Intl.DateTimeFormatOptions): string | null {
+  const locale = intlLocale();
+  if (!locale) return null;
+  try {
+    return new Date(Date.UTC(d.year, d.month - 1, d.day, 12)).toLocaleDateString(locale, {
+      ...options,
+      timeZone: 'UTC',
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** "May 2027", the calendar's heading. */
+export function monthTitle(year: number, month: number): string {
+  return (
+    intlDay({ year, month, day: 1 }, { month: 'long', year: 'numeric' }) ??
+    `${MONTHS[month - 1]} ${year}`
+  );
+}
+
+/** Column headings, Monday first. */
+export function weekdayHeadings(): string[] {
+  // 1 January 2024 was a Monday.
+  return WEEKDAYS.map(
+    (w, i) => intlDay({ year: 2024, month: 1, day: 1 + i }, { weekday: 'short' }) ?? w,
+  );
+}
+
 /** "Saturday 1 May 2027", for the field and for screen readers. */
 export function dayName(d: Day): string {
+  const local = intlDay(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  if (local) return local;
   const weekday = WEEKDAY_NAMES[new Date(Date.UTC(d.year, d.month - 1, d.day)).getUTCDay()];
   return `${weekday} ${d.day} ${MONTHS[d.month - 1]} ${d.year}`;
 }
 
 /** "1 May 2027": short, for the field. */
 export function shortDayName(d: Day): string {
+  const local = intlDay(d, { day: 'numeric', month: 'short', year: 'numeric' });
+  if (local) return local;
   return `${d.day} ${MONTHS[d.month - 1]?.slice(0, 3)} ${d.year}`;
 }
 

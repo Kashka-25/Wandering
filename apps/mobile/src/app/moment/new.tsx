@@ -6,6 +6,7 @@ import { Card } from '@/ui/Card';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 export default function NewMomentScreen() {
   const params = useLocalSearchParams<{ destinationId?: string }>();
@@ -14,9 +15,9 @@ export default function NewMomentScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/journal'));
   return (
     <Screen
-      title="New Moment"
-      subtitle="Private to you."
-      accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
+      title={t('New Moment')}
+      subtitle={t('Private to you.')}
+      accessory={<Button label={t('Cancel')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         {state.status === 'ready' ? (
@@ -30,7 +31,7 @@ export default function NewMomentScreen() {
           <Text variant="body" color={theme.color.textSecondary}>
             {state.status === 'unavailable' || state.status === 'error'
               ? state.message
-              : 'Opening your saved data…'}
+              : t('Opening your saved data…')}
           </Text>
         )}
       </Card>

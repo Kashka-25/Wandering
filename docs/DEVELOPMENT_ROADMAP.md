@@ -193,6 +193,15 @@ Delivered as six reviewable slices:
 | Feedback recorded as `platform = web`, titled "[web]" in Notion | ✅ |
 | Persist data in IndexedDB (ADR 0019 option B) | Not built: needs the owner's approval |
 
+## Translations (ADR 0020, branch `feat/i18n`, 6 Dec 2026)
+
+| Step | Status |
+|---|---|
+| `t()` / `tn()` with English text as the key; device language, Profile → Language override | ✅ |
+| Português (Brasil), Español (Latinoamérica), हिन्दी for all app strings; dates, times and distances by language | ✅ machine-made: needs native-speaker review |
+| Welcome page in the same languages (`?lang=` links) | ✅ |
+| Server text: sign-in emails, notifications | Not started |
+
 ## Phase 5 — Network integration
 
 `IntegrationProvider` framework, permission and audit UI, then YOU and Kronk providers **once real contracts and credentials exist**.

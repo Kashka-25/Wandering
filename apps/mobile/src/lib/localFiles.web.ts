@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 /**
  * Web build (ADR 0019): a photo picked in the browser is kept only in this tab's memory, as a
  * `blob:` URL, until it is uploaded. Nothing is written to browser storage, and closing the tab or
@@ -14,7 +16,7 @@ export function keepLocalBlob(blob: Blob): string {
 
 export async function readLocalBytes(uri: string): Promise<Uint8Array> {
   const blob = blobs.get(uri);
-  if (!blob) throw new Error('This file is no longer in this browser tab.');
+  if (!blob) throw new Error(t('This file is no longer in this browser tab.'));
   return new Uint8Array(await blob.arrayBuffer());
 }
 

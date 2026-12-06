@@ -119,7 +119,7 @@ friends get an in-app update notice.
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0019 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0020 (add a new ADR for any architectural change)
 - `docs/release/` — the release kit: checklist, privacy policy, terms, store listing, Data safety, background-location declaration
 
 ## Status
@@ -148,6 +148,11 @@ once Cassidy turns on GitHub Pages (the repo is public; the staging publishable 
 The staging redirect URLs in `config.toml` are not pushed yet (optional: only email links use them). Platform files:
 `*.web.ts` next to the phone versions (`openLocalDatabase`, `processPhoto`, `usePhotoUri`, `lib/localFiles`);
 `lib/platformSupport.ts` holds the Android-only list.
+
+Translations (ADR 0020, branch `feat/i18n`, 6 Dec 2026): pt-BR, es-419 and hi. Wrap new UI text in
+`t('English text', { vars })` (plurals: `tn(n, one, other)`; module constants: `tk()` + `translated()`)
+from `@/i18n`, then add it to `src/i18n/catalogs/*.json`; `node scripts/i18n-keys.mjs` lists the strings and
+`scripts/i18n.test.ts` fails on a missing or stale one. Language follows the device unless chosen in Profile.
 
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
 and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender

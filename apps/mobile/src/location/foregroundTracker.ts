@@ -1,5 +1,6 @@
 import type { TrackPoint } from '@wandering/local-data';
 import * as Location from 'expo-location';
+import { t } from '@/i18n';
 
 /**
  * Where journey fixes come from (ADR 0008). Phase 3a records while Wandering is open, using the
@@ -25,8 +26,10 @@ export function foregroundTracker(): LocationTracker {
           return {
             ok: false,
             message: perm.canAskAgain
-              ? 'Wandering needs your location to record a journey. Nothing is shared.'
-              : 'Location is turned off for Wandering. You can allow it in your phone’s settings.',
+              ? t('Wandering needs your location to record a journey. Nothing is shared.')
+              : t(
+                  'Location is turned off for Wandering. You can allow it in your phone’s settings.',
+                ),
           };
         }
         sub?.remove();
@@ -47,7 +50,9 @@ export function foregroundTracker(): LocationTracker {
       } catch {
         return {
           ok: false,
-          message: 'Your position could not be found. Check that location is on, then try again.',
+          message: t(
+            'Your position could not be found. Check that location is on, then try again.',
+          ),
         };
       }
     },

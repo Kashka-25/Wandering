@@ -6,17 +6,18 @@ import {
   dayName,
   formatDay,
   formatTime,
-  MONTHS,
+  monthTitle,
   monthGrid,
   parseDay,
   parseTime,
   shortDayName,
   today,
-  WEEKDAYS,
+  weekdayHeadings,
   type Day,
 } from './calendar';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t } from '@/i18n';
 
 /** The field itself: looks like a text field, opens a picker when tapped. */
 function FieldButton({
@@ -41,8 +42,8 @@ function FieldButton({
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${shown ?? 'not set'}`}
-        accessibilityHint={error ?? hint ?? 'Opens a calendar'}
+        accessibilityLabel={`${label}: ${shown ?? t('not set')}`}
+        accessibilityHint={error ?? hint ?? t('Opens a calendar')}
         onPress={onPress}
         style={[styles.field, { borderColor: error ? theme.color.danger : theme.hairline }]}
       >
@@ -75,7 +76,7 @@ export function DateField({
   min,
   hint,
   error,
-  placeholder = 'Choose a date',
+  placeholder = t('Choose a date'),
 }: {
   label: string;
   value: string;
@@ -120,23 +121,23 @@ export function DateField({
         <Pressable
           style={styles.backdrop}
           onPress={() => setOpen(false)}
-          accessibilityLabel="Close the calendar"
+          accessibilityLabel={t('Close the calendar')}
         >
           <Pressable style={styles.sheet} onPress={() => undefined} accessibilityViewIsModal>
             <Text variant="label" color={theme.color.textSecondary}>
               {label}
             </Text>
             <View style={styles.header}>
-              <Arrow label="Previous year" text="«" onPress={() => move(-12)} />
-              <Arrow label="Previous month" text="‹" onPress={() => move(-1)} />
+              <Arrow label={t('Previous year')} text="«" onPress={() => move(-12)} />
+              <Arrow label={t('Previous month')} text="‹" onPress={() => move(-1)} />
               <Text variant="h3" style={styles.title} accessibilityRole="header">
-                {MONTHS[view.month - 1]} {view.year}
+                {monthTitle(view.year, view.month)}
               </Text>
-              <Arrow label="Next month" text="›" onPress={() => move(1)} />
-              <Arrow label="Next year" text="»" onPress={() => move(12)} />
+              <Arrow label={t('Next month')} text="›" onPress={() => move(1)} />
+              <Arrow label={t('Next year')} text="»" onPress={() => move(12)} />
             </View>
             <View style={styles.week}>
-              {WEEKDAYS.map((w) => (
+              {weekdayHeadings().map((w) => (
                 <Text
                   key={w}
                   variant="caption"
@@ -188,7 +189,7 @@ export function DateField({
             </View>
             <View style={styles.actions}>
               <ActionText
-                label="Today"
+                label={t('Today')}
                 onPress={() =>
                   earliest && compareDays(now, earliest) < 0
                     ? setView({ year: now.year, month: now.month })
@@ -197,7 +198,7 @@ export function DateField({
               />
               {optional && value ? (
                 <ActionText
-                  label="Clear"
+                  label={t('Clear')}
                   onPress={() => {
                     onChange('');
                     setOpen(false);
@@ -205,7 +206,7 @@ export function DateField({
                 />
               ) : null}
               <View style={styles.spacer} />
-              <ActionText label="Cancel" onPress={() => setOpen(false)} />
+              <ActionText label={t('Cancel')} onPress={() => setOpen(false)} />
             </View>
           </Pressable>
         </Pressable>
@@ -231,10 +232,10 @@ export function TimeField({
   hint?: string;
   error?: string;
 }) {
-  const t = parseTime(value);
+  const tmp = parseTime(value);
   const [open, setOpen] = useState(false);
-  const [hour, setHour] = useState(t?.hour ?? 12);
-  const [minute, setMinute] = useState(t?.minute ?? 0);
+  const [hour, setHour] = useState(tmp?.hour ?? 12);
+  const [minute, setMinute] = useState(tmp?.minute ?? 0);
 
   const show = () => {
     const cur = parseTime(value);
@@ -253,8 +254,8 @@ export function TimeField({
     <>
       <FieldButton
         label={label}
-        shown={t ? formatTime(t.hour, t.minute) : null}
-        placeholder="Choose a time"
+        shown={tmp ? formatTime(tmp.hour, tmp.minute) : null}
+        placeholder={t('Choose a time')}
         hint={hint}
         error={error}
         onPress={show}
@@ -266,7 +267,7 @@ export function TimeField({
               {formatTime(hour, minute)}
             </Text>
             <Text variant="label" color={theme.color.textSecondary}>
-              Hour
+              {t('Hour')}
             </Text>
             <View style={styles.chips}>
               {HOURS.map((h) => (
@@ -280,7 +281,7 @@ export function TimeField({
               ))}
             </View>
             <Text variant="label" color={theme.color.textSecondary}>
-              Minutes
+              {t('Minutes')}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.chipsRow}>
@@ -296,9 +297,9 @@ export function TimeField({
               </View>
             </ScrollView>
             <View style={styles.actions}>
-              <ActionText label="Cancel" onPress={() => setOpen(false)} />
+              <ActionText label={t('Cancel')} onPress={() => setOpen(false)} />
               <View style={styles.spacer} />
-              <ActionText label="Done" strong onPress={done} />
+              <ActionText label={t('Done')} strong onPress={done} />
             </View>
           </Pressable>
         </Pressable>

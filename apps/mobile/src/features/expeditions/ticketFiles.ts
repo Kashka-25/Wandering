@@ -17,6 +17,7 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import { randomBytes } from '@/data/openLocalDatabase';
 import { processPhoto } from '@/features/photos/processPhoto';
+import { t } from '@/i18n';
 
 /** The app's private folder for ticket files (not shared with the gallery or other apps). */
 export function ticketDirectory(): Directory {
@@ -61,7 +62,7 @@ export type PickTicketResult =
 const looksLikePdf = (b: Uint8Array) =>
   b.length > 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
 
-const TOO_BIG = 'That file is larger than 10 MB. Try a smaller copy of the ticket.';
+const tooBig = () => t('That file is larger than 10 MB. Try a smaller copy of the ticket.');
 
 /** Re-encodes a photo of a ticket as a clean JPEG (no EXIF or GPS) in the tickets folder. */
 async function keepTicketPhoto(
@@ -82,7 +83,7 @@ async function keepTicketPhoto(
   await new File(processed.localUri).move(dest);
   if (processed.bytes > MAX_DOCUMENT_BYTES) {
     dest.delete();
-    throw new Error(TOO_BIG);
+    throw new Error(tooBig());
   }
   return {
     id,
@@ -109,14 +110,14 @@ export async function pickTicket(from: 'files' | 'gallery' | 'camera'): Promise<
       if (result.canceled || !result.assets?.[0]) return { ok: 'cancelled' };
       const asset = result.assets[0];
       if (asset.size !== undefined && asset.size > MAX_DOCUMENT_BYTES)
-        return { ok: false, message: TOO_BIG };
+        return { ok: false, message: tooBig() };
       const picked = new File(asset.uri);
       if ((asset.mimeType ?? '').startsWith('image/'))
         return { ok: true, ticket: await keepTicketPhoto(asset.uri, null, id, asset.name) };
       const bytes = await picked.bytes();
       if (!looksLikePdf(bytes))
-        return { ok: false, message: 'Attach a PDF, or a photo or screenshot of the ticket.' };
-      if (bytes.length > MAX_DOCUMENT_BYTES) return { ok: false, message: TOO_BIG };
+        return { ok: false, message: t('Attach a PDF, or a photo or screenshot of the ticket.') };
+      if (bytes.length > MAX_DOCUMENT_BYTES) return { ok: false, message: tooBig() };
       const dest = ticketFile(id, 'application/pdf');
       if (dest.exists) dest.delete();
       await picked.copy(dest);
@@ -139,8 +140,10 @@ export async function pickTicket(from: 'files' | 'gallery' | 'camera'): Promise<
         return {
           ok: false,
           message: perm.canAskAgain
-            ? 'Camera permission was not given.'
-            : 'The camera is turned off for Wandering. You can allow it in your phone’s settings.',
+            ? t('Camera permission was not given.')
+            : t(
+                'The camera is turned off for Wandering. You can allow it in your phone’s settings.',
+              ),
         };
       result = await ImagePicker.launchCameraAsync({
         mediaTypes: 'images',
@@ -170,9 +173,11 @@ export async function pickTicket(from: 'files' | 'gallery' | 'camera'): Promise<
     return {
       ok: false,
       message:
-        e instanceof Error && e.message === TOO_BIG
-          ? TOO_BIG
-          : 'That file could not be read. Try saving the ticket as a PDF or taking a screenshot.',
+        e instanceof Error && e.message === tooBig()
+          ? tooBig()
+          : t(
+              'That file could not be read. Try saving the ticket as a PDF or taking a screenshot.',
+            ),
     };
   }
 }
@@ -182,7 +187,7 @@ async function signedTicketUrl(client: SupabaseClient, objectPath: string): Prom
   const { data, error } = await client.storage
     .from(DOCUMENT_BUCKET)
     .createSignedUrl(objectPath, 600);
-  if (error || !data) throw new Error('The ticket could not be fetched.');
+  if (error || !data) throw new Error(t('The ticket could not be fetched.'));
   return data.signedUrl;
 }
 
@@ -196,7 +201,7 @@ export async function localTicket(
   repo: DocumentsRepository,
 ): Promise<string> {
   if (doc.localUri && new File(doc.localUri).exists) return doc.localUri;
-  if (!doc.uploaded) throw new Error('This ticket is still on the phone it was added on.');
+  if (!doc.uploaded) throw new Error(t('This ticket is still on the phone it was added on.'));
   const url = await signedTicketUrl(client, doc.objectPath);
   const dest = ticketFile(doc.id, doc.mimeType);
   if (dest.exists) dest.delete();
@@ -214,7 +219,7 @@ export async function openTicket(
   if (Platform.OS === 'web') return openTicketInBrowser(doc, client);
   const uri = await localTicket(doc, client, repo);
   if (!(await Sharing.isAvailableAsync()))
-    throw new Error('This device cannot open files from Wandering.');
+    throw new Error(t('This device cannot open files from Wandering.'));
   await Sharing.shareAsync(uri, {
     mimeType: doc.mimeType,
     dialogTitle: doc.fileName,
@@ -228,7 +233,7 @@ export async function openTicket(
  * pop-up blocker treats it as part of the tap.
  */
 async function openTicketInBrowser(doc: ExpeditionDocument, client: SupabaseClient): Promise<void> {
-  if (!doc.uploaded) throw new Error('This ticket is still on the phone it was added on.');
+  if (!doc.uploaded) throw new Error(t('This ticket is still on the phone it was added on.'));
   const tab = globalThis.open?.('', '_blank') ?? null;
   if (tab) tab.opener = null;
   try {

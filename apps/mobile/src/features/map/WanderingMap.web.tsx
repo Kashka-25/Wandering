@@ -24,6 +24,7 @@ import {
 } from './routeLines';
 import type { WanderingMapProps } from './WanderingMap';
 import { publicUrl } from '@/lib/publicUrl';
+import { t } from '@/i18n';
 
 // Metro does not bundle web workers, so the worker is served from public/ (scripts/copy-web-assets.mjs).
 // The URL must be absolute: MapLibre resolves relative ones against its own module URL, which Metro rewrites.
@@ -194,13 +195,13 @@ export function WanderingMap({
 
   if (!mapConfig.ok || !style) {
     return (
-      <MapUnavailable message={mapConfig.ok ? 'The map style is missing.' : mapConfig.message} />
+      <MapUnavailable message={mapConfig.ok ? t('The map style is missing.') : mapConfig.message} />
     );
   }
   if (failed) {
     return (
       <MapUnavailable
-        message="The map tiles couldn’t be reached. Check your connection."
+        message={t('The map tiles couldn’t be reached. Check your connection.')}
         onRetry={() => {
           setFailed(false);
           setAttempt((a) => a + 1);

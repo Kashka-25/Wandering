@@ -12,6 +12,7 @@ import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** Start an expedition, optionally gathering wishlist places into its itinerary (PRODUCT_SPEC E-2). */
 export default function NewExpeditionScreen() {
@@ -53,7 +54,7 @@ export default function NewExpeditionScreen() {
       setError(
         e instanceof ValidationError
           ? e.message
-          : 'The expedition could not be saved on this phone.',
+          : t('The expedition could not be saved on this phone.'),
       );
       setBusy(false);
     }
@@ -61,29 +62,30 @@ export default function NewExpeditionScreen() {
 
   return (
     <Screen
-      title="New expedition"
-      accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
+      title={t('New expedition')}
+      accessory={<Button label={t('Cancel')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <TextField
-            label="Title"
+            label={t('Title')}
             value={title}
             onChangeText={setTitle}
             maxLength={200}
-            placeholder="e.g. Portugal by train"
+            placeholder={t('e.g. Portugal by train')}
             error={error ?? undefined}
           />
-          <Text variant="label">Places to include (optional)</Text>
+          <Text variant="label">{t('Places to include (optional)')}</Text>
           {candidates.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Wishlist and saved places appear here. You can add places later too.
+              {t('Wishlist and saved places appear here. You can add places later too.')}
             </Text>
           ) : (
             <>
               <Text variant="caption" color={theme.color.textSecondary}>
-                They’ll be visited in the order you tick them, and marked Planned. You can reorder
-                them later.
+                {t(
+                  'They’ll be visited in the order you tick them, and marked Planned. You can reorder them later.',
+                )}
               </Text>
               {candidates.map((p) => {
                 const position = chosen.indexOf(p.id);
@@ -110,7 +112,7 @@ export default function NewExpeditionScreen() {
               })}
             </>
           )}
-          <Button label="Create expedition" onPress={() => void create()} loading={busy} />
+          <Button label={t('Create expedition')} onPress={() => void create()} loading={busy} />
         </View>
       </Card>
     </Screen>

@@ -4,6 +4,7 @@ import { openDemoDatabase } from '@/demo/demoDatabase';
 import { IS_DEMO } from '@/demo/demoMode';
 import { forgetAllLocalBlobs } from '@/lib/localFiles';
 import { openMemoryDriver } from './sqlJsDriver.web';
+import { t } from '@/i18n';
 
 /**
  * Web build (ADR 0019). Browsers cannot use SQLCipher, so the signed-in person's data lives in an
@@ -32,13 +33,15 @@ export async function openLocalDatabase(
   openDriver: () => Promise<SqlDriver> = openMemoryDriver,
 ): Promise<LocalDatabase> {
   if (IS_DEMO) return openDemoDatabase(); // The demo always opens the fictional traveller's data.
-  if (!userId) throw new Error('No user.');
+  if (!userId) throw new Error(t('No user.'));
   let driver: SqlDriver;
   try {
     driver = await openDriver();
   } catch {
     throw new LocalStorageUnavailableError(
-      'This browser could not start Wandering’s database. Try an up-to-date Safari, Chrome or Firefox.',
+      t(
+        'This browser could not start Wandering’s database. Try an up-to-date Safari, Chrome or Firefox.',
+      ),
     );
   }
   const db = new LocalDatabase(driver);

@@ -4,6 +4,7 @@ import { Circle, Path, Polygon } from 'react-native-svg';
 import { DecorativeSvg } from './DecorativeSvg';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t } from '@/i18n';
 
 /** Status marker: colour + shape. Paired with a text label, so colour is never the only cue (DESIGN_SYSTEM §1). */
 export function StatusMarker({ status, size = 20 }: { status: DestinationStatus; size?: number }) {
@@ -77,7 +78,7 @@ export function StatusMarker({ status, size = 20 }: { status: DestinationStatus;
 export function StatusBadge({ status }: { status: DestinationStatus }) {
   const { label } = theme.status[status];
   return (
-    <View style={styles.badge} accessible accessibilityLabel={`Status: ${label}`}>
+    <View style={styles.badge} accessible accessibilityLabel={t('Status: {label}', { label })}>
       <StatusMarker status={status} size={16} />
       <Text variant="caption" color={theme.color.textPrimary}>
         {label}

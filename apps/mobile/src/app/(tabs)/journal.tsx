@@ -25,6 +25,7 @@ import { StatusMarker } from '@/ui/StatusBadge';
 import { JournalIcon } from '@/ui/icons';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 type View_ = 'list' | 'map';
 
@@ -43,7 +44,7 @@ function Segmented({ value, onChange }: { value: View_; onChange: (v: View_) => 
             variant="label"
             color={value === v ? theme.palette.parchment[50] : theme.color.brand}
           >
-            {v === 'list' ? 'List' : 'Map'}
+            {v === 'list' ? t('List') : t('Map')}
           </Text>
         </Pressable>
       ))}
@@ -62,13 +63,21 @@ function EntryRow({
 }) {
   if (entry.kind === 'moment') {
     const m = entry.moment;
-    const photoText = photos ? `${photos} ${photos === 1 ? 'photo' : 'photos'}` : null;
-    const heading = m.title ?? m.body?.split('\n')[0]?.slice(0, 80) ?? 'Moment';
+    const photoText = photos ? tn(photos, '{count} photo', '{count} photos') : null;
+    const heading = m.title ?? m.body?.split('\n')[0]?.slice(0, 80) ?? t('Moment');
     return (
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Moment: ${heading}, ${timeLabel(m.occurredAt, m.tz)}${m.placeName ? `, at ${m.placeName}` : ''}`}
+        accessibilityLabel={
+          m.placeName
+            ? t('Moment: {heading}, {time}, at {place}', {
+                heading,
+                time: timeLabel(m.occurredAt, m.tz),
+                place: m.placeName,
+              })
+            : t('Moment: {heading}, {time}', { heading, time: timeLabel(m.occurredAt, m.tz) })
+        }
         style={styles.entry}
       >
         <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
@@ -83,7 +92,9 @@ function EntryRow({
           ) : null}
           {m.placeName || m.tags.length || photoText ? (
             <Text variant="caption" color={theme.color.textSecondary}>
-              {[photoText, m.placeName, ...m.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')}
+              {[photoText, m.placeName, ...m.tags.map((tmp) => `#${tmp}`)]
+                .filter(Boolean)
+                .join(' · ')}
             </Text>
           ) : null}
         </View>
@@ -97,7 +108,11 @@ function EntryRow({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Journey: ${j.title}, ${timeLabel(entry.at)}, ${summary}`}
+        accessibilityLabel={t('Journey: {title}, {timeLabel}, {summary}', {
+          title: j.title,
+          timeLabel: timeLabel(entry.at),
+          summary,
+        })}
         style={styles.entry}
       >
         <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
@@ -116,7 +131,7 @@ function EntryRow({
     );
   }
   const place = entry.place;
-  const name = place?.name ?? 'a place you removed';
+  const name = place?.name ?? t('a place you removed');
   // The stay's dates and a hint of your note, so the place reads well straight from the Journal.
   const stay = place ? dateRange({ startDate: place.estStart, endDate: place.estEnd }) : null;
   const note = place?.notes?.trim().split('\n')[0]?.trim() || null;
@@ -125,7 +140,11 @@ function EntryRow({
       onPress={onPress}
       disabled={!place}
       accessibilityRole={place ? 'button' : 'text'}
-      accessibilityLabel={`Visit: arrived at ${name}, ${timeLabel(entry.at)}${stay ? `, ${stay}` : ''}${note ? `. Note: ${note}` : ''}`}
+      accessibilityLabel={[
+        t('Visit: arrived at {name}, {time}', { name, time: timeLabel(entry.at) }),
+        stay ? `, ${stay}` : '',
+        note ? t('. Note: {note}', { note }) : '',
+      ].join('')}
       style={styles.entry}
     >
       <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
@@ -134,7 +153,7 @@ function EntryRow({
       <View style={styles.entryText}>
         <View style={styles.visitRow}>
           {place ? <StatusMarker status="visited" size={16} /> : null}
-          <Text variant="body">Arrived at {name}</Text>
+          <Text variant="body">{t('Arrived at {name}', { name })}</Text>
         </View>
         {stay ? (
           <Text variant="caption" color={theme.color.textSecondary}>
@@ -210,7 +229,7 @@ export default function JournalScreen() {
                   {
                     kind: 'moment' as const,
                     id: m.id,
-                    name: m.title ?? m.placeName ?? 'Moment',
+                    name: m.title ?? m.placeName ?? t('Moment'),
                     location: m.location,
                   },
                 ]
@@ -237,21 +256,21 @@ export default function JournalScreen() {
   return (
     <Screen
       accessory={<ProfileButton />}
-      eyebrow="Field notes"
-      title="Journal"
-      subtitle="Moments that shaped your journey. Private to you."
+      eyebrow={t('Field notes')}
+      title={t('Journal')}
+      subtitle={t('Moments that shaped your journey. Private to you.')}
     >
       {data.status === 'unavailable' ? (
         <Card tone="parchment">
           <EmptyState
             icon={<JournalIcon color={theme.palette.olive[600]} size={40} />}
-            title="Your journal lives on your phone"
+            title={t('Your journal lives on your phone')}
             message={data.message}
           />
         </Card>
       ) : data.status === 'loading' ? (
         <Card>
-          <View style={styles.gap} accessibilityLabel="Loading your journal">
+          <View style={styles.gap} accessibilityLabel={t('Loading your journal')}>
             <Skeleton height={48} />
             <Skeleton height={96} />
           </View>
@@ -260,10 +279,10 @@ export default function JournalScreen() {
         <Card tone="parchment">
           <EmptyState
             icon={<JournalIcon color={theme.palette.olive[600]} size={40} />}
-            title="Your journal is empty"
-            message="Moments you record are private to you. Always."
-            action={{ label: 'Write a Moment', onPress: () => router.push('/moment/new') }}
-            footnote="Checking in at a place adds it here too."
+            title={t('Your journal is empty')}
+            message={t('Moments you record are private to you. Always.')}
+            action={{ label: t('Write a Moment'), onPress: () => router.push('/moment/new') }}
+            footnote={t('Checking in at a place adds it here too.')}
           />
         </Card>
       ) : (
@@ -271,16 +290,22 @@ export default function JournalScreen() {
           {ready && ready.toReview.length > 0 ? (
             <Card tone="parchment">
               <View style={styles.gap}>
-                <Text variant="h3">To review</Text>
+                <Text variant="h3">{t('To review')}</Text>
                 <Text variant="bodySm" color={theme.color.textSecondary}>
-                  Journeys Wandering noticed. Only you can see them, and nothing is kept until you
-                  say so.
+                  {t(
+                    'Journeys Wandering noticed. Only you can see them, and nothing is kept until you say so.',
+                  )}
                 </Text>
                 {ready.toReview.map((j) => (
                   <Pressable
                     key={j.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`Review: ${TRAVEL_MODE_LABEL[j.travelMode]}, ${dayLabel(j.startedAt)}, ${timeLabel(j.startedAt)}, ${formatDistance(j.distanceM)}`}
+                    accessibilityLabel={t('Review: {mode}, {dayLabel}, {timeLabel}, {distance}', {
+                      mode: TRAVEL_MODE_LABEL[j.travelMode],
+                      dayLabel: dayLabel(j.startedAt),
+                      timeLabel: timeLabel(j.startedAt),
+                      distance: formatDistance(j.distanceM),
+                    })}
                     onPress={() => router.push({ pathname: '/journey/[id]', params: { id: j.id } })}
                     style={styles.reviewRow}
                   >
@@ -294,7 +319,7 @@ export default function JournalScreen() {
                       </Text>
                     </View>
                     <Text variant="label" color={theme.color.brand}>
-                      Review
+                      {t('Review')}
                     </Text>
                   </Pressable>
                 ))}
@@ -303,11 +328,11 @@ export default function JournalScreen() {
           ) : null}
           <View style={styles.actions}>
             <View style={styles.grow}>
-              <Button label="New Moment" onPress={() => router.push('/moment/new')} />
+              <Button label={t('New Moment')} onPress={() => router.push('/moment/new')} />
             </View>
             <View style={styles.grow}>
               <Button
-                label="Check in"
+                label={t('Check in')}
                 variant="secondary"
                 onPress={() => router.push('/check-in')}
               />
@@ -316,27 +341,27 @@ export default function JournalScreen() {
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="Search your Moments"
+            placeholder={t('Search your Moments')}
             placeholderTextColor={theme.color.textSecondary}
-            accessibilityLabel="Search your Moments"
+            accessibilityLabel={t('Search your Moments')}
             style={styles.search}
           />
           {tags.length ? (
-            <View style={styles.tags} accessibilityLabel="Filter by tag">
-              {visibleTags(tags, tag, allTags).map((t) => (
+            <View style={styles.tags} accessibilityLabel={t('Filter by tag')}>
+              {visibleTags(tags, tag, allTags).map((tmp) => (
                 <Pressable
-                  key={t}
+                  key={tmp}
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: tag === t }}
-                  accessibilityLabel={`Tag ${t}`}
-                  onPress={() => setTag(tag === t ? null : t)}
-                  style={[styles.tag, tag === t && styles.tagOn]}
+                  accessibilityState={{ checked: tag === tmp }}
+                  accessibilityLabel={t('Tag {tag}', { tag: tmp })}
+                  onPress={() => setTag(tag === tmp ? null : tmp)}
+                  style={[styles.tag, tag === tmp && styles.tagOn]}
                 >
                   <Text
                     variant="caption"
-                    color={tag === t ? theme.palette.parchment[50] : theme.color.brand}
+                    color={tag === tmp ? theme.palette.parchment[50] : theme.color.brand}
                   >
-                    #{t}
+                    #{tmp}
                   </Text>
                 </Pressable>
               ))}
@@ -348,7 +373,9 @@ export default function JournalScreen() {
                   style={styles.moreTags}
                 >
                   <Text variant="caption" color={theme.color.brand}>
-                    {allTags ? 'Fewer tags' : `More tags (${tags.length - TAGS_SHOWN})`}
+                    {allTags
+                      ? t('Fewer tags')
+                      : t('More tags ({count})', { count: tags.length - TAGS_SHOWN })}
                   </Text>
                 </Pressable>
               ) : null}
@@ -360,22 +387,22 @@ export default function JournalScreen() {
             <View style={styles.map}>
               <WanderingMap
                 experience="atlas"
-                accessibilityLabel="Map of your Moments"
+                accessibilityLabel={t('Map of your Moments')}
                 pins={pins}
                 onSelectPin={(p) => router.push({ pathname: '/moment/[id]', params: { id: p.id } })}
               />
               {pins.length === 0 ? (
                 <Text variant="caption" color={theme.color.textSecondary} style={styles.mapNote}>
                   {filtering
-                    ? 'No matching Moments have a position.'
-                    : 'None of your Moments has a position yet.'}
+                    ? t('No matching Moments have a position.')
+                    : t('None of your Moments has a position yet.')}
                 </Text>
               ) : null}
             </View>
           ) : days.length === 0 ? (
             <Card>
               <Text variant="body" color={theme.color.textSecondary}>
-                Nothing matches. Try other words or another tag.
+                {t('Nothing matches. Try other words or another tag.')}
               </Text>
             </Card>
           ) : (
@@ -399,10 +426,14 @@ export default function JournalScreen() {
           )}
           {days.length > shownDays ? (
             <Button
-              label="Show earlier days"
+              label={t('Show earlier days')}
               variant="secondary"
               onPress={() => setShownDays((n) => n + DAYS_PER_PAGE)}
-              accessibilityHint={`${days.length - shownDays} more days`}
+              accessibilityHint={tn(
+                days.length - shownDays,
+                '{count} more day',
+                '{count} more days',
+              )}
             />
           ) : null}
         </>

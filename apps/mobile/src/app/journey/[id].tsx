@@ -25,13 +25,14 @@ import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -69,7 +70,10 @@ export default function JourneyScreen() {
 
   if (q.status === 'loading')
     return (
-      <Screen title="Journey" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Journey')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <Skeleton height={240} />
         </Card>
@@ -78,12 +82,17 @@ export default function JourneyScreen() {
   const journey = live ?? (q.status === 'ready' ? q.data.journey : null);
   if (!journey)
     return (
-      <Screen title="Journey" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Journey')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <ErrorState
-            title="This journey isn’t here"
+            title={t('This journey isn’t here')}
             message={
-              q.status === 'unavailable' ? q.message : 'It may have been removed on another device.'
+              q.status === 'unavailable'
+                ? q.message
+                : t('It may have been removed on another device.')
             }
           />
         </Card>
@@ -116,8 +125,8 @@ function LiveJourney({
   const recording = journey.status === 'recording';
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const tmp = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tmp);
   }, []);
 
   const pts = recorder.points;
@@ -152,9 +161,9 @@ function LiveJourney({
   };
   const discard = async () => {
     const ok = await confirm(
-      'Discard this journey?',
-      'Its path and time are deleted from this phone. Nothing was shared.',
-      'Discard',
+      t('Discard this journey?'),
+      t('Its path and time are deleted from this phone. Nothing was shared.'),
+      t('Discard'),
     );
     if (!ok) return;
     await recorder.discard();
@@ -163,17 +172,17 @@ function LiveJourney({
 
   return (
     <Screen
-      eyebrow={recording ? 'Recording' : 'Paused'}
+      eyebrow={recording ? t('Recording') : t('Paused')}
       title={journey.title}
       subtitle={`${TRAVEL_MODE_LABEL[journey.travelMode]}${planned ? ` · following ${planned.name}` : ''}`}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <View style={styles.map}>
             <WanderingMap
               experience="atlas"
-              accessibilityLabel={`Map of ${journey.title} so far`}
+              accessibilityLabel={t('Map of {title} so far', { title: journey.title })}
               routes={routes}
               focus={focus}
             />
@@ -184,34 +193,38 @@ function LiveJourney({
             </Text>
           ) : pts.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Finding your position… The path appears as you move.
+              {t('Finding your position… The path appears as you move.')}
             </Text>
           ) : null}
           <View style={styles.stats}>
-            <Stat label="Distance" value={formatDistance(journey.distanceM)} />
+            <Stat label={t('Distance')} value={formatDistance(journey.distanceM)} />
             <Stat
-              label="Time"
+              label={t('Time')}
               value={formatDuration((now - Date.parse(journey.startedAt)) / 1000)}
             />
-            <Stat label="Moving" value={formatDuration(journey.movingS)} />
+            <Stat label={t('Moving')} value={formatDuration(journey.movingS)} />
           </View>
           <Text variant="caption" color={theme.color.textSecondary}>
             {recorder.background
-              ? 'Recording with the screen off: a notification shows until you pause or finish.'
-              : 'Keep Wandering open while you record.'}{' '}
-            Your path stays on this phone until you finish.
+              ? t('Recording with the screen off: a notification shows until you pause or finish.')
+              : t('Keep Wandering open while you record.')}{' '}
+            {t('Your path stays on this phone until you finish.')}
           </Text>
         </View>
       </Card>
       <Card>
         <View style={styles.section}>
-          <Button label="Finish and save" onPress={() => void finish()} loading={busy} />
+          <Button label={t('Finish and save')} onPress={() => void finish()} loading={busy} />
           {recording ? (
-            <Button label="Pause" variant="secondary" onPress={() => void recorder.pause()} />
+            <Button label={t('Pause')} variant="secondary" onPress={() => void recorder.pause()} />
           ) : (
-            <Button label="Resume" variant="secondary" onPress={() => void recorder.resume()} />
+            <Button
+              label={t('Resume')}
+              variant="secondary"
+              onPress={() => void recorder.resume()}
+            />
           )}
-          <Button label="Discard journey" variant="ghost" onPress={() => void discard()} />
+          <Button label={t('Discard journey')} variant="ghost" onPress={() => void discard()} />
         </View>
       </Card>
     </Screen>
@@ -253,7 +266,7 @@ function ReviewJourney({ journey, close }: { journey: Journey; close: () => void
       await journeys.keep(journey.id, { title });
       notifyLocalChange();
     } catch (e) {
-      setError(e instanceof ValidationError ? e.message : 'It could not be kept on this phone.');
+      setError(e instanceof ValidationError ? e.message : t('It could not be kept on this phone.'));
     } finally {
       setBusy(false);
     }
@@ -267,43 +280,44 @@ function ReviewJourney({ journey, close }: { journey: Journey; close: () => void
 
   return (
     <Screen
-      eyebrow="Noticed journey"
-      title="Keep this journey?"
+      eyebrow={t('Noticed journey')}
+      title={t('Keep this journey?')}
       subtitle={`${dayLabel(journey.startedAt)}, ${timeLabel(journey.startedAt)} · ${TRAVEL_MODE_LABEL[journey.travelMode]}`}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <View style={styles.map}>
             <WanderingMap
               experience="atlas"
-              accessibilityLabel="Map of the noticed journey"
+              accessibilityLabel={t('Map of the noticed journey')}
               routes={routes}
               fit={fit}
             />
           </View>
           <View style={styles.stats}>
-            <Stat label="Distance" value={formatDistance(journey.distanceM)} />
-            <Stat label="Moving" value={formatDuration(journey.movingS)} />
-            <Stat label="In all" value={formatDuration(lasted)} />
+            <Stat label={t('Distance')} value={formatDistance(journey.distanceM)} />
+            <Stat label={t('Moving')} value={formatDuration(journey.movingS)} />
+            <Stat label={t('In all')} value={formatDuration(lasted)} />
           </View>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            Wandering noticed this while automatic journeys were on. Only you can see it, on this
-            phone. Nothing has been sent anywhere.
+            {t(
+              'Wandering noticed this while automatic journeys were on. Only you can see it, on this phone. Nothing has been sent anywhere.',
+            )}
           </Text>
         </View>
       </Card>
       <Card>
         <View style={styles.section}>
           <TextField
-            label="Name"
+            label={t('Name')}
             value={title}
             onChangeText={setTitle}
             maxLength={200}
             error={error ?? undefined}
           />
-          <Button label="Keep journey" onPress={() => void keep()} loading={busy} />
-          <Button label="Dismiss" variant="ghost" onPress={() => void dismiss()} />
+          <Button label={t('Keep journey')} onPress={() => void keep()} loading={busy} />
+          <Button label={t('Dismiss')} variant="ghost" onPress={() => void dismiss()} />
         </View>
       </Card>
     </Screen>
@@ -369,7 +383,7 @@ function SavedJourney({
         text:
           e instanceof ValidationError
             ? e.message
-            : 'That change could not be saved on this phone.',
+            : t('That change could not be saved on this phone.'),
         tone: 'error',
       });
     }
@@ -377,9 +391,9 @@ function SavedJourney({
   const remove = async () => {
     if (!journeys) return;
     const ok = await confirm(
-      `Delete ${journey.title}?`,
-      'The journey is removed from every device, with its path.',
-      'Delete',
+      t('Delete {title}?', { title: journey.title }),
+      t('The journey is removed from every device, with its path.'),
+      t('Delete'),
     );
     if (!ok) return;
     await journeys.remove(journey.id);
@@ -389,29 +403,31 @@ function SavedJourney({
 
   return (
     <Screen
-      eyebrow="Journey"
+      eyebrow={t('Journey')}
       title={journey.title}
       subtitle={`${dayLabel(journey.startedAt)}, ${timeLabel(journey.startedAt)} · ${TRAVEL_MODE_LABEL[journey.travelMode]}`}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <View style={styles.map}>
             <WanderingMap
               experience="atlas"
-              accessibilityLabel={`Map of ${journey.title}`}
+              accessibilityLabel={t('Map of {title}', { title: journey.title })}
               routes={routes}
               fit={fit}
             />
           </View>
           <View style={styles.stats}>
-            <Stat label="Distance" value={formatDistance(journey.distanceM)} />
-            <Stat label="Moving" value={formatDuration(journey.movingS)} />
-            <Stat label="In all" value={formatDuration(lasted)} />
+            <Stat label={t('Distance')} value={formatDistance(journey.distanceM)} />
+            <Stat label={t('Moving')} value={formatDuration(journey.movingS)} />
+            <Stat label={t('In all')} value={formatDuration(lasted)} />
           </View>
           {planned ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Planned route “{planned.name}” is shown faintly behind the path you took.
+              {t('Planned route “{name}” is shown faintly behind the path you took.', {
+                name: planned.name,
+              })}
             </Text>
           ) : null}
         </View>
@@ -434,27 +450,27 @@ function SavedJourney({
       <Card>
         <View style={styles.section}>
           <TextField
-            label="Name"
+            label={t('Name')}
             value={draft.title}
             onChangeText={(v) => setDraft({ ...draft, title: v })}
             maxLength={200}
           />
           <TextField
-            label="Notes"
+            label={t('Notes')}
             value={draft.notes}
             onChangeText={(v) => setDraft({ ...draft, notes: v })}
             multiline
             maxLength={5000}
-            hint="What made this journey worth remembering."
+            hint={t('What made this journey worth remembering.')}
           />
           <Button
-            label="Save details"
+            label={t('Save details')}
             onPress={() =>
-              void change({ title: draft.title, notes: draft.notes }, 'Details saved.')
+              void change({ title: draft.title, notes: draft.notes }, t('Details saved.'))
             }
           />
           <ChoiceGroup
-            label="Travelling"
+            label={t('Travelling')}
             options={TRAVEL_MODE_CHOICES}
             value={journey.travelMode}
             onChange={(travelMode) => void change({ travelMode })}
@@ -463,7 +479,7 @@ function SavedJourney({
       </Card>
 
       <Card>
-        <Button label="Delete journey" variant="destructive" onPress={() => void remove()} />
+        <Button label={t('Delete journey')} variant="destructive" onPress={() => void remove()} />
       </Card>
     </Screen>
   );

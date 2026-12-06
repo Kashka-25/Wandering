@@ -25,13 +25,16 @@ import { SyncBadge } from '@/ui/SyncBadge';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { deviceLanguage, LANGUAGE_NAMES, LANGUAGES, t, tn, type LanguageChoice } from '@/i18n';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { ChoiceGroup } from '@/ui/ChoiceGroup';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -75,7 +78,7 @@ export default function ProfileScreen() {
     setBusy(false);
     if (r.ok) {
       setProfile(r.profile);
-      setMessage({ text: 'Profile saved.', tone: 'ok' });
+      setMessage({ text: t('Profile saved.'), tone: 'ok' });
     } else {
       if (r.field) setErrors({ [r.field]: r.message });
       setMessage({ text: r.message, tone: 'error' });
@@ -98,7 +101,10 @@ export default function ProfileScreen() {
       return;
     }
     await refreshAvatar();
-    setPhotoNote({ text: action === 'choose' ? 'Photo updated.' : 'Photo removed.', tone: 'ok' });
+    setPhotoNote({
+      text: action === 'choose' ? t('Photo updated.') : t('Photo removed.'),
+      tone: 'ok',
+    });
   };
 
   const signOut = async () => {
@@ -109,12 +115,19 @@ export default function ProfileScreen() {
     const pending = syncStatus?.pending ?? 0;
     const warning =
       pending > 0
-        ? `${pending} ${pending === 1 ? 'change has' : 'changes have'} not synced yet and will be lost. `
+        ? tn(
+            pending,
+            '{count} change has not synced yet and will be lost.',
+            '{count} changes have not synced yet and will be lost.',
+          ) + ' '
         : '';
     const ok = await confirm(
-      'Remove your data from this phone?',
-      `${warning}Your account and everything already synced stay safe on the server. You can sign in again to download it.`,
-      'Sign out and remove',
+      t('Remove your data from this phone?'),
+      t(
+        '{warning}Your account and everything already synced stay safe on the server. You can sign in again to download it.',
+        { warning },
+      ),
+      t('Sign out and remove'),
     );
     if (!ok) return;
     await client.auth.signOut({ scope: 'local' }); // closes the database via DataProvider
@@ -123,11 +136,11 @@ export default function ProfileScreen() {
 
   return (
     <Screen
-      title="Profile"
+      title={t('Profile')}
       subtitle={session.user.email ?? undefined}
       accessory={
         <Button
-          label="Done"
+          label={t('Done')}
           variant="ghost"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/atlas'))}
         />
@@ -137,7 +150,7 @@ export default function ProfileScreen() {
         <View style={styles.photoRow}>
           <View
             style={styles.avatar}
-            accessibilityLabel={avatar ? 'Your profile photo' : 'No profile photo'}
+            accessibilityLabel={avatar ? t('Your profile photo') : t('No profile photo')}
           >
             {avatar ? (
               <Image
@@ -153,7 +166,7 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.photoActions}>
             <Button
-              label={avatar ? 'Change photo' : 'Add a photo'}
+              label={avatar ? t('Change photo') : t('Add a photo')}
               variant="secondary"
               onPress={() => void changePhoto('choose')}
               loading={photoBusy}
@@ -161,7 +174,7 @@ export default function ProfileScreen() {
             />
             {avatar ? (
               <Button
-                label="Remove photo"
+                label={t('Remove photo')}
                 variant="ghost"
                 onPress={() => void changePhoto('remove')}
                 disabled={offline || photoBusy}
@@ -170,8 +183,9 @@ export default function ProfileScreen() {
           </View>
         </View>
         <Text variant="caption" color={theme.color.textSecondary} style={styles.photoHint}>
-          Shown with your name to other Wandering users, except anyone you block. Hidden details
-          such as location are removed first.
+          {t(
+            'Shown with your name to other Wandering users, except anyone you block. Hidden details such as location are removed first.',
+          )}
         </Text>
         {photoNote ? (
           <Text
@@ -188,7 +202,7 @@ export default function ProfileScreen() {
         {loadError ? (
           <ErrorState message={loadError} onRetry={() => void load()} />
         ) : !profile ? (
-          <View style={styles.form} accessibilityLabel="Loading your profile">
+          <View style={styles.form} accessibilityLabel={t('Loading your profile')}>
             <Skeleton height={48} />
             <Skeleton height={48} />
             <Skeleton height={96} />
@@ -196,21 +210,21 @@ export default function ProfileScreen() {
         ) : (
           <View style={styles.form}>
             <TextField
-              label="Name"
+              label={t('Name')}
               value={edit.display_name}
               onChangeText={(v) => setEdit((s) => ({ ...s, display_name: v }))}
               error={errors.display_name}
             />
             <TextField
-              label="Handle"
+              label={t('Handle')}
               value={edit.handle}
               onChangeText={(v) => setEdit((s) => ({ ...s, handle: v }))}
               error={errors.handle}
               autoCapitalize="none"
-              hint="Friends find you by this."
+              hint={t('Friends find you by this.')}
             />
             <TextField
-              label="Bio"
+              label={t('Bio')}
               value={edit.bio}
               onChangeText={(v) => setEdit((s) => ({ ...s, bio: v }))}
               error={errors.bio}
@@ -218,11 +232,12 @@ export default function ProfileScreen() {
               maxLength={500}
             />
             <Text variant="caption" color={theme.color.textSecondary}>
-              Your name, handle and bio are visible to other Wandering users, except anyone you
-              block. Everything in your atlas and journal stays private.
+              {t(
+                'Your name, handle and bio are visible to other Wandering users, except anyone you block. Everything in your atlas and journal stays private.',
+              )}
             </Text>
             <Button
-              label={offline ? 'Connect to save changes' : 'Save profile'}
+              label={offline ? t('Connect to save changes') : t('Save profile')}
               onPress={() => void save()}
               loading={busy}
               disabled={offline}
@@ -240,14 +255,16 @@ export default function ProfileScreen() {
         )}
       </Card>
 
+      <LanguageCard />
+
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Privacy & data</Text>
+          <Text variant="h3">{t('Privacy & data')}</Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            Sharing defaults, data export and account deletion.
+            {t('Sharing defaults, data export and account deletion.')}
           </Text>
           <Button
-            label="Open privacy & data"
+            label={t('Open privacy & data')}
             variant="secondary"
             onPress={() => router.push('/privacy')}
           />
@@ -256,17 +273,17 @@ export default function ProfileScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Testing Wandering</Text>
+          <Text variant="h3">{t('Testing Wandering')}</Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            Bring friends along, and tell us what works and what doesn’t.
+            {t('Bring friends along, and tell us what works and what doesn’t.')}
           </Text>
           <Button
-            label="Invite a friend"
+            label={t('Invite a friend')}
             variant="secondary"
             onPress={() => void inviteFriend(client, userId)}
           />
           <Button
-            label="Send feedback"
+            label={t('Send feedback')}
             variant="secondary"
             onPress={() => router.push('/feedback')}
           />
@@ -278,7 +295,7 @@ export default function ProfileScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">This device</Text>
+          <Text variant="h3">{t('This device')}</Text>
           {data.status === 'ready' && syncStatus ? (
             <SyncBadge status={syncStatus} offline={offline} />
           ) : data.status === 'unavailable' || data.status === 'error' ? (
@@ -287,18 +304,46 @@ export default function ProfileScreen() {
             </Text>
           ) : (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Opening your saved data…
+              {t('Opening your saved data…')}
             </Text>
           )}
-          <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
+          <Button label={t('Sign out')} variant="secondary" onPress={() => void signOut()} />
           <Button
-            label="Sign out and remove my data from this phone"
+            label={t('Sign out and remove my data from this phone')}
             variant="destructive"
             onPress={() => void signOutAndRemove()}
           />
         </View>
       </Card>
     </Screen>
+  );
+}
+
+/** Language: follows the phone (or browser) unless one is chosen here (ADR 0020). */
+function LanguageCard() {
+  const { choice, choose } = useLanguage();
+  const device = LANGUAGE_NAMES[deviceLanguage()];
+  return (
+    <Card>
+      <View style={styles.section}>
+        <ChoiceGroup<LanguageChoice>
+          label={t('Language')}
+          hint={t('Translations are new. Tell us through Send feedback if something reads oddly.')}
+          options={[
+            {
+              value: 'system',
+              label:
+                Platform.OS === 'web'
+                  ? t('Browser language ({language})', { language: device })
+                  : t('Phone language ({language})', { language: device }),
+            },
+            ...LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] })),
+          ]}
+          value={choice}
+          onChange={choose}
+        />
+      </View>
+    </Card>
   );
 }
 

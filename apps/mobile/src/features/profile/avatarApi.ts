@@ -5,6 +5,7 @@ import { randomBytes } from '@/data/openLocalDatabase';
 import { processPhoto } from '@/features/photos/processPhoto';
 import { readLocalBytes } from '@/lib/localFiles';
 import { removeLocalFile } from '@/features/photos/storageFiles';
+import { t } from '@/i18n';
 
 export const AVATAR_BUCKET = 'avatars';
 /** Avatars are small: 512 px is sharp at every size the app shows them. */
@@ -52,16 +53,19 @@ export async function chooseAvatar(client: SupabaseClient, userId: string): Prom
       .from(AVATAR_BUCKET)
       .upload(avatarPath(userId), bytes, { contentType: 'image/jpeg', upsert: true });
     if (upError)
-      return { ok: false, message: 'Your photo could not be uploaded. Check your connection.' };
+      return { ok: false, message: t('Your photo could not be uploaded. Check your connection.') };
     const { error } = await client
       .from('profiles')
       .update({ avatar_updated_at: new Date().toISOString() })
       .eq('id', userId);
     if (error)
-      return { ok: false, message: 'Your photo was uploaded but could not be saved. Try again.' };
+      return {
+        ok: false,
+        message: t('Your photo was uploaded but could not be saved. Try again.'),
+      };
     return { ok: true };
   } catch {
-    return { ok: false, message: 'That photo could not be prepared safely. Try another one.' };
+    return { ok: false, message: t('That photo could not be prepared safely. Try another one.') };
   } finally {
     if (localUri) removeLocalFile(localUri); // the app keeps no copy: the avatar lives on the server
   }
@@ -70,7 +74,7 @@ export async function chooseAvatar(client: SupabaseClient, userId: string): Prom
 export async function removeAvatar(client: SupabaseClient, userId: string): Promise<AvatarResult> {
   const { error } = await client.storage.from(AVATAR_BUCKET).remove([avatarPath(userId)]);
   if (error)
-    return { ok: false, message: 'Your photo could not be removed. Check your connection.' };
+    return { ok: false, message: t('Your photo could not be removed. Check your connection.') };
   const { error: e2 } = await client
     .from('profiles')
     .update({ avatar_updated_at: null })
@@ -78,7 +82,7 @@ export async function removeAvatar(client: SupabaseClient, userId: string): Prom
   if (e2)
     return {
       ok: false,
-      message: 'Your photo was removed but your profile was not updated. Try again.',
+      message: t('Your photo was removed but your profile was not updated. Try again.'),
     };
   return { ok: true };
 }

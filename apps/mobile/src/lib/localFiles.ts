@@ -1,4 +1,5 @@
 import { File } from 'expo-file-system';
+import { t } from '@/i18n';
 
 /**
  * Files Wandering keeps on this device (photos, tickets), by URI. On a phone these are files in the
@@ -29,7 +30,7 @@ export function removeLocalFile(uri: string): void {
 /** Web only (localFiles.web.ts): a phone keeps files in the app's folder instead. */
 export function keepLocalBlob(blob: Blob): string {
   void blob;
-  throw new Error('Only the web build keeps files in memory.');
+  throw new Error(t('Only the web build keeps files in memory.'));
 }
 
 /** Web only: on a phone, files are removed with removeLocalData. */

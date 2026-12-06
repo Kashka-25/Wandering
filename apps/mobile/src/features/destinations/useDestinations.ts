@@ -1,6 +1,7 @@
 import type { Destination } from '@wandering/local-data';
 import { useEffect, useState } from 'react';
 import { useData } from '@/data/DataProvider';
+import { t } from '@/i18n';
 
 export type DestinationsState =
   | { status: 'loading' }
@@ -29,7 +30,7 @@ export function useDestinations(): DestinationsState {
         if (!cancelled)
           setResult({
             status: 'unavailable',
-            message: 'Your places could not be read on this device.',
+            message: t('Your places could not be read on this device.'),
           });
       });
     return () => {

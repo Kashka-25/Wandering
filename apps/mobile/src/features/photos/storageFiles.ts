@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PHOTO_BUCKET, type PhotoFiles } from '@wandering/local-data';
 import { readLocalBytes, removeLocalFile } from '@/lib/localFiles';
+import { t } from '@/i18n';
 
 export { removeLocalFile };
 
@@ -25,6 +26,6 @@ export function storageFiles(client: SupabaseClient): PhotoFiles {
 /** A link to a photo that works for ten minutes, for downloading it onto another of the owner's devices. */
 export async function signedPhotoUrl(client: SupabaseClient, objectPath: string): Promise<string> {
   const { data, error } = await client.storage.from(PHOTO_BUCKET).createSignedUrl(objectPath, 600);
-  if (error || !data) throw new Error('The photo could not be fetched.');
+  if (error || !data) throw new Error(t('The photo could not be fetched.'));
   return data.signedUrl;
 }

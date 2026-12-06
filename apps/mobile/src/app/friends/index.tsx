@@ -19,13 +19,14 @@ import { Skeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tk, translated } from '@/i18n';
 
-const RELATION_NOTE: Record<Person['relation'], string> = {
-  friends: 'Friends',
-  requested: 'Request sent',
-  incoming: 'Wants to be friends',
-  none: '',
-};
+const RELATION_NOTE: Record<Person['relation'], string> = translated({
+  friends: tk('Friends'),
+  requested: tk('Request sent'),
+  incoming: tk('Wants to be friends'),
+  none: tk(''),
+});
 
 function PersonRow({
   p,
@@ -99,15 +100,15 @@ export default function FriendsScreen() {
       setSearchNote(null);
       return;
     }
-    const t = setTimeout(() => {
+    const tmp = setTimeout(() => {
       findPeople(client, term)
         .then((r) => {
           setFound(r);
-          setSearchNote(r.length ? null : 'No one by that name or handle.');
+          setSearchNote(r.length ? null : t('No one by that name or handle.'));
         })
         .catch((e: Error) => setSearchNote(e.message));
     }, 350);
-    return () => clearTimeout(t);
+    return () => clearTimeout(tmp);
   }, [client, q]);
 
   const answer = async (id: string, accept: boolean) => {
@@ -125,12 +126,12 @@ export default function FriendsScreen() {
 
   return (
     <Screen
-      eyebrow="Social Wandering"
-      title="Friends"
-      subtitle="Being friends shares nothing on its own. You choose each time."
+      eyebrow={t('Social Wandering')}
+      title={t('Friends')}
+      subtitle={t('Being friends shares nothing on its own. You choose each time.')}
       accessory={
         <Button
-          label="Done"
+          label={t('Done')}
           variant="ghost"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/social'))}
         />
@@ -141,9 +142,9 @@ export default function FriendsScreen() {
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder="Find people by name or @handle"
+            placeholder={t('Find people by name or @handle')}
             placeholderTextColor={theme.color.textSecondary}
-            accessibilityLabel="Find people by name or handle"
+            accessibilityLabel={t('Find people by name or handle')}
             autoCapitalize="none"
             autoCorrect={false}
             editable={!offline}
@@ -151,7 +152,7 @@ export default function FriendsScreen() {
           />
           {offline ? (
             <Text variant="caption" color={theme.color.textSecondary}>
-              Connect to find people.
+              {t('Connect to find people.')}
             </Text>
           ) : null}
           {searchNote ? (
@@ -176,7 +177,7 @@ export default function FriendsScreen() {
         </Card>
       ) : !list ? (
         <Card>
-          <View style={styles.section} accessibilityLabel="Loading your friends">
+          <View style={styles.section} accessibilityLabel={t('Loading your friends')}>
             <Skeleton height={48} />
             <Skeleton height={48} />
           </View>
@@ -186,7 +187,7 @@ export default function FriendsScreen() {
           {list.incoming.length ? (
             <Card tone="parchment">
               <View style={styles.section}>
-                <Text variant="h3">Requests</Text>
+                <Text variant="h3">{t('Requests')}</Text>
                 {list.incoming.map((p) => (
                   <PersonRow
                     key={p.id}
@@ -195,18 +196,22 @@ export default function FriendsScreen() {
                     right={
                       <View style={styles.actions}>
                         <Button
-                          label="Accept"
+                          label={t('Accept')}
                           size="compact"
                           onPress={() => void answer(p.id, true)}
                           loading={busy === p.id}
-                          accessibilityHint={`Accepts ${p.display_name}’s friend request`}
+                          accessibilityHint={t('Accepts {display_name}’s friend request', {
+                            display_name: p.display_name,
+                          })}
                         />
                         <Button
-                          label="Decline"
+                          label={t('Decline')}
                           size="compact"
                           variant="ghost"
                           onPress={() => void answer(p.id, false)}
-                          accessibilityHint={`Declines ${p.display_name}’s friend request`}
+                          accessibilityHint={t('Declines {display_name}’s friend request', {
+                            display_name: p.display_name,
+                          })}
                         />
                       </View>
                     }
@@ -218,11 +223,11 @@ export default function FriendsScreen() {
 
           <Card>
             <View style={styles.section}>
-              <Text variant="h3">Your friends</Text>
+              <Text variant="h3">{t('Your friends')}</Text>
               {list.friends.length === 0 ? (
                 <EmptyState
-                  title="No friends here yet"
-                  message="Find someone above by their name or @handle and send a request."
+                  title={t('No friends here yet')}
+                  message={t('Find someone above by their name or @handle and send a request.')}
                 />
               ) : (
                 list.friends.map((p) => <PersonRow key={p.id} p={p} onPress={() => open(p.id)} />)
@@ -230,10 +235,15 @@ export default function FriendsScreen() {
               {list.outgoing.length ? (
                 <>
                   <Text variant="label" color={theme.color.textSecondary}>
-                    Waiting for an answer
+                    {t('Waiting for an answer')}
                   </Text>
                   {list.outgoing.map((p) => (
-                    <PersonRow key={p.id} p={p} note="Request sent" onPress={() => open(p.id)} />
+                    <PersonRow
+                      key={p.id}
+                      p={p}
+                      note={t('Request sent')}
+                      onPress={() => open(p.id)}
+                    />
                   ))}
                 </>
               ) : null}
@@ -242,17 +252,20 @@ export default function FriendsScreen() {
 
           <Card>
             <View style={styles.section}>
-              <Button label="Invite a friend" onPress={() => void inviteFriend(client, userId)} />
               <Button
-                label="Groups"
+                label={t('Invite a friend')}
+                onPress={() => void inviteFriend(client, userId)}
+              />
+              <Button
+                label={t('Groups')}
                 variant="secondary"
                 onPress={() => router.push('/friends/groups')}
               />
               <Text variant="caption" color={theme.color.textSecondary}>
-                Groups let you share with some friends and not others. Only you can see them.
+                {t('Groups let you share with some friends and not others. Only you can see them.')}
               </Text>
               <Button
-                label="Blocked people"
+                label={t('Blocked people')}
                 variant="ghost"
                 onPress={() => router.push('/friends/blocked')}
               />

@@ -5,6 +5,7 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import { theme } from '@/ui/theme';
 import type { LocationTracker } from './foregroundTracker';
 import { deliverFixes, setRecordingListener } from './recordingSink';
+import { t } from '@/i18n';
 
 /**
  * Records a journey with the screen off or the app closed (Phase 3b, ADR 0016). Android runs a
@@ -80,8 +81,9 @@ export function backgroundTracker(): LocationTracker {
       if (!(await hasBackgroundLocation())) {
         return {
           ok: false,
-          message:
+          message: t(
             'Recording with the screen off needs location “Allow all the time”. You can record with Wandering open instead.',
+          ),
         };
       }
       setRecordingListener((fixes) => fixes.forEach(onFix));
@@ -95,8 +97,8 @@ export function backgroundTracker(): LocationTracker {
             activityType: Location.ActivityType.Fitness,
             showsBackgroundLocationIndicator: true,
             foregroundService: {
-              notificationTitle: 'Wandering is recording your journey',
-              notificationBody: 'Only you can see it. Open Wandering to pause or finish.',
+              notificationTitle: t('Wandering is recording your journey'),
+              notificationBody: t('Only you can see it. Open Wandering to pause or finish.'),
               notificationColor: theme.route.journey,
               killServiceOnDestroy: false,
             },
@@ -107,8 +109,9 @@ export function backgroundTracker(): LocationTracker {
         setRecordingListener(null);
         return {
           ok: false,
-          message:
+          message: t(
             'Background recording could not start. You can record with Wandering open instead.',
+          ),
         };
       }
     },

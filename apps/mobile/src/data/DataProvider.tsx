@@ -36,6 +36,7 @@ import {
   openLocalDatabase,
   randomBytes,
 } from './openLocalDatabase';
+import { t } from '@/i18n';
 
 export type DataState =
   | { status: 'closed' }
@@ -150,7 +151,10 @@ export function DataProvider({
         setState(
           error instanceof LocalStorageUnavailableError
             ? { status: 'unavailable', message: error.message }
-            : { status: 'error', message: 'Your saved data could not be opened on this device.' },
+            : {
+                status: 'error',
+                message: t('Your saved data could not be opened on this device.'),
+              },
         );
       });
     return () => {
