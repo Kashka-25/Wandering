@@ -2,6 +2,7 @@ import { uuidv7 } from '@wandering/local-data';
 import * as ImagePicker from 'expo-image-picker';
 import { randomBytes } from '@/data/openLocalDatabase';
 import { processPhoto } from './processPhoto';
+import { t } from '@/i18n';
 
 export interface ProcessedPhoto {
   id: string;
@@ -22,7 +23,7 @@ export type PickResult =
  */
 export async function pickPhotos(from: 'library' | 'camera', limit: number): Promise<PickResult> {
   if (limit <= 0)
-    return { ok: false, message: 'This Moment already has the most photos it can hold.' };
+    return { ok: false, message: t('This Moment already has the most photos it can hold.') };
   let result: ImagePicker.ImagePickerResult;
   if (from === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -30,8 +31,8 @@ export async function pickPhotos(from: 'library' | 'camera', limit: number): Pro
       return {
         ok: false,
         message: perm.canAskAgain
-          ? 'Camera permission was not given.'
-          : 'The camera is turned off for Wandering. You can allow it in your phone’s settings.',
+          ? t('Camera permission was not given.')
+          : t('The camera is turned off for Wandering. You can allow it in your phone’s settings.'),
       };
     result = await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 1, exif: false });
   } else {

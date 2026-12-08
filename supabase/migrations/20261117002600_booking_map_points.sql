@@ -1,4 +1,4 @@
--- Wandering — bookings on the map (ADR 0020).
+-- Wandering — bookings on the map (ADR 0023).
 --
 -- A booking may now say where its "from" and "to" are, so an expedition's map can draw the legs
 -- you've booked: `origin_lat`/`origin_lng` and `destination_lat`/`destination_lng`, each pair

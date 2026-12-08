@@ -4,9 +4,10 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 import { PLAN_STEPS, planningTrail, STEP_COPY, type PlanStep } from './planningTrail';
+import { t } from '@/i18n';
 
 /**
- * The planning trail on an expedition (ADR 0021): how far it is charted, the five steps (each
+ * The planning trail on an expedition (ADR 0024): how far it is charted, the five steps (each
  * opens its own short screen), and one button for the next step.
  */
 export function PlanningTrailCard({
@@ -16,33 +17,35 @@ export function PlanningTrailCard({
   expedition: Expedition;
   onOpen: (step: PlanStep) => void;
 }) {
-  const t = planningTrail(expedition);
-  const percent = Math.round((t.doneCount / PLAN_STEPS.length) * 100);
+  const trail = planningTrail(expedition);
+  const percent = Math.round((trail.doneCount / PLAN_STEPS.length) * 100);
   return (
     <View style={styles.card}>
       <Text variant="label" color={theme.color.textSecondary}>
-        {t.complete
-          ? 'Charted · every step done'
-          : `${t.doneCount} of ${PLAN_STEPS.length} charted`}
+        {trail.complete
+          ? t('Charted · every step done')
+          : t('{done} of {total} charted', { done: trail.doneCount, total: PLAN_STEPS.length })}
       </Text>
       <View
         style={styles.bar}
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel="Planning"
-        accessibilityValue={{ min: 0, max: PLAN_STEPS.length, now: t.doneCount }}
+        accessibilityLabel={t('Planning')}
+        accessibilityValue={{ min: 0, max: PLAN_STEPS.length, now: trail.doneCount }}
       >
         <View style={[styles.fill, { width: `${percent}%` }]} />
       </View>
       <View style={styles.steps}>
-        {t.steps.map((s, i) => {
-          const isNext = s.step === t.next;
-          const state = s.done ? 'done' : isNext ? 'next' : 'to do';
+        {trail.steps.map((s, i) => {
+          const isNext = s.step === trail.next;
+          const state = s.done ? t('done') : isNext ? t('next') : t('to do');
           return (
             <Pressable
               key={s.step}
               accessibilityRole="button"
-              accessibilityLabel={`${STEP_COPY[s.step].title}, ${state}${s.summary ? `, ${s.summary}` : ''}`}
+              accessibilityLabel={[t(STEP_COPY[s.step].title), state, s.summary]
+                .filter(Boolean)
+                .join(', ')}
               onPress={() => onOpen(s.step)}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >
@@ -58,12 +61,12 @@ export function PlanningTrailCard({
                     {s.done ? '✓' : String(i + 1)}
                   </Text>
                 </View>
-                {i < t.steps.length - 1 ? (
+                {i < trail.steps.length - 1 ? (
                   <View style={[styles.line, s.done && styles.lineDone]} />
                 ) : null}
               </View>
               <View style={styles.rowText}>
-                <Text variant={isNext ? 'label' : 'body'}>{STEP_COPY[s.step].title}</Text>
+                <Text variant={isNext ? 'label' : 'body'}>{t(STEP_COPY[s.step].title)}</Text>
                 {s.summary ? (
                   <Text variant="caption" color={theme.color.textSecondary} numberOfLines={1}>
                     {s.summary}
@@ -77,8 +80,11 @@ export function PlanningTrailCard({
           );
         })}
       </View>
-      {t.next ? (
-        <Button label={STEP_COPY[t.next].next} onPress={() => t.next && onOpen(t.next)} />
+      {trail.next ? (
+        <Button
+          label={t(STEP_COPY[trail.next].next)}
+          onPress={() => trail.next && onOpen(trail.next)}
+        />
       ) : null}
     </View>
   );

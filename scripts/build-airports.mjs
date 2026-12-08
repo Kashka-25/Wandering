@@ -1,4 +1,4 @@
-// Builds Wandering's built-in airport table (ADR 0020) from OurAirports' public-domain airports.csv
+// Builds Wandering's built-in airport table (ADR 0023) from OurAirports' public-domain airports.csv
 // (https://davidmegginson.github.io/ourairports-data/airports.csv).
 //
 //   node scripts/build-airports.mjs path/to/airports.csv

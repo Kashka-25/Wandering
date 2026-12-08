@@ -63,7 +63,7 @@ describe('routes', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Plan an expedition' }));
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'South');
     await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
-    // The guided steps (ADR 0021): the dream, then places from the atlas, in order.
+    // The guided steps (ADR 0024): the dream, then places from the atlas, in order.
     await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Add Lisbon' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Add Rome' }));

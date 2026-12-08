@@ -10,9 +10,10 @@ import { Skeleton } from '@/ui/Skeleton';
 import { EmptyState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /**
- * The passport (ADR 0021): every stamp you've earned, newest first. A journal of trips charted
+ * The passport (ADR 0024): every stamp you've earned, newest first. A journal of trips charted
  * and completed. Private, like everything in My Wandering.
  */
 export default function PassportScreen() {
@@ -22,23 +23,32 @@ export default function PassportScreen() {
   const stamps = q.status === 'ready' ? q.data : [];
   return (
     <Screen
-      eyebrow="My Wandering"
-      title="Passport"
+      eyebrow={t('My Wandering')}
+      title={t('Passport')}
       subtitle={
         stamps.length
-          ? `${stamps.length} ${stamps.length === 1 ? 'stamp' : 'stamps'}: trips you’ve charted and completed.`
-          : 'Trips you’ve charted and completed.'
+          ? tn(
+              stamps.length,
+              '{count} stamp: trips you’ve charted and completed.',
+              '{count} stamps: trips you’ve charted and completed.',
+            )
+          : t('Trips you’ve charted and completed.')
       }
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       {q.status === 'loading' ? (
         <Skeleton height={160} />
       ) : stamps.length === 0 ? (
         <Card tone="parchment">
           <EmptyState
-            title="Your first stamp is waiting"
-            message="Chart an expedition, with all five planning steps done, and its stamp is pressed here. Completing the trip earns another."
-            action={{ label: 'Plan an expedition', onPress: () => router.push('/expedition/new') }}
+            title={t('Your first stamp is waiting')}
+            message={t(
+              'Chart an expedition, with all five planning steps done, and its stamp is pressed here. Completing the trip earns another.',
+            )}
+            action={{
+              label: t('Plan an expedition'),
+              onPress: () => router.push('/expedition/new'),
+            }}
           />
         </Card>
       ) : (
@@ -47,7 +57,11 @@ export default function PassportScreen() {
             <Pressable
               key={s.key}
               accessibilityRole="button"
-              accessibilityLabel={`${s.title}, expedition ${s.kind === 'charted' ? 'charted' : 'complete'}. Open`}
+              accessibilityLabel={
+                s.kind === 'charted'
+                  ? t('{title}, expedition charted. Open', { title: s.title })
+                  : t('{title}, expedition complete. Open', { title: s.title })
+              }
               onPress={() =>
                 router.push({
                   pathname: '/expedition/stamp',

@@ -1,4 +1,4 @@
--- Passport stamps (ADR 0021): an expedition keeps the days it was charted and completed, they come
+-- Passport stamps (ADR 0024): an expedition keeps the days it was charted and completed, they come
 -- back on pull, and an older app that doesn't know about them never clears them.
 begin;
 create extension if not exists pgtap with schema extensions;

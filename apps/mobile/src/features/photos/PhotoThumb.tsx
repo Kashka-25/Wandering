@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 import { usePhotoUri } from './usePhotoUri';
+import { t } from '@/i18n';
 
 const SIZE = 96;
 
@@ -29,7 +30,7 @@ function Frame({
       ) : (
         <View style={[styles.image, styles.placeholder]} accessibilityLabel={label}>
           <Text variant="caption" color={theme.color.textSecondary} style={styles.center}>
-            {note ?? 'Loading…'}
+            {note ?? t('Loading…')}
           </Text>
         </View>
       )}
@@ -37,7 +38,7 @@ function Frame({
         <Pressable
           onPress={onRemove}
           accessibilityRole="button"
-          accessibilityLabel={`Remove ${label.toLowerCase()}`}
+          accessibilityLabel={t('Remove {label}', { label: label.toLowerCase() })}
           style={styles.remove}
           hitSlop={8}
         >
@@ -69,8 +70,8 @@ export function SavedPhotoThumb({
       note={
         source.status === 'missing'
           ? photo.uploaded
-            ? 'Not available offline'
-            : 'On your other device'
+            ? t('Not available offline')
+            : t('On your other device')
           : undefined
       }
     />

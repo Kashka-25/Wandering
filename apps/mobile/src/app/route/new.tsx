@@ -16,6 +16,7 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /**
  * Start a planned route (PRODUCT_SPEC R-1). From an expedition, it can begin with the
@@ -46,7 +47,7 @@ export default function NewRouteScreen() {
   const [fromItinerary, setFromItinerary] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  /** Airports read from a ticket, in flying order (ADR 0020). They replace the itinerary. */
+  /** Airports read from a ticket, in flying order (ADR 0023). They replace the itinerary. */
   const [fromTicket, setFromTicket] = useState<RouteWaypoint[] | null>(null);
   const [reading, setReading] = useState(false);
   const [ticketNote, setTicketNote] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export default function NewRouteScreen() {
       router.replace({ pathname: '/route/[id]', params: { id: r.id } });
     } catch (e) {
       setError(
-        e instanceof ValidationError ? e.message : 'The route could not be saved on this phone.',
+        e instanceof ValidationError ? e.message : t('The route could not be saved on this phone.'),
       );
       setBusy(false);
     }
@@ -99,24 +100,26 @@ export default function NewRouteScreen() {
       if (picked.ok === false) return setTicketNote(picked.message);
       uri = picked.ticket.localUri;
       if (picked.ticket.mimeType !== 'application/pdf')
-        return setTicketNote('Only PDF tickets can be read.');
-      const t = await readPdfTicket(client, uri);
+        return setTicketNote(t('Only PDF tickets can be read.'));
+      const ticket = await readPdfTicket(client, uri);
       const stops: RouteWaypoint[] = [];
-      for (const f of t.flights)
+      for (const f of ticket.flights)
         for (const a of [f.from, f.to])
           if (stops.at(-1)?.label !== `${a.town} (${a.code})`)
             stops.push({ lat: a.lat, lng: a.lng, label: `${a.town} (${a.code})` });
       if (stops.length < 2)
         return setTicketNote(
-          'No flights were found in this PDF. Add waypoints on the next screen.',
+          t('No flights were found in this PDF. Add waypoints on the next screen.'),
         );
       setFromTicket(stops);
       setMode('flight');
-      const first = t.flights[0];
-      const last = t.flights.at(-1);
+      const first = ticket.flights[0];
+      const last = ticket.flights.at(-1);
       if (!name.trim() && first && last) setName(`${first.from.town} → ${last.to.town}`);
     } catch (e) {
-      setTicketNote(e instanceof Error && e.message ? e.message : 'The ticket couldn’t be read.');
+      setTicketNote(
+        e instanceof Error && e.message ? e.message : t('The ticket couldn’t be read.'),
+      );
     } finally {
       if (uri) removeLocalFile(uri);
       setReading(false);
@@ -125,23 +128,27 @@ export default function NewRouteScreen() {
 
   return (
     <Screen
-      title="New route"
-      subtitle={expedition ? `For ${expedition.title}` : undefined}
-      accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
+      title={t('New route')}
+      subtitle={expedition ? t('For {title}', { title: expedition.title }) : undefined}
+      accessory={<Button label={t('Cancel')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <TextField
-            label="Name"
+            label={t('Name')}
             value={name}
             onChangeText={setName}
             maxLength={200}
-            placeholder={expedition ? `${expedition.title} route` : 'e.g. Down the coast'}
+            placeholder={
+              expedition
+                ? t('{title} route', { title: expedition.title })
+                : t('e.g. Down the coast')
+            }
             error={error ?? undefined}
           />
           <ChoiceGroup
-            label="Travelling"
-            hint="Distances are measured as the crow flies, whichever way you travel."
+            label={t('Travelling')}
+            hint={t('Distances are measured as the crow flies, whichever way you travel.')}
             options={TRAVEL_MODE_CHOICES}
             value={mode}
             onChange={setMode}
@@ -149,15 +156,19 @@ export default function NewRouteScreen() {
           {Platform.OS !== 'web' ? (
             <View style={styles.ticket}>
               <Button
-                label={fromTicket ? 'Read a different ticket' : 'Plan it from a PDF ticket'}
+                label={fromTicket ? t('Read a different ticket') : t('Plan it from a PDF ticket')}
                 variant="secondary"
                 loading={reading}
                 onPress={() => void readTicketFile()}
-                accessibilityHint="Reads the flights on an e-ticket and plans the route through their airports"
+                accessibilityHint={t(
+                  'Reads the flights on an e-ticket and plans the route through their airports',
+                )}
               />
               {fromTicket ? (
                 <Text variant="caption" color={theme.color.textSecondary}>
-                  From the ticket: {fromTicket.map((w) => w.label).join(' → ')}
+                  {t('From the ticket: {stops}', {
+                    stops: fromTicket.map((w) => w.label).join(' → '),
+                  })}
                 </Text>
               ) : null}
               {ticketNote ? (
@@ -171,7 +182,9 @@ export default function NewRouteScreen() {
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: fromItinerary }}
-              accessibilityLabel={`Start with the itinerary’s ${stops.length} places`}
+              accessibilityLabel={t('Start with the itinerary’s {length} places', {
+                length: stops.length,
+              })}
               onPress={() => setFromItinerary((v) => !v)}
               style={[styles.option, fromItinerary && styles.selected]}
             >
@@ -183,7 +196,9 @@ export default function NewRouteScreen() {
                 ) : null}
               </View>
               <View style={styles.grow}>
-                <Text variant="body">Start with the itinerary’s {stops.length} places</Text>
+                <Text variant="body">
+                  {t('Start with the itinerary’s {length} places', { length: stops.length })}
+                </Text>
                 <Text variant="caption" color={theme.color.textSecondary}>
                   {stops.map((p) => p.name).join(' → ')}
                 </Text>
@@ -191,10 +206,10 @@ export default function NewRouteScreen() {
             </Pressable>
           ) : (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Next, add waypoints: your places, or any spot you long-press on the map.
+              {t('Next, add waypoints: your places, or any spot you long-press on the map.')}
             </Text>
           )}
-          <Button label="Create route" onPress={() => void create()} loading={busy} />
+          <Button label={t('Create route')} onPress={() => void create()} loading={busy} />
         </View>
       </Card>
     </Screen>

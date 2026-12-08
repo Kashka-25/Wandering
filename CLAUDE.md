@@ -2,7 +2,7 @@
 
 Wandering is a modern explorer's atlas: a private record of places, Moments and expeditions
 (My Wandering) and, later, an opt-in live map of friends (Social Wandering). Android-first.
-Owner: Cassidy (GitHub `Kashka-25`). Repo `Kashka-25/Wandering` (private), cloned to
+Owner: Cassidy (GitHub `Kashka-25`). Repo `Kashka-25/Wandering` (public since 5 Dec 2026), cloned to
 `C:\Users\cassi\Projects\Wandering`.
 
 ## Independence (hard rule)
@@ -42,6 +42,8 @@ npm run demo:seed        # reset the fictional demo traveller Rowan Avery on the
 npm run demo:fixture     # export Rowan's data for the web demo (src/demo/rowanAvery.json)
 npm run demo:web         # build the web demo → apps/mobile/dist-demo/demos/wandering (no backend)
 npm run demo:serve       # preview it at http://localhost:4321/demos/wandering/
+npm run web:build        # web app for iPhone testers (needs EXPO_PUBLIC_SUPABASE_URL/KEY in the env) → apps/mobile/dist-web
+npm run web:serve        # preview it at http://localhost:4322/Wandering/app/
 npx expo start apps/mobile               # start Metro (always from the repo root)
 npm run web --workspace @wandering/mobile      # browser preview
 npm run android --workspace @wandering/mobile  # Android dev build
@@ -117,7 +119,7 @@ friends get an in-app update notice.
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0017 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0020 (add a new ADR for any architectural change)
 - `docs/release/` — the release kit: checklist, privacy policy, terms, store listing, Data safety, background-location declaration
 
 ## Status
@@ -134,14 +136,30 @@ final name and a domain). Phase 3e (device test matrix) needs Cassidy outdoors w
 
 Bookings and tickets on expeditions (ADR 0018, branch `feat/expedition-bookings`, 17 Nov 2026): a Bookings
 timeline per expedition with status and local times, and ticket files (PDF or re-encoded JPEG) in the
-owner-only `private-documents` bucket. Merged (PR #13) and released as 0.3.0; pgTAP 022 passed in CI.
+owner-only `private-documents` bucket. Adds `expo-document-picker`, so phones need a new build. pgTAP 022 passed
+on 5 Dec 2026 (all 465 tests, local stack).
 
-Immersive maps and ticket reading (branch `feat/immersive-atlas`, 17 Nov 2026, ADRs 0019 and 0020): the Atlas,
+Web app for iPhone testers (ADR 0019, branch `feat/web-app`, 5 Dec 2026): the signed-in app runs in
+Safari against `wandering-staging` with an in-memory sql.js database that re-syncs on every open (no
+personal data in browser storage; persisting it needs Cassidy's approval). Browser-impossible features
+show "Android app only". Add to Home Screen works (manifest, static-only service worker).
+`.github/workflows/pages.yml` publishes the demo at `/Wandering/demo/` and the app at `/Wandering/app/`
+once Cassidy turns on GitHub Pages (the repo is public; the staging publishable key is in `pages.yml`).
+The staging redirect URLs in `config.toml` are not pushed yet (optional: only email links use them). Platform files:
+`*.web.ts` next to the phone versions (`openLocalDatabase`, `processPhoto`, `usePhotoUri`, `lib/localFiles`);
+`lib/platformSupport.ts` holds the Android-only list.
+
+Translations (ADR 0020, branch `feat/i18n`, 6 Dec 2026): pt-BR, es-419 and hi. Wrap new UI text in
+`t('English text', { vars })` (plurals: `tn(n, one, other)`; module constants: `tk()` + `translated()`)
+from `@/i18n`, then add it to `src/i18n/catalogs/*.json`; `node scripts/i18n-keys.mjs` lists the strings and
+`scripts/i18n.test.ts` fails on a missing or stale one. Language follows the device unless chosen in Profile.
+
+Immersive maps and ticket reading (branch `feat/immersive-atlas`, 17 Nov 2026, ADRs 0022 and 0023): the Atlas,
 Social and a new expedition map fill the screen with round buttons and small cards; "Read a PDF ticket" fills
 bookings (and plans routes) via the `ticket-text` Edge Function (text only, nothing kept); booked legs are
 drawn from a built-in airport table (`node scripts/build-airports.mjs <airports.csv>` regenerates it). One
 migration and one new function: deploy with `npx supabase functions deploy ticket-text`.
-Same branch, 18 Nov 2026 (ADR 0021): the planning trail (five self-ticking steps, guided step screens) and
+Same branch, 18 Nov 2026 (ADR 0024): the planning trail (five self-ticking steps, guided step screens) and
 passport stamps (`charted_on`, `completed_on`; migration `20261118002700`, pgTAP 024).
 
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name

@@ -14,6 +14,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { backgroundTracker, isBackgroundRecording } from '@/location/backgroundTracker';
 import { foregroundTracker, type LocationTracker } from '@/location/foregroundTracker';
 import { readRecordingMarker, setRecordingMarker } from '@/location/recordingSink';
+import { t } from '@/i18n';
 
 /** Fixes are saved in small batches: every few fixes, or every few seconds. */
 const FLUSH_EVERY = 5;
@@ -144,8 +145,8 @@ export function JourneyRecorderProvider({
   // Save fixes regularly while recording, even when few arrive.
   useEffect(() => {
     if (active?.status !== 'recording') return;
-    const t = setInterval(() => void flush(), FLUSH_MS);
-    return () => clearInterval(t);
+    const tmp = setInterval(() => void flush(), FLUSH_MS);
+    return () => clearInterval(tmp);
   }, [active?.status, flush]);
 
   const value = useMemo<RecorderValue>(
@@ -155,7 +156,7 @@ export function JourneyRecorderProvider({
       points,
       problem,
       async start(input, options) {
-        if (!repo || !userId) return { ok: false, message: 'Your journeys live on your phone.' };
+        if (!repo || !userId) return { ok: false, message: t('Your journeys live on your phone.') };
         const journey = await repo.start(input);
         activeId.current = journey.id;
         setMode(options?.background ? 'background' : 'foreground');

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 /**
  * A tip shown until it has been used or dismissed once, then never again on this phone
- * (ADR 0019: the Atlas teaches by doing, not with permanent text).
+ * (ADR 0022: the Atlas teaches by doing, not with permanent text).
  */
 export function useOnceHint(key: string): [show: boolean, done: () => void] {
   const storeKey = `wandering.hint.${key}`;

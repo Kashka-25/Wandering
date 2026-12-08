@@ -9,11 +9,17 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { addPwa } from './web-pwa.mjs';
 
 const root = join(import.meta.dirname, '..');
 const base = process.env.DEMO_BASE_URL ?? '/demos/wandering';
-const out = join(root, 'apps', 'mobile', 'dist-demo', ...base.split('/').filter(Boolean));
-rmSync(join(root, 'apps', 'mobile', 'dist-demo'), { recursive: true, force: true });
+const dist = join(root, 'apps', 'mobile', 'dist-demo');
+// Where the files go inside dist-demo. Defaults to the base path (a site that hosts dist-demo at its
+// root). A GitHub Pages project site already lives at /<repo>/, so its workflow sets DEMO_OUT_DIR to
+// the part after that (e.g. base /Wandering/demo, out dir demo).
+const outDir = process.env.DEMO_OUT_DIR ?? base;
+const out = join(dist, ...outDir.split('/').filter(Boolean));
+rmSync(dist, { recursive: true, force: true });
 
 const env = {
   ...process.env,
@@ -43,12 +49,20 @@ for (const f of readdirSync(jsDir)) {
 }
 // Static hosts (GitHub Pages) answer only for files that exist. A copy of the app's page at each
 // fixed route lets a refresh or shared link work there too; the app then routes in the browser.
-const page = readFileSync(join(out, 'index.html'));
+// Installable on a phone's home screen, with iPhone layout fixes (ADR 0019).
+const page = addPwa(out, {
+  base,
+  name: 'Wandering demo',
+  shortName: 'Wandering',
+  description: 'A modern explorer’s atlas, with fictional example data.',
+});
 const routes = ['demo', 'atlas', 'social', 'plan', 'journal', 'profile', 'privacy', 'capture'];
 for (const r of [...routes, 'place/new', 'moment/new', 'expedition/new', 'route/new', 'check-in']) {
   mkdirSync(join(out, ...r.split('/')), { recursive: true });
   writeFileSync(join(out, ...r.split('/'), 'index.html'), page);
 }
 writeFileSync(join(out, '404.html'), page);
+// GitHub Pages reads 404.html only from the site's root.
+writeFileSync(join(dist, '404.html'), page);
 
 console.log(`\nWeb demo ready in ${out} (served at ${base}/). Preview: npm run demo:serve`);

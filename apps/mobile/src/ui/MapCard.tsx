@@ -4,9 +4,10 @@ import { IconButton } from './IconButton';
 import { RemoveIcon } from './icons';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t } from '@/i18n';
 
 /**
- * A small card over a full-screen map (ADR 0019): a peek at a place, a search result, the layers.
+ * A small card over a full-screen map (ADR 0022): a peek at a place, a search result, the layers.
  * It says one thing, offers one or two actions, and closes with the cross or Back.
  */
 export function MapCard({
@@ -14,7 +15,7 @@ export function MapCard({
   subtitle,
   children,
   onClose,
-  closeLabel = 'Close',
+  closeLabel,
   expression = 'atlas',
   testID,
 }: {
@@ -44,7 +45,9 @@ export function MapCard({
             subtitle
           )}
         </View>
-        {onClose ? <IconButton icon={RemoveIcon} label={closeLabel} onPress={onClose} /> : null}
+        {onClose ? (
+          <IconButton icon={RemoveIcon} label={closeLabel ?? t('Close')} onPress={onClose} />
+        ) : null}
       </View>
       {children}
     </View>

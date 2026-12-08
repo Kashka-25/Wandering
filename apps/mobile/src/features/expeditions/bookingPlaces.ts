@@ -4,7 +4,7 @@ import type { BookingKind, LatLngPoint } from '@wandering/local-data';
 import { searchPlaces } from '@/features/search/searchApi';
 
 /**
- * Where a booking's From or To is, so the trip can be drawn (ADR 0020). Airports come from the
+ * Where a booking's From or To is, so the trip can be drawn (ADR 0023). Airports come from the
  * built-in table, offline. Anything else is looked up once with place search when the booking is
  * saved (only the text goes to the search provider, as with any search). Not found, or offline:
  * no point, and the leg simply isn't drawn.

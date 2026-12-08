@@ -4,9 +4,10 @@ import { ProfileButton } from '@/features/profile/ProfileButton';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { describeSync } from '@/ui/SyncBadge';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /**
- * The profile photo in a map's corner. Sync has no pill of its own any more (ADR 0019): a small dot
+ * The profile photo in a map's corner. Sync has no pill of its own any more (ADR 0022): a small dot
  * appears on the photo only when something is waiting, needs review, or the phone is offline.
  */
 export function ProfileCorner() {
@@ -21,7 +22,7 @@ export function ProfileCorner() {
         <View
           accessible
           accessibilityRole="text"
-          accessibilityLabel={`Sync status: ${flag.label}`}
+          accessibilityLabel={t('Sync status: {label}', { label: flag.label })}
           style={[
             styles.dot,
             {

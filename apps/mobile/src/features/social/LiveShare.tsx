@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { readShareMarker, startLiveShare, stopLiveShare } from '@/location/liveShare';
@@ -26,6 +26,7 @@ import {
   type ShareDuration,
   type SharingSession,
 } from './sharingApi';
+import { t } from '@/i18n';
 
 interface LiveShareValue {
   session: SharingSession | null;
@@ -76,7 +77,7 @@ export function LiveShareProvider({ children }: { children: ReactNode }) {
 
   // Shares while the app is open: send now, then as the phone moves.
   const watchForeground = useCallback(async () => {
-    if (!client || Platform.OS === 'web') return;
+    if (!client) return; // On the web this shares only while the page stays open (ADR 0019).
     const perm = await Location.requestForegroundPermissionsAsync();
     if (perm.status !== 'granted') return;
     stopWatching();
@@ -152,8 +153,8 @@ export function LiveShareProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session?.expires_at) return;
     const ms = Date.parse(session.expires_at) - Date.now();
-    const t = setTimeout(() => void end(), Math.max(0, ms));
-    return () => clearTimeout(t);
+    const tmp = setTimeout(() => void end(), Math.max(0, ms));
+    return () => clearTimeout(tmp);
   }, [session?.expires_at, end]);
 
   const value = useMemo<LiveShareValue>(
@@ -161,7 +162,7 @@ export function LiveShareProvider({ children }: { children: ReactNode }) {
       session,
       mode,
       async start(choice) {
-        if (!client) throw new Error('Sign in to share your location.');
+        if (!client) throw new Error(t('Sign in to share your location.'));
         let s = await startSharing(client, choice);
         if (choice.status?.trim()) s = await setSharingStatus(client, choice.status);
         await begin(s, choice.screenOff ?? false);

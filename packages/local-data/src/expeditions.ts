@@ -45,7 +45,7 @@ export interface Booking {
   reference?: string;
   price?: { amount: number; currency: string };
   notes?: string;
-  /** Where "from" is on the map: an airport, or a place search done once on saving (ADR 0020). */
+  /** Where "from" is on the map: an airport, or a place search done once on saving (ADR 0023). */
   originAt?: LatLngPoint;
   /** Where "to" is on the map. */
   destinationAt?: LatLngPoint;
@@ -77,7 +77,7 @@ export interface Expedition {
   checklist: ChecklistItem[];
   companions: Companion[];
   bookings: Booking[];
-  /** The day planning was charted: all five planning steps done (ADR 0021). Earns a stamp. */
+  /** The day planning was charted: all five planning steps done (ADR 0024). Earns a stamp. */
   chartedOn: string | null;
   /** The day the expedition was marked completed. Earns a second stamp. */
   completedOn: string | null;

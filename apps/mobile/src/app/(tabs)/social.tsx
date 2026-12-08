@@ -35,6 +35,7 @@ import { useImmersive } from '@/features/map/immersive';
 import { MapScreen } from '@/ui/MapScreen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /** Friends' positions refresh this often while the Social tab is open. */
 const REFRESH_MS = 30_000;
@@ -83,10 +84,10 @@ export default function SocialScreen() {
         );
       };
       load();
-      const t = setInterval(load, REFRESH_MS);
+      const tmp = setInterval(load, REFRESH_MS);
       return () => {
         alive = false;
-        clearInterval(t);
+        clearInterval(tmp);
       };
     }, [client]),
   );
@@ -164,10 +165,10 @@ export default function SocialScreen() {
         if (alive && here) setMe({ lat: here.coords.latitude, lng: here.coords.longitude });
       };
       void locate();
-      const t = setInterval(() => void locate(), REFRESH_MS);
+      const tmp = setInterval(() => void locate(), REFRESH_MS);
       return () => {
         alive = false;
-        clearInterval(t);
+        clearInterval(tmp);
       };
     }, [sharing]),
   );
@@ -180,11 +181,11 @@ export default function SocialScreen() {
               key: 'me',
               lat: me.lat,
               lng: me.lng,
-              label: 'You, sharing your location',
+              label: t('You, sharing your location'),
               marker: (
                 <View style={styles.meMarker}>
                   <Text variant="caption" color={theme.palette.parchment[50]}>
-                    You
+                    {t('You')}
                   </Text>
                 </View>
               ),
@@ -217,21 +218,21 @@ export default function SocialScreen() {
         if (alive && found) setNearby(found);
       };
       void check();
-      const t = setInterval(() => void check(), 3 * 60_000);
+      const tmp = setInterval(() => void check(), 3 * 60_000);
       return () => {
         alive = false;
-        clearInterval(t);
+        clearInterval(tmp);
       };
     }, [client, db]),
   );
   const requests = list?.incoming.length ?? 0;
   const friends = list?.friends.length ?? 0;
 
-  const friendsLabel = friends ? `Friends (${friends})` : 'Find friends';
+  const friendsLabel = friends ? t('Friends ({friends})', { friends }) : t('Find friends');
   return (
     <>
       <MapScreen
-        title="Social"
+        title={t('Social')}
         expression="social"
         inTabs
         corner={<ProfileCorner />}
@@ -241,13 +242,13 @@ export default function SocialScreen() {
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.stories}
-              accessibilityLabel="Stories"
+              accessibilityLabel={t('Stories')}
             >
               {stories.map((s) => (
                 <Pressable
                   key={s.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${s.mine ? 'Your Story' : `Story by ${s.author.display_name}`}${s.place_label ? `, ${s.place_label}` : ''}`}
+                  accessibilityLabel={`${s.mine ? t('Your Story') : t('Story by {display_name}', { display_name: s.author.display_name })}${s.place_label ? `, ${s.place_label}` : ''}`}
                   onPress={() => router.push({ pathname: '/story/[id]', params: { id: s.id } })}
                   style={styles.story}
                 >
@@ -268,9 +269,11 @@ export default function SocialScreen() {
             <MapButton
               expression="social"
               icon={ShareLocationIcon}
-              label={live.session ? 'Sharing options' : 'Share my location'}
+              label={live.session ? t('Sharing options') : t('Share my location')}
               hint={
-                live.session ? 'Change or stop sharing' : 'Choose who sees you, and for how long'
+                live.session
+                  ? t('Change or stop sharing')
+                  : t('Choose who sees you, and for how long')
               }
               active={Boolean(live.session)}
               onPress={() => router.push('/share')}
@@ -279,7 +282,7 @@ export default function SocialScreen() {
               <MapButton
                 expression="social"
                 icon={StoryIcon}
-                label="New Story"
+                label={t('New Story')}
                 onPress={() => router.push('/story/new')}
               />
             ) : null}
@@ -293,7 +296,7 @@ export default function SocialScreen() {
             <MapButton
               expression="social"
               icon={BellIcon}
-              label="Activity"
+              label={t('Activity')}
               badge={unread}
               onPress={() => router.push('/activity')}
             />
@@ -305,8 +308,12 @@ export default function SocialScreen() {
             experience="social"
             accessibilityLabel={
               people.length
-                ? `Social map, ${people.length} ${people.length === 1 ? 'friend' : 'friends'} sharing`
-                : 'Social map'
+                ? tn(
+                    people.length,
+                    'Social map, {count} friend sharing',
+                    'Social map, {count} friends sharing',
+                  )
+                : t('Social map')
             }
             people={mapPeople}
             onSelectPerson={(p) =>
@@ -322,13 +329,19 @@ export default function SocialScreen() {
           selectedFriend ? null : (
             <MapCard
               expression="social"
-              title={live.session ? 'You’re sharing your location' : 'Your location isn’t shared'}
+              title={
+                live.session ? t('You’re sharing your location') : t('Your location isn’t shared')
+              }
               subtitle={
                 live.session
-                  ? `${untilLabel(live.session.expires_at)}${live.mode === 'foreground' ? ' · while Wandering is open' : ''}`
+                  ? live.mode === 'foreground'
+                    ? t('{until} · while Wandering is open', {
+                        until: untilLabel(live.session.expires_at),
+                      })
+                    : untilLabel(live.session.expires_at)
                   : friends
-                    ? 'Off until you choose who, and for how long.'
-                    : 'Find friends to share with.'
+                    ? t('Off until you choose who, and for how long.')
+                    : t('Find friends to share with.')
               }
             >
               {shown.length ? (
@@ -336,13 +349,21 @@ export default function SocialScreen() {
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.chips}
-                  accessibilityLabel="Sharing with you"
+                  accessibilityLabel={t('Sharing with you')}
                 >
                   {shown.map(({ f, label, freshness }) => (
                     <Pressable
                       key={f.friend_id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${f.display_name}, ${label}${f.status_text ? `, “${f.status_text}”` : ''}. Open`}
+                      accessibilityLabel={
+                        f.status_text
+                          ? t('{name}, {label}, “{status}”. Open', {
+                              name: f.display_name,
+                              label,
+                              status: f.status_text,
+                            })
+                          : t('{name}, {label}. Open', { name: f.display_name, label })
+                      }
                       onPress={() => {
                         setFocus({
                           key: `${f.friend_id}-${Date.now()}`,
@@ -368,8 +389,11 @@ export default function SocialScreen() {
                   color={theme.social.accent}
                   accessibilityLiveRegion="polite"
                 >
-                  Nearby:{' '}
-                  {nearby.map((n) => `${n.display_name.split(' ')[0]} (${n.distance})`).join(', ')}
+                  {t('Nearby: {people}', {
+                    people: nearby
+                      .map((n) => `${n.display_name.split(' ')[0]} (${n.distance})`)
+                      .join(', '),
+                  })}
                 </Text>
               ) : null}
             </MapCard>

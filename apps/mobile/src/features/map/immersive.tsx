@@ -11,7 +11,7 @@ import {
 import { AccessibilityInfo, Animated, Easing } from 'react-native';
 
 /**
- * Immersive maps (ADR 0019): the Atlas and Social maps fill the screen. While you move a map with
+ * Immersive maps (ADR 0022): the Atlas and Social maps fill the screen. While you move a map with
  * your finger, the tab bar and the map buttons fade out, and they come back when the map settles.
  * Animated moves (flying to a search result) don't count, so the menus never vanish by themselves.
  */

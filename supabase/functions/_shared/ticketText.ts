@@ -1,4 +1,4 @@
-// Checks for the ticket-text function (ADR 0020), kept apart so they can be unit tested.
+// Checks for the ticket-text function (ADR 0023), kept apart so they can be unit tested.
 
 /** The same limit as attached ticket files (private-documents bucket). */
 export const MAX_TICKET_BYTES = 10 * 1024 * 1024;

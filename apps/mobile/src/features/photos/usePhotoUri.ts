@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 import { useEffect, useState } from 'react';
 import { useData } from '@/data/DataProvider';
 import { useSignedIn } from '@/features/auth/AuthProvider';
+import { localFileExists } from '@/lib/localFiles';
 import { mediaFile } from './processPhoto';
 import { signedPhotoUrl } from './storageFiles';
 
@@ -23,7 +24,7 @@ export function usePhotoUri(photo: Photo): PhotoSource {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (photo.localUri && new File(photo.localUri).exists) {
+      if (photo.localUri && localFileExists(photo.localUri)) {
         setSource({ status: 'ready', uri: photo.localUri });
         return;
       }

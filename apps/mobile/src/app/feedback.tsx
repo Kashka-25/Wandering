@@ -15,6 +15,7 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** Send feedback while testing: what worked, what didn't, what you'd love. Private to the team. */
 export default function FeedbackScreen() {
@@ -32,7 +33,7 @@ export default function FeedbackScreen() {
     try {
       await sendFeedback(client, body, kind);
       setBody('');
-      setNote({ text: 'Thank you! Your feedback was sent.', tone: 'ok' });
+      setNote({ text: t('Thank you! Your feedback was sent.'), tone: 'ok' });
     } catch (e) {
       setNote({ text: (e as Error).message, tone: 'error' });
     } finally {
@@ -42,29 +43,31 @@ export default function FeedbackScreen() {
 
   return (
     <Screen
-      eyebrow="Testing Wandering"
-      title="Send feedback"
-      subtitle="What worked, what didn’t, what you’d love."
-      accessory={<Button label="Done" variant="ghost" onPress={close} />}
+      eyebrow={t('Testing Wandering')}
+      title={t('Send feedback')}
+      subtitle={t('What worked, what didn’t, what you’d love.')}
+      accessory={<Button label={t('Done')} variant="ghost" onPress={close} />}
     >
       <Card>
         <View style={styles.section}>
           <ChoiceGroup
-            label="It’s about"
+            label={t('It’s about')}
             value={kind}
             options={FEEDBACK_KINDS}
             onChange={setKind}
           />
           <TextField
-            label="Your feedback"
+            label={t('Your feedback')}
             value={body}
             onChangeText={setBody}
             multiline
             maxLength={4000}
-            hint="It goes straight to the Wandering build notes, with your @handle, the app version and the kind of phone. Never your location."
+            hint={t(
+              'It goes straight to the Wandering build notes, with your @handle, the app version and the kind of phone. Never your location.',
+            )}
           />
           <Button
-            label="Send feedback"
+            label={t('Send feedback')}
             onPress={() => void send()}
             loading={busy}
             disabled={!body.trim()}

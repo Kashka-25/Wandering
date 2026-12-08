@@ -156,7 +156,7 @@ describe('places on the Atlas', () => {
   });
 });
 
-describe('the immersive Atlas (ADR 0019)', () => {
+describe('the immersive Atlas (ADR 0022)', () => {
   it('peeks at a place on the map before opening it', async () => {
     await addPlace('Lisbon', 'Planned');
     await fireEvent.press(await screen.findByRole('button', { name: 'Lisbon, Planned' }));

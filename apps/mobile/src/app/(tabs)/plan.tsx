@@ -16,6 +16,7 @@ import { EmptyState } from '@/ui/StateViews';
 import { PlanIcon } from '@/ui/icons';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 export default function PlanScreen() {
   const router = useRouter();
@@ -31,15 +32,15 @@ export default function PlanScreen() {
   return (
     <Screen
       accessory={<ProfileButton />}
-      eyebrow="Expeditions"
-      title="Plan"
-      subtitle="Journeys you’re preparing to undertake."
+      eyebrow={t('Expeditions')}
+      title={t('Plan')}
+      subtitle={t('Journeys you’re preparing to undertake.')}
     >
       {data.status === 'unavailable' ? (
         <Card tone="parchment">
           <EmptyState
             icon={<PlanIcon color={theme.palette.olive[600]} size={40} />}
-            title="Your plans live on your phone"
+            title={t('Your plans live on your phone')}
             message={data.message}
           />
         </Card>
@@ -51,41 +52,54 @@ export default function PlanScreen() {
         <Card tone="parchment">
           <EmptyState
             icon={<PlanIcon color={theme.palette.olive[600]} size={40} />}
-            title="No expeditions yet"
+            title={t('No expeditions yet')}
             message={
               data.data.wishlist > 0
-                ? `Gather your ${data.data.wishlist} wishlist ${data.data.wishlist === 1 ? 'place' : 'places'} into an expedition and order the itinerary.`
-                : 'Add places to your wishlist on the Atlas, then gather them into an expedition here.'
+                ? tn(
+                    data.data.wishlist,
+                    'Gather your {count} wishlist place into an expedition and order the itinerary.',
+                    'Gather your {count} wishlist places into an expedition and order the itinerary.',
+                  )
+                : t(
+                    'Add places to your wishlist on the Atlas, then gather them into an expedition here.',
+                  )
             }
-            action={{ label: 'Plan an expedition', onPress: () => router.push('/expedition/new') }}
+            action={{
+              label: t('Plan an expedition'),
+              onPress: () => router.push('/expedition/new'),
+            }}
           />
         </Card>
       ) : (
         <>
-          <Button label="Plan an expedition" onPress={() => router.push('/expedition/new')} />
+          <Button label={t('Plan an expedition')} onPress={() => router.push('/expedition/new')} />
           {(() => {
-            // The passport (ADR 0021): the latest stamps, pressed onto a little page.
+            // The passport (ADR 0024): the latest stamps, pressed onto a little page.
             const stamps = passportStamps(data.data.expeditions);
             return (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Passport, ${stamps.length} ${stamps.length === 1 ? 'stamp' : 'stamps'}. Open`}
+                accessibilityLabel={tn(
+                  stamps.length,
+                  'Passport, {count} stamp. Open',
+                  'Passport, {count} stamps. Open',
+                )}
                 onPress={() => router.push('/passport')}
                 style={styles.passport}
               >
                 <View style={styles.grow}>
                   <Text variant="caption" color={theme.palette.gold[300]} style={styles.spaced}>
-                    PASSPORT
+                    {t('PASSPORT')}
                   </Text>
                   <Text variant="h3" color={theme.palette.parchment[50]}>
                     {stamps.length
-                      ? `${stamps.length} ${stamps.length === 1 ? 'stamp' : 'stamps'}`
-                      : 'Your first stamp is waiting'}
+                      ? tn(stamps.length, '{count} stamp', '{count} stamps')
+                      : t('Your first stamp is waiting')}
                   </Text>
                   <Text variant="caption" color={theme.palette.sandstone[300]}>
                     {stamps.length
-                      ? 'Trips you’ve charted and completed'
-                      : 'Chart an expedition to earn it'}
+                      ? t('Trips you’ve charted and completed')
+                      : t('Chart an expedition to earn it')}
                   </Text>
                 </View>
                 <View style={styles.mini}>
@@ -130,14 +144,17 @@ export default function PlanScreen() {
                         </View>
                         <Text variant="caption" color={theme.color.textSecondary}>
                           {trail.complete
-                            ? 'Charted'
-                            : `${trail.doneCount} of ${PLAN_STEPS.length} charted`}
+                            ? t('Charted')
+                            : t('{done} of {total} charted', {
+                                done: trail.doneCount,
+                                total: PLAN_STEPS.length,
+                              })}
                         </Text>
                       </View>
                     ) : null}
                     <Text variant="caption" color={theme.color.textSecondary}>
                       {[
-                        `${x.itinerary.length} ${x.itinerary.length === 1 ? 'stop' : 'stops'}`,
+                        tn(x.itinerary.length, '{count} stop', '{count} stops'),
                         bookingProgress(x),
                         x.regionName,
                       ]
@@ -154,11 +171,11 @@ export default function PlanScreen() {
       {data.status === 'ready' ? (
         <View style={styles.routes}>
           <Text variant="h3" color={theme.color.brand}>
-            Routes
+            {t('Routes')}
           </Text>
           {data.data.routes.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Draw the way you’ll travel, through your places or any spot on the map.
+              {t('Draw the way you’ll travel, through your places or any spot on the map.')}
             </Text>
           ) : null}
           {data.data.routes.map((r) => {
@@ -182,7 +199,7 @@ export default function PlanScreen() {
             );
           })}
           <Button
-            label="Draw a route"
+            label={t('Draw a route')}
             variant="secondary"
             onPress={() => router.push('/route/new')}
           />

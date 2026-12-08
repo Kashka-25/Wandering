@@ -38,9 +38,10 @@ import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /**
- * One step of the planning trail (ADR 0021): a friendly question, the simplest way to answer it,
+ * One step of the planning trail (ADR 0024): a friendly question, the simplest way to answer it,
  * and Continue. Opened from the trail it goes back there; for a new expedition (`guided`) it walks
  * through all five steps in turn.
  */
@@ -95,7 +96,7 @@ export default function PlanStepScreen() {
       return true;
     } catch (e) {
       setNote({
-        text: e instanceof ValidationError ? e.message : 'That couldn’t be saved on this phone.',
+        text: e instanceof ValidationError ? e.message : t('That couldn’t be saved on this phone.'),
         tone: 'error',
       });
       return false;
@@ -105,12 +106,12 @@ export default function PlanStepScreen() {
   /** Saves what this step's fields hold, then moves on. */
   const proceed = async () => {
     if (step === 'dream') {
-      if (!title?.trim()) return setNote({ text: 'Give the expedition a name.', tone: 'error' });
+      if (!title?.trim()) return setNote({ text: t('Give the expedition a name.'), tone: 'error' });
       if (!(await change(() => ({ title: title.trim(), intention, regionName: region })))) return;
     }
     if (step === 'dates') {
       if (start && end && end < start)
-        return setNote({ text: 'The trip ends before it starts.', tone: 'error' });
+        return setNote({ text: t('The trip ends before it starts.'), tone: 'error' });
       if (!(await change(() => ({ startDate: start || null, endDate: end || null })))) return;
     }
     onward();
@@ -118,13 +119,16 @@ export default function PlanStepScreen() {
 
   if (q.status !== 'ready' || !x) {
     return (
-      <Screen title="Plan" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Plan')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         {q.status === 'loading' ? (
           <Skeleton height={120} />
         ) : (
           <ErrorState
-            title="This expedition isn’t here"
-            message="It may have been removed on another device."
+            title={t('This expedition isn’t here')}
+            message={t('It may have been removed on another device.')}
           />
         )}
       </Screen>
@@ -144,15 +148,15 @@ export default function PlanStepScreen() {
 
   return (
     <Screen
-      eyebrow={`Step ${n} of ${PLAN_STEPS.length} · ${x.title}`}
-      title={copy.question}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      eyebrow={`${t('Step {n} of {total}', { n, total: PLAN_STEPS.length })} · ${x.title}`}
+      title={t(copy.question)}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <View
         style={styles.segments}
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={`Step ${n} of ${PLAN_STEPS.length}`}
+        accessibilityLabel={t('Step {n} of {total}', { n, total: PLAN_STEPS.length })}
       >
         {PLAN_STEPS.map((s) => (
           <View
@@ -162,7 +166,7 @@ export default function PlanStepScreen() {
         ))}
       </View>
       <Text variant="body" color={theme.color.textSecondary}>
-        {copy.help}
+        {t(copy.help)}
       </Text>
       {note ? (
         <Text
@@ -177,26 +181,26 @@ export default function PlanStepScreen() {
       {step === 'dream' ? (
         <View style={styles.block}>
           <TextField
-            label="Name"
+            label={t('Name')}
             value={title ?? ''}
             onChangeText={setTitle}
             maxLength={200}
-            placeholder="India, Bali, home"
+            placeholder={t('India, Bali, home')}
           />
           <TextField
-            label="Why are you going?"
+            label={t('Why are you going?')}
             value={intention}
             onChangeText={setIntention}
             multiline
             maxLength={2000}
-            placeholder="Slow days in Bali, and home for Christmas."
+            placeholder={t('Slow days in Bali, and home for Christmas.')}
           />
           <TextField
-            label="Region (optional)"
+            label={t('Region (optional)')}
             value={region}
             onChangeText={setRegion}
             maxLength={200}
-            placeholder="South Asia and Indonesia"
+            placeholder={t('South Asia and Indonesia')}
           />
         </View>
       ) : null}
@@ -213,7 +217,7 @@ export default function PlanStepScreen() {
                   notifyLocalChange();
                   setNote({ text, tone: 'ok' });
                 },
-                () => setNote({ text: 'That place could not be added.', tone: 'error' }),
+                () => setNote({ text: t('That place could not be added.'), tone: 'error' }),
               );
             }}
           />
@@ -223,7 +227,7 @@ export default function PlanStepScreen() {
                 <View
                   key={p.id}
                   style={styles.item}
-                  accessibilityLabel={`Stop ${i + 1}: ${p.name}`}
+                  accessibilityLabel={t('Stop {number}: {name}', { number: i + 1, name: p.name })}
                 >
                   <View style={styles.num}>
                     <Text variant="caption" color={theme.palette.charcoal[900]}>
@@ -235,7 +239,7 @@ export default function PlanStepScreen() {
                   </Text>
                   <IconButton
                     icon={RemoveIcon}
-                    label={`Remove ${p.name} from the itinerary`}
+                    label={t('Remove {name} from the itinerary', { name: p.name })}
                     onPress={() =>
                       void change((cur) => ({
                         itinerary: cur.itinerary.filter((s) => s.destinationId !== p.id),
@@ -248,13 +252,13 @@ export default function PlanStepScreen() {
           ) : null}
           {wishlist.length ? (
             <View style={styles.block}>
-              <Text variant="label">From your atlas</Text>
+              <Text variant="label">{t('From your atlas')}</Text>
               <View style={styles.chips}>
                 {wishlist.slice(0, 12).map((p) => (
                   <Pressable
                     key={p.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`Add ${p.name}`}
+                    accessibilityLabel={t('Add {name}', { name: p.name })}
                     onPress={() => {
                       if (state.status !== 'ready') return;
                       addToItinerary(state, x, p).then(
@@ -262,7 +266,7 @@ export default function PlanStepScreen() {
                           notifyLocalChange();
                           setNote({ text, tone: 'ok' });
                         },
-                        () => setNote({ text: 'That place could not be added.', tone: 'error' }),
+                        () => setNote({ text: t('That place could not be added.'), tone: 'error' }),
                       );
                     }}
                     style={styles.chip}
@@ -274,21 +278,21 @@ export default function PlanStepScreen() {
             </View>
           ) : null}
           <Button
-            label="Open the map"
+            label={t('Open the map')}
             variant="secondary"
             onPress={() => router.push({ pathname: '/expedition/map', params: { id } })}
-            accessibilityHint="Move around the map, and hold it to add a stop"
+            accessibilityHint={t('Move around the map, and hold it to add a stop')}
           />
         </View>
       ) : null}
 
       {step === 'dates' ? (
         <View style={styles.block}>
-          <DateField label="Leaving" value={start} onChange={setStart} optional />
-          <DateField label="Back" value={end} onChange={setEnd} optional min={start} />
+          <DateField label={t('Leaving')} value={start} onChange={setStart} optional />
+          <DateField label={t('Back')} value={end} onChange={setEnd} optional min={start} />
           {days ? (
             <Text variant="h3" color={theme.color.brand}>
-              {days} {days === 1 ? 'day' : 'days'} of wandering
+              {tn(days, '{count} day of wandering', '{count} days of wandering')}
             </Text>
           ) : null}
         </View>
@@ -299,8 +303,10 @@ export default function PlanStepScreen() {
           {Platform.OS !== 'web' ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Read a PDF ticket"
-              accessibilityHint="Choose an e-ticket; Wandering fills in a booking for you to check"
+              accessibilityLabel={t('Read a PDF ticket')}
+              accessibilityHint={t(
+                'Choose an e-ticket; Wandering fills in a booking for you to check',
+              )}
               onPress={() =>
                 router.push({
                   pathname: '/expedition/booking',
@@ -310,10 +316,10 @@ export default function PlanStepScreen() {
               style={({ pressed }) => [styles.drop, pressed && styles.pressed]}
             >
               <Text variant="h3" color={theme.palette.earth[700]}>
-                📄 Read a PDF ticket
+                📄 {t('Read a PDF ticket')}
               </Text>
               <Text variant="caption" color={theme.color.textSecondary}>
-                Flights, times and references, filled in for you
+                {t('Flights, times and references, filled in for you')}
               </Text>
             </Pressable>
           ) : null}
@@ -321,7 +327,10 @@ export default function PlanStepScreen() {
             <Pressable
               key={b.id}
               accessibilityRole="button"
-              accessibilityLabel={`${b.title}, ${BOOKING_STATUS_LABEL[b.status]}. Open`}
+              accessibilityLabel={t('{name}, {label}. Open', {
+                name: b.title,
+                label: BOOKING_STATUS_LABEL[b.status],
+              })}
               onPress={() =>
                 router.push({
                   pathname: '/expedition/booking',
@@ -342,7 +351,7 @@ export default function PlanStepScreen() {
             </Pressable>
           ))}
           <Button
-            label="Add one by hand"
+            label={t('Add one by hand')}
             variant="secondary"
             onPress={() =>
               router.push({ pathname: '/expedition/booking', params: { expeditionId: id } })
@@ -383,39 +392,39 @@ export default function PlanStepScreen() {
           ))}
           <View style={styles.chips}>
             {READY_SUGGESTIONS.filter(
-              (s) => !x.checklist.some((c) => c.label.toLowerCase() === s.toLowerCase()),
+              (s) => !x.checklist.some((c) => c.label.toLowerCase() === t(s).toLowerCase()),
             ).map((s) => (
               <Pressable
                 key={s}
                 accessibilityRole="button"
-                accessibilityLabel={`Add ${s} to the list`}
+                accessibilityLabel={t('Add {item} to the list', { item: t(s) })}
                 onPress={() =>
                   void change((cur) => ({
                     checklist: [
                       ...cur.checklist,
-                      { id: uuidv7(randomBytes), label: s, done: false },
+                      { id: uuidv7(randomBytes), label: t(s), done: false },
                     ],
                   }))
                 }
                 style={styles.chip}
               >
-                <Text variant="bodySm">+ {s}</Text>
+                <Text variant="bodySm">+ {t(s)}</Text>
               </Pressable>
             ))}
           </View>
           <View style={styles.row}>
             <View style={styles.grow}>
               <TextField
-                label="Something else"
+                label={t('Something else')}
                 value={newItem}
                 onChangeText={setNewItem}
                 maxLength={200}
-                placeholder="Rain jacket"
+                placeholder={t('Rain jacket')}
               />
             </View>
           </View>
           <Button
-            label="Add to the list"
+            label={t('Add to the list')}
             variant="secondary"
             onPress={() => {
               const label = newItem.trim();
@@ -431,11 +440,11 @@ export default function PlanStepScreen() {
 
       <View style={styles.footer}>
         <Button
-          label={guided && stepAfter(step) ? 'Continue' : 'Done'}
+          label={guided && stepAfter(step) ? t('Continue') : t('Done')}
           onPress={() => void proceed()}
         />
         {!done && step !== 'dream' ? (
-          <Button label="Skip for now" variant="ghost" onPress={onward} />
+          <Button label={t('Skip for now')} variant="ghost" onPress={onward} />
         ) : null}
       </View>
     </Screen>

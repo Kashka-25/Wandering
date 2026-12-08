@@ -10,9 +10,10 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /**
- * Start an expedition (ADR 0021): just a name, then the five planning steps one at a time. Each
+ * Start an expedition (ADR 0024): just a name, then the five planning steps one at a time. Each
  * can be skipped, and the trail on the expedition shows what's left.
  */
 export default function NewExpeditionScreen() {
@@ -39,7 +40,7 @@ export default function NewExpeditionScreen() {
       setError(
         e instanceof ValidationError
           ? e.message
-          : 'The expedition could not be saved on this phone.',
+          : t('The expedition could not be saved on this phone.'),
       );
       setBusy(false);
     }
@@ -47,29 +48,31 @@ export default function NewExpeditionScreen() {
 
   return (
     <Screen
-      eyebrow="New expedition"
-      title="Where to next?"
-      subtitle="Give it a name. Five short steps will chart it, and earn it a stamp in your passport."
-      accessory={<Button label="Cancel" variant="ghost" onPress={close} />}
+      eyebrow={t('New expedition')}
+      title={t('Where to next?')}
+      subtitle={t(
+        'Give it a name. Five short steps will chart it, and earn it a stamp in your passport.',
+      )}
+      accessory={<Button label={t('Cancel')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           <TextField
-            label="Title"
+            label={t('Title')}
             value={title}
             onChangeText={setTitle}
             maxLength={200}
-            placeholder="India, Bali, home"
+            placeholder={t('India, Bali, home')}
             error={error ?? undefined}
           />
           <View style={styles.steps}>
             {PLAN_STEPS.map((s, i) => (
               <Text key={s} variant="bodySm" color={theme.color.textSecondary}>
-                {i + 1}. {STEP_COPY[s].title}
+                {i + 1}. {t(STEP_COPY[s].title)}
               </Text>
             ))}
           </View>
-          <Button label="Start planning" onPress={() => void start()} loading={busy} />
+          <Button label={t('Start planning')} onPress={() => void start()} loading={busy} />
         </View>
       </Card>
     </Screen>

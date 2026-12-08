@@ -26,9 +26,10 @@ import { MapCard } from '@/ui/MapCard';
 import { MapScreen } from '@/ui/MapScreen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /**
- * An expedition on a full-screen map (ADR 0019, tester feedback 15 Nov 2026): its stops numbered
+ * An expedition on a full-screen map (ADR 0022, tester feedback 15 Nov 2026): its stops numbered
  * in order, the legs you've booked drawn between them, and room to move anywhere and add a stop,
  * by search or by holding the map.
  */
@@ -124,7 +125,7 @@ export default function ExpeditionMapScreen() {
       setNote({ text, tone: 'ok' });
     } catch (e) {
       setNote({
-        text: e instanceof ValidationError ? e.message : 'That place could not be added.',
+        text: e instanceof ValidationError ? e.message : t('That place could not be added.'),
         tone: 'error',
       });
     }
@@ -139,9 +140,9 @@ export default function ExpeditionMapScreen() {
   const progress = x ? bookingProgress(x) : null;
   return (
     <MapScreen
-      title={x ? `${x.title} on the map` : 'Expedition map'}
+      title={x ? t('{title} on the map', { title: x.title }) : t('Expedition map')}
       expression="atlas"
-      corner={<MapButton icon={BackIcon} label="Back to the expedition" onPress={close} />}
+      corner={<MapButton icon={BackIcon} label={t('Back to the expedition')} onPress={close} />}
       top={
         searching ? (
           <PlaceSearch
@@ -162,7 +163,7 @@ export default function ExpeditionMapScreen() {
       actions={
         <MapButton
           icon={SearchIcon}
-          label={searching ? 'Close search' : 'Search for a stop to add'}
+          label={searching ? t('Close search') : t('Search for a stop to add')}
           active={searching}
           onPress={() => {
             setNote(null);
@@ -174,7 +175,7 @@ export default function ExpeditionMapScreen() {
       map={
         <WanderingMap
           experience="atlas"
-          accessibilityLabel={x ? `Map of ${x.title}` : 'Expedition map'}
+          accessibilityLabel={x ? t('Map of {title}', { title: x.title }) : t('Expedition map')}
           waypoints={waypoints}
           routes={routes}
           fit={fit}
@@ -190,23 +191,21 @@ export default function ExpeditionMapScreen() {
       }
       footer={
         q.status !== 'ready' ? null : !x ? (
-          <MapCard title="This expedition isn’t here">
-            <Button label="Back" variant="secondary" onPress={close} />
+          <MapCard title={t('This expedition isn’t here')}>
+            <Button label={t('Back')} variant="secondary" onPress={close} />
           </MapCard>
         ) : (
           <MapCard
             title={
               note?.text ??
-              (stops.length
-                ? `${stops.length} ${stops.length === 1 ? 'stop' : 'stops'}`
-                : 'No stops yet')
+              (stops.length ? tn(stops.length, '{count} stop', '{count} stops') : t('No stops yet'))
             }
             subtitle={[
               progress,
               legs.length
-                ? `${legs.length} booked ${legs.length === 1 ? 'leg' : 'legs'} drawn`
+                ? tn(legs.length, '{count} booked leg drawn', '{count} booked legs drawn')
                 : null,
-              'Hold the map, or search, to add a stop.',
+              t('Hold the map, or search, to add a stop.'),
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -217,13 +216,16 @@ export default function ExpeditionMapScreen() {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.chips}
-                accessibilityLabel="Stops"
+                accessibilityLabel={t('Stops')}
               >
                 {stops.map((p, i) => (
                   <Pressable
                     key={p.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`Stop ${i + 1}: ${p.name}. Open`}
+                    accessibilityLabel={t('Stop {number}: {name}. Open', {
+                      number: i + 1,
+                      name: p.name,
+                    })}
                     onPress={() => router.push({ pathname: '/place/[id]', params: { id: p.id } })}
                     style={styles.chip}
                   >

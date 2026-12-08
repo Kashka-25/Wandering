@@ -25,13 +25,15 @@ import { DateField } from '@/ui/DateField';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t, tk, translated, tn, intlLocale } from '@/i18n';
+import { statusLabel } from '@/ui/statusLabel';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -55,14 +57,14 @@ const toDraft = (d: Destination): Draft => ({
   estEnd: d.estEnd ?? '',
 });
 
-const SYNC_TEXT: Record<Destination['syncState'], string> = {
-  synced: 'Synced',
-  pending: 'Saved on this phone · waiting to sync',
-  conflict: 'Changed on another device · your version was kept aside for review',
-};
+const SYNC_TEXT: Record<Destination['syncState'], string> = translated({
+  synced: tk('Synced'),
+  pending: tk('Saved on this phone · waiting to sync'),
+  conflict: tk('Changed on another device · your version was kept aside for review'),
+});
 
 function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(intlLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -91,7 +93,7 @@ function History({ id, version }: { id: string; version: string }) {
   if (offline && !events)
     return (
       <Text variant="bodySm" color={theme.color.textSecondary}>
-        History appears when you’re online.
+        {t('History appears when you’re online.')}
       </Text>
     );
   if (error) return <ErrorState message={error} onRetry={() => void load()} />;
@@ -99,7 +101,7 @@ function History({ id, version }: { id: string; version: string }) {
   if (events.length === 0)
     return (
       <Text variant="bodySm" color={theme.color.textSecondary}>
-        History starts once this place has synced.
+        {t('History starts once this place has synced.')}
       </Text>
     );
   return (
@@ -111,8 +113,8 @@ function History({ id, version }: { id: string; version: string }) {
           </Text>
           <Text variant="bodySm">
             {e.from_status
-              ? `${theme.status[e.from_status].label} → ${theme.status[e.to_status].label}`
-              : `Added as ${theme.status[e.to_status].label}`}
+              ? `${statusLabel(e.from_status)} → ${statusLabel(e.to_status)}`
+              : t('Added as {label}', { label: statusLabel(e.to_status) })}
           </Text>
         </View>
       ))}
@@ -136,13 +138,20 @@ function Memories({ id }: { id: string }) {
     <View style={styles.history}>
       <Text variant="bodySm" color={theme.color.textSecondary}>
         {!visits[0]
-          ? 'No visits yet.'
-          : `${visits.length} ${visits.length === 1 ? 'visit' : 'visits'}, most recently ${dayLabel(visits[0].arrivedAt)}.`}
+          ? t('No visits yet.')
+          : tn(
+              visits.length,
+              '{count} visit, most recently {day}.',
+              '{count} visits, most recently {day}.',
+              {
+                day: dayLabel(visits[0].arrivedAt),
+              },
+            )}
       </Text>
       {moments.map((m) => (
         <Button
           key={m.id}
-          label={m.title ?? m.body?.slice(0, 60) ?? 'Moment'}
+          label={m.title ?? m.body?.slice(0, 60) ?? t('Moment')}
           variant="ghost"
           onPress={() => router.push({ pathname: '/moment/[id]', params: { id: m.id } })}
         />
@@ -150,14 +159,14 @@ function Memories({ id }: { id: string }) {
       <View style={styles.dates}>
         <View style={styles.date}>
           <Button
-            label="Check in here"
+            label={t('Check in here')}
             variant="secondary"
             onPress={() => router.push({ pathname: '/check-in', params: { destinationId: id } })}
           />
         </View>
         <View style={styles.date}>
           <Button
-            label="New Moment here"
+            label={t('New Moment here')}
             variant="secondary"
             onPress={() => router.push({ pathname: '/moment/new', params: { destinationId: id } })}
           />
@@ -196,7 +205,7 @@ export default function PlaceScreen() {
         text:
           e instanceof ValidationError
             ? e.message
-            : 'That change could not be saved on this phone.',
+            : t('That change could not be saved on this phone.'),
         tone: 'error',
       });
     } finally {
@@ -205,7 +214,9 @@ export default function PlaceScreen() {
   };
 
   const changeStatus = (to: DestinationStatus) =>
-    repo && place && run(() => repo.setStatus(place.id, to), `Now: ${theme.status[to].label}.`);
+    repo &&
+    place &&
+    run(() => repo.setStatus(place.id, to), t('Now: {label}.', { label: statusLabel(to) }));
 
   // Saved: back to where you came from (the Journal or the Atlas), where the dates now show.
   const saveDetails = () =>
@@ -222,14 +233,16 @@ export default function PlaceScreen() {
         estEnd: draft.estEnd.trim() || null,
       });
       close();
-    }, 'Details saved.');
+    }, t('Details saved.'));
 
   const remove = async () => {
     if (!repo || !place) return;
     const ok = await confirm(
-      `Remove ${place.name}?`,
-      'It disappears from your atlas on every device. Its status history stays in your data export until you delete your account.',
-      'Remove',
+      t('Remove {name}?', { name: place.name }),
+      t(
+        'It disappears from your atlas on every device. Its status history stays in your data export until you delete your account.',
+      ),
+      t('Remove'),
     );
     if (!ok) return;
     await repo.remove(place.id);
@@ -239,11 +252,14 @@ export default function PlaceScreen() {
 
   if (place === null) {
     return (
-      <Screen title="Place" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Place')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <ErrorState
-            title="This place isn’t here"
-            message="It may have been removed on another device."
+            title={t('This place isn’t here')}
+            message={t('It may have been removed on another device.')}
           />
         </Card>
       </Screen>
@@ -251,9 +267,12 @@ export default function PlaceScreen() {
   }
   if (!place || !draft) {
     return (
-      <Screen title="Place" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Place')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
-          <View style={styles.section} accessibilityLabel="Loading the place">
+          <View style={styles.section} accessibilityLabel={t('Loading the place')}>
             <Skeleton height={32} />
             <Skeleton height={96} />
           </View>
@@ -266,7 +285,7 @@ export default function PlaceScreen() {
     <Screen
       title={place.name}
       subtitle={formatCoordinates(place.location.lat, place.location.lng)}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
@@ -301,38 +320,38 @@ export default function PlaceScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Details</Text>
+          <Text variant="h3">{t('Details')}</Text>
           <TextField
-            label="Name"
+            label={t('Name')}
             value={draft.name}
             onChangeText={(v) => setDraft({ ...draft, name: v })}
             maxLength={200}
           />
           <TextField
-            label="Why this place?"
+            label={t('Why this place?')}
             value={draft.intention}
             onChangeText={(v) => setDraft({ ...draft, intention: v })}
             multiline
             maxLength={2000}
           />
           <TextField
-            label="Notes"
+            label={t('Notes')}
             value={draft.notes}
             onChangeText={(v) => setDraft({ ...draft, notes: v })}
             multiline
             maxLength={20000}
           />
           <TextField
-            label="Tags"
+            label={t('Tags')}
             value={draft.tags}
             onChangeText={(v) => setDraft({ ...draft, tags: v })}
             autoCapitalize="none"
-            hint="Separate with commas, e.g. food, coast"
+            hint={t('Separate with commas, e.g. food, coast')}
           />
           <View style={styles.dates}>
             <View style={styles.date}>
               <DateField
-                label="From (approx.)"
+                label={t('From (approx.)')}
                 value={draft.estStart}
                 // A new start after the end clears the end, so the two always make sense.
                 onChange={(v) =>
@@ -347,7 +366,7 @@ export default function PlaceScreen() {
             </View>
             <View style={styles.date}>
               <DateField
-                label="To (approx.)"
+                label={t('To (approx.)')}
                 value={draft.estEnd}
                 onChange={(v) => setDraft({ ...draft, estEnd: v })}
                 optional
@@ -355,20 +374,20 @@ export default function PlaceScreen() {
               />
             </View>
           </View>
-          <Button label="Save details" onPress={() => void saveDetails()} loading={busy} />
+          <Button label={t('Save details')} onPress={() => void saveDetails()} loading={busy} />
         </View>
       </Card>
 
       <Card tone="parchment">
         <View style={styles.section}>
-          <Text variant="h3">Visits and Moments</Text>
+          <Text variant="h3">{t('Visits and Moments')}</Text>
           <Memories id={place.id} />
         </View>
       </Card>
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">History</Text>
+          <Text variant="h3">{t('History')}</Text>
           <History id={place.id} version={`${place.status}-${place.syncState}`} />
         </View>
       </Card>
@@ -376,7 +395,7 @@ export default function PlaceScreen() {
       <Card>
         <View style={styles.section}>
           <Button
-            label="Remove from my atlas"
+            label={t('Remove from my atlas')}
             variant="destructive"
             onPress={() => void remove()}
           />

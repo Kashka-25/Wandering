@@ -11,6 +11,7 @@ import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 type Mode = 'password' | 'code-request' | 'code-verify';
 
@@ -27,10 +28,10 @@ export default function SignInScreen() {
 
   if (state.status === 'unconfigured' || !client) {
     return (
-      <Screen title="Wandering">
+      <Screen title={t('Wandering')}>
         <ErrorState
-          title="Not connected"
-          message={state.status === 'unconfigured' ? state.message : 'Not configured.'}
+          title={t('Not connected')}
+          message={state.status === 'unconfigured' ? state.message : t('Not configured.')}
         />
       </Screen>
     );
@@ -41,12 +42,15 @@ export default function SignInScreen() {
     setMessage(null);
     const r = await fn();
     setBusy(false);
-    if (!r.ok) setMessage(r.message ?? 'Something went wrong.');
+    if (!r.ok) setMessage(r.message ?? t('Something went wrong.'));
     else onOk?.();
   };
 
   const submitPassword = () => {
-    const e = { email: emailError(email), password: password ? undefined : 'Enter your password.' };
+    const e = {
+      email: emailError(email),
+      password: password ? undefined : t('Enter your password.'),
+    };
     setErrors(e);
     if (e.email || e.password) return;
     void run(() => signInWithPassword(client, email, password));
@@ -71,14 +75,14 @@ export default function SignInScreen() {
 
   return (
     <Screen
-      eyebrow="Wandering"
-      title="Welcome back"
-      subtitle="The world is your story. Keep exploring."
+      eyebrow={t('Wandering')}
+      title={t('Welcome back')}
+      subtitle={t('The world is your story. Keep exploring.')}
     >
       <Card tone="parchment">
         <View style={styles.form}>
           <TextField
-            label="Email"
+            label={t('Email')}
             value={email}
             onChangeText={setEmail}
             error={errors.email}
@@ -92,7 +96,7 @@ export default function SignInScreen() {
           {mode === 'password' ? (
             <>
               <TextField
-                label="Password"
+                label={t('Password')}
                 value={password}
                 onChangeText={setPassword}
                 error={errors.password}
@@ -101,9 +105,9 @@ export default function SignInScreen() {
                 textContentType="password"
                 onSubmitEditing={submitPassword}
               />
-              <Button label="Sign in" onPress={submitPassword} loading={busy} />
+              <Button label={t('Sign in')} onPress={submitPassword} loading={busy} />
               <Button
-                label="Email me a sign-in code instead"
+                label={t('Email me a sign-in code instead')}
                 variant="ghost"
                 onPress={() => {
                   setMode('code-request');
@@ -116,11 +120,11 @@ export default function SignInScreen() {
           {mode === 'code-request' ? (
             <>
               <Text variant="bodySm" color={theme.color.textSecondary}>
-                We’ll email you a 6-digit code. No password needed.
+                {t('We’ll email you a 6-digit code. No password needed.')}
               </Text>
-              <Button label="Send code" onPress={requestCode} loading={busy} />
+              <Button label={t('Send code')} onPress={requestCode} loading={busy} />
               <Button
-                label="Use my password instead"
+                label={t('Use my password instead')}
                 variant="ghost"
                 onPress={() => setMode('password')}
               />
@@ -130,10 +134,12 @@ export default function SignInScreen() {
           {mode === 'code-verify' ? (
             <>
               <Text variant="bodySm" color={theme.color.textSecondary}>
-                If an account exists for {email.trim()}, a code is on its way.
+                {t('If an account exists for {email}, a code is on its way.', {
+                  email: email.trim(),
+                })}
               </Text>
               <TextField
-                label="Sign-in code"
+                label={t('Sign-in code')}
                 value={code}
                 onChangeText={setCode}
                 error={errors.code}
@@ -143,9 +149,9 @@ export default function SignInScreen() {
                 maxLength={6}
                 onSubmitEditing={submitCode}
               />
-              <Button label="Sign in" onPress={submitCode} loading={busy} />
+              <Button label={t('Sign in')} onPress={submitCode} loading={busy} />
               <Button
-                label="Use a different email"
+                label={t('Use a different email')}
                 variant="ghost"
                 onPress={() => {
                   setCode('');
@@ -164,10 +170,10 @@ export default function SignInScreen() {
       </Card>
       <View style={styles.footer}>
         <Text variant="bodySm" color={theme.color.textSecondary}>
-          New to Wandering?
+          {t('New to Wandering?')}
         </Text>
         <Button
-          label="Create an account"
+          label={t('Create an account')}
           variant="secondary"
           onPress={() => router.push('/sign-up')}
         />

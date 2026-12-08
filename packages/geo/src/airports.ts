@@ -25,7 +25,7 @@ function townIndex() {
 }
 
 /**
- * The airport a booking's "from" or "to" names (ADR 0020), from the built-in table and offline:
+ * The airport a booking's "from" or "to" names (ADR 0023), from the built-in table and offline:
  * "LIS", "Lisbon (LIS)", "LIS · Lisbon T1", or a town with a single airport ("Melbourne").
  */
 export function findAirport(text: string | null | undefined): Airport | null {

@@ -4,9 +4,11 @@ import { MapCard } from '@/ui/MapCard';
 import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { statusLabel } from '@/ui/statusLabel';
+import { t, tn } from '@/i18n';
 
 /**
- * What the Atlas shows (ADR 0019). It replaces the legend panel: each status is its own key and
+ * What the Atlas shows (ADR 0022). It replaces the legend panel: each status is its own key and
  * switch, with its count, and routes and journeys can be hidden too.
  */
 export function LayersCard({
@@ -27,7 +29,12 @@ export function LayersCard({
   onClose: () => void;
 }) {
   return (
-    <MapCard title="On the map" onClose={onClose} closeLabel="Close layers" testID="map-layers">
+    <MapCard
+      title={t('On the map')}
+      onClose={onClose}
+      closeLabel={t('Close layers')}
+      testID="map-layers"
+    >
       <View style={styles.list}>
         {DESTINATION_STATUSES.map((s) => {
           const on = !hidden.has(s);
@@ -38,17 +45,19 @@ export function LayersCard({
               style={styles.item}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={`${theme.status[s].label}, ${n} ${n === 1 ? 'place' : 'places'}`}
+              accessibilityLabel={tn(n, '{status}, {count} place', '{status}, {count} places', {
+                status: statusLabel(s),
+              })}
               onPress={() => onToggle(s)}
             >
               <View style={!on && styles.faded}>
                 <StatusMarker status={s} />
               </View>
               <Text variant="bodySm" style={[styles.label, !on && styles.faded]}>
-                {theme.status[s].label}
+                {statusLabel(s)}
               </Text>
               <Text variant="caption" color={theme.color.textSecondary}>
-                {on ? n : 'hidden'}
+                {on ? n : t('hidden')}
               </Text>
             </Pressable>
           );
@@ -57,15 +66,15 @@ export function LayersCard({
           style={styles.item}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: showLines }}
-          accessibilityLabel={`Routes and journeys, ${lineCount}`}
+          accessibilityLabel={t('Routes and journeys, {count}', { count: lineCount })}
           onPress={onToggleLines}
         >
           <View style={[styles.line, !showLines && styles.faded]} />
           <Text variant="bodySm" style={[styles.label, !showLines && styles.faded]}>
-            Routes and journeys
+            {t('Routes and journeys')}
           </Text>
           <Text variant="caption" color={theme.color.textSecondary}>
-            {showLines ? lineCount : 'hidden'}
+            {showLines ? lineCount : t('hidden')}
           </Text>
         </Pressable>
       </View>

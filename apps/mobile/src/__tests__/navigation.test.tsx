@@ -54,7 +54,7 @@ describe('signed in', () => {
 
   it('opens the on-device database and shows its sync status', async () => {
     await renderRouter('./src/app', { initialUrl: '/atlas' });
-    // All synced: the Atlas shows no sync note at all, only the profile photo (ADR 0019).
+    // All synced: the Atlas shows no sync note at all, only the profile photo (ADR 0022).
     expect(await screen.findByTestId('profile-button')).toBeTruthy();
     await waitFor(() =>
       expect(

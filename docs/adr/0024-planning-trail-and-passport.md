@@ -1,4 +1,4 @@
-# ADR 0021 — The planning trail, and passport stamps
+# ADR 0024 — The planning trail, and passport stamps
 
 - **Status:** Accepted
 - **Date:** 2026-11-18
@@ -25,7 +25,7 @@ and a stamp collected in a passport ("the passport/journal of achieved memories"
    step. Everything else (bookings, itinerary, routes, journeys, lists, details, status) sits under
    "All details".
 3. **Each step is one short screen** (`expedition/step`): a friendly question, the simplest way to
-   answer it (search or atlas chips for places, the calendar, "Read a PDF ticket" (ADR 0020),
+   answer it (search or atlas chips for places, the calendar, "Read a PDF ticket" (ADR 0023),
    suggestion chips for the list), Continue and "Skip for now". A new expedition asks only for a
    name, then walks the five steps in turn.
 4. **Stamps.** When all five steps are first done, the expedition is **charted**: `charted_on` is

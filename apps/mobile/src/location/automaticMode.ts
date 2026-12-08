@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { openLocalDatabase, randomBytes } from '@/data/openLocalDatabase';
 import { theme } from '@/ui/theme';
 import { hasBackgroundLocation } from './backgroundTracker';
+import { t } from '@/i18n';
 
 /**
  * Automatic journeys (PRODUCT_SPEC J-2, J-5; ADR 0017).
@@ -101,9 +102,10 @@ export async function startAutomatic(userId: string): Promise<boolean> {
         deferredUpdatesInterval: 60_000,
         pausesUpdatesAutomatically: true,
         foregroundService: {
-          notificationTitle: 'Wandering notices your journeys',
-          notificationBody:
+          notificationTitle: t('Wandering notices your journeys'),
+          notificationBody: t(
             'Only you see them, and nothing is kept until you review it. Turn off in Privacy.',
+          ),
           notificationColor: theme.route.journey,
           killServiceOnDestroy: false,
         },

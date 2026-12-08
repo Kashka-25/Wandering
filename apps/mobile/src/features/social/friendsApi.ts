@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { t } from '@/i18n';
 
 /**
  * Friends (Phase 4a; PRODUCT_SPEC F-1..F-5). Everything goes through server functions that check
@@ -29,12 +30,42 @@ export interface FriendGroup {
 }
 
 export const REPORT_REASONS = [
-  { value: 'spam', label: 'Spam' },
-  { value: 'harassment', label: 'Harassment or bullying' },
-  { value: 'impersonation', label: 'Pretending to be someone' },
-  { value: 'inappropriate', label: 'Inappropriate content' },
-  { value: 'safety', label: 'I feel unsafe' },
-  { value: 'other', label: 'Something else' },
+  {
+    value: 'spam',
+    get label() {
+      return t('Spam');
+    },
+  },
+  {
+    value: 'harassment',
+    get label() {
+      return t('Harassment or bullying');
+    },
+  },
+  {
+    value: 'impersonation',
+    get label() {
+      return t('Pretending to be someone');
+    },
+  },
+  {
+    value: 'inappropriate',
+    get label() {
+      return t('Inappropriate content');
+    },
+  },
+  {
+    value: 'safety',
+    get label() {
+      return t('I feel unsafe');
+    },
+  },
+  {
+    value: 'other',
+    get label() {
+      return t('Something else');
+    },
+  },
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]['value'];
 
@@ -46,7 +77,7 @@ function fail(error: { message?: string; code?: string } | null, fallback: strin
       ? msg
       : msg && !/fetch|network/i.test(msg)
         ? fallback
-        : 'You’re offline. Connect and try again.',
+        : t('You’re offline. Connect and try again.'),
   );
 }
 
@@ -62,17 +93,17 @@ async function call<T>(
 }
 
 export const findPeople = (client: SupabaseClient, q: string) =>
-  call<Person[]>(client, 'find_people', { q }, 'Search isn’t working right now.');
+  call<Person[]>(client, 'find_people', { q }, t('Search isn’t working right now.'));
 
 export const person = (client: SupabaseClient, id: string) =>
-  call<Person | null>(client, 'person', { other: id }, 'This profile couldn’t be loaded.');
+  call<Person | null>(client, 'person', { other: id }, t('This profile couldn’t be loaded.'));
 
 export async function myFriends(client: SupabaseClient): Promise<FriendsList> {
   const r = await call<Partial<FriendsList> | null>(
     client,
     'my_friends',
     {},
-    'Your friends couldn’t be loaded.',
+    t('Your friends couldn’t be loaded.'),
   );
   return { friends: r?.friends ?? [], incoming: r?.incoming ?? [], outgoing: r?.outgoing ?? [] };
 }
@@ -82,7 +113,7 @@ export const sendRequest = (client: SupabaseClient, id: string) =>
     client,
     'send_friend_request',
     { target: id },
-    'Friend request could not be sent.',
+    t('Friend request could not be sent.'),
   );
 
 export const respond = (client: SupabaseClient, id: string, accept: boolean) =>
@@ -90,28 +121,28 @@ export const respond = (client: SupabaseClient, id: string, accept: boolean) =>
     client,
     'respond_friend_request',
     { requester: id, accept },
-    'That request couldn’t be answered.',
+    t('That request couldn’t be answered.'),
   );
 
 export const removeFriend = (client: SupabaseClient, id: string) =>
-  call<null>(client, 'remove_friend', { other: id }, 'That couldn’t be changed.');
+  call<null>(client, 'remove_friend', { other: id }, t('That couldn’t be changed.'));
 
 export const myBlocks = (client: SupabaseClient) =>
   call<{ id: string; handle: string; display_name: string; blocked_at: string }[]>(
     client,
     'my_blocks',
     {},
-    'Your blocked list couldn’t be loaded.',
+    t('Your blocked list couldn’t be loaded.'),
   );
 
 export async function block(client: SupabaseClient, me: string, id: string): Promise<void> {
   const { error } = await client.from('blocks').insert({ blocker_id: me, blocked_id: id });
-  if (error && error.code !== '23505') fail(error, 'That person couldn’t be blocked.');
+  if (error && error.code !== '23505') fail(error, t('That person couldn’t be blocked.'));
 }
 
 export async function unblock(client: SupabaseClient, me: string, id: string): Promise<void> {
   const { error } = await client.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', id);
-  if (error) fail(error, 'That person couldn’t be unblocked.');
+  if (error) fail(error, t('That person couldn’t be unblocked.'));
 }
 
 export const report = (
@@ -124,7 +155,7 @@ export const report = (
     client,
     'report_person',
     { subject: id, reason, details: details ?? null },
-    'That report couldn’t be sent.',
+    t('That report couldn’t be sent.'),
   );
 
 // Groups (owner-only on the server: members never learn which groups they're in).
@@ -134,7 +165,7 @@ export async function myGroups(client: SupabaseClient): Promise<FriendGroup[]> {
     .from('friend_groups')
     .select('id, name, color, friend_group_members(member_id)')
     .order('created_at');
-  if (error) fail(error, 'Your groups couldn’t be loaded.');
+  if (error) fail(error, t('Your groups couldn’t be loaded.'));
   return (
     data as {
       id: string;
@@ -160,18 +191,18 @@ export async function createGroup(
     .insert({ name: name.trim(), color })
     .select('id')
     .single();
-  if (error) fail(error, 'That group couldn’t be made.');
+  if (error) fail(error, t('That group couldn’t be made.'));
   return (data as { id: string }).id;
 }
 
 export async function renameGroup(client: SupabaseClient, id: string, name: string): Promise<void> {
   const { error } = await client.from('friend_groups').update({ name: name.trim() }).eq('id', id);
-  if (error) fail(error, 'That group couldn’t be renamed.');
+  if (error) fail(error, t('That group couldn’t be renamed.'));
 }
 
 export async function deleteGroup(client: SupabaseClient, id: string): Promise<void> {
   const { error } = await client.from('friend_groups').delete().eq('id', id);
-  if (error) fail(error, 'That group couldn’t be deleted.');
+  if (error) fail(error, t('That group couldn’t be deleted.'));
 }
 
 export async function setMember(
@@ -187,7 +218,7 @@ export async function setMember(
         .delete()
         .eq('group_id', groupId)
         .eq('member_id', memberId);
-  if (error && error.code !== '23505') fail(error, 'That change couldn’t be saved.');
+  if (error && error.code !== '23505') fail(error, t('That change couldn’t be saved.'));
 }
 
 /** The colours a group can have (from the design tokens' map palette). */

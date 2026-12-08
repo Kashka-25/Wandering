@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { t, tk, translated, intlLocale } from '@/i18n';
 
 /**
  * Live location sharing (Phase 4b; PRODUCT_SPEC S-1..S-6; ADR 0007). The server decides who may
@@ -45,18 +46,18 @@ export interface NearbyFriend {
 }
 
 export type MeetAnswer = 'on_my_way' | 'later' | 'not_now';
-export const MEET_ANSWER_LABEL: Record<MeetAnswer, string> = {
-  on_my_way: 'On my way',
-  later: 'Later today',
-  not_now: 'Not now',
-};
+export const MEET_ANSWER_LABEL: Record<MeetAnswer, string> = translated({
+  on_my_way: tk('On my way'),
+  later: tk('Later today'),
+  not_now: tk('Not now'),
+});
 
-export const DURATION_LABEL: Record<ShareDuration, string> = {
-  '15m': '15 min',
-  '1h': '1 hour',
-  '8h': '8 hours',
-  until_stopped: 'Until I stop',
-};
+export const DURATION_LABEL: Record<ShareDuration, string> = translated({
+  '15m': tk('15 min'),
+  '1h': tk('1 hour'),
+  '8h': tk('8 hours'),
+  until_stopped: tk('Until I stop'),
+});
 
 function words(error: { message?: string; code?: string }, fallback: string): Error {
   // The server's own messages are written for people (and the web demo explains itself).
@@ -64,7 +65,7 @@ function words(error: { message?: string; code?: string }, fallback: string): Er
     return new Error(error.message);
   return new Error(
     /fetch|network/i.test(error.message ?? '')
-      ? 'You’re offline. Connect and try again.'
+      ? t('You’re offline. Connect and try again.')
       : fallback,
   );
 }
@@ -86,18 +87,18 @@ export async function startSharing(
     members: choice.members ?? [],
     groups: choice.groups ?? [],
   });
-  if (error) throw words(error, 'Sharing couldn’t start.');
+  if (error) throw words(error, t('Sharing couldn’t start.'));
   return data as SharingSession;
 }
 
 export async function stopSharing(client: SupabaseClient): Promise<void> {
   const { error } = await client.rpc('stop_sharing');
-  if (error) throw words(error, 'Sharing couldn’t be stopped. Try again.');
+  if (error) throw words(error, t('Sharing couldn’t be stopped. Try again.'));
 }
 
 export async function mySharing(client: SupabaseClient): Promise<SharingSession | null> {
   const { data, error } = await client.rpc('my_sharing');
-  if (error) throw words(error, 'Your sharing couldn’t be checked.');
+  if (error) throw words(error, t('Your sharing couldn’t be checked.'));
   const s = data as SharingSession | null;
   return s && typeof s === 'object' && 'id' in s && s.id ? s : null;
 }
@@ -113,13 +114,13 @@ export async function sendPosition(
     accuracy_m: fix.accuracyM,
     recorded_at: fix.recordedAt,
   });
-  if (error) throw words(error, 'Your position couldn’t be sent.');
+  if (error) throw words(error, t('Your position couldn’t be sent.'));
   return data === true;
 }
 
 export async function friendLocations(client: SupabaseClient): Promise<FriendLocation[]> {
   const { data, error } = await client.rpc('get_friend_locations');
-  if (error) throw words(error, 'Friends’ positions couldn’t be loaded.');
+  if (error) throw words(error, t('Friends’ positions couldn’t be loaded.'));
   return Array.isArray(data) ? (data as FriendLocation[]) : [];
 }
 
@@ -129,19 +130,19 @@ export async function setSharingStatus(
   status: string,
 ): Promise<SharingSession> {
   const { data, error } = await client.rpc('set_sharing_status', { status_text: status });
-  if (error) throw words(error, 'Your status couldn’t be saved.');
+  if (error) throw words(error, t('Your status couldn’t be saved.'));
   return data as SharingSession;
 }
 
 /** "Ask to meet" (S-8): a message, nothing more. No position is attached. */
 export async function askToMeet(client: SupabaseClient, friend: string, message: string) {
   const { error } = await client.rpc('ask_to_meet', { friend, message });
-  if (error) throw words(error, 'Your invitation couldn’t be sent.');
+  if (error) throw words(error, t('Your invitation couldn’t be sent.'));
 }
 
 export async function answerMeet(client: SupabaseClient, friend: string, answer: MeetAnswer) {
   const { error } = await client.rpc('answer_meet', { friend, answer });
-  if (error) throw words(error, 'Your answer couldn’t be sent.');
+  if (error) throw words(error, t('Your answer couldn’t be sent.'));
 }
 
 /** Friends near you who chose to be found (S-5). Your position is compared, never stored. */
@@ -150,7 +151,7 @@ export async function nearbyFriends(
   at: { lat: number; lng: number },
 ): Promise<NearbyFriend[]> {
   const { data, error } = await client.rpc('nearby_friends', { lat: at.lat, lng: at.lng });
-  if (error) throw words(error, 'Nearby friends couldn’t be checked.');
+  if (error) throw words(error, t('Nearby friends couldn’t be checked.'));
   return Array.isArray(data) ? (data as NearbyFriend[]) : [];
 }
 
@@ -164,8 +165,10 @@ export function directionsUrl(lat: number, lng: number, label: string, os: strin
 
 /** "Until 15:30", "Until tomorrow 09:10", or "Until you stop". */
 export function untilLabel(expiresAt: string | null, now = new Date()): string {
-  if (!expiresAt) return 'Until you stop';
+  if (!expiresAt) return t('Until you stop');
   const end = new Date(expiresAt);
-  const time = end.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  return end.toDateString() === now.toDateString() ? `Until ${time}` : `Until tomorrow ${time}`;
+  const time = end.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
+  return end.toDateString() === now.toDateString()
+    ? `Until ${time}`
+    : t('Until tomorrow {time}', { time });
 }

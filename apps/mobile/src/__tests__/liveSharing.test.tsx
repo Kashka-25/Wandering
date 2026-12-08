@@ -252,7 +252,7 @@ describe('build notes, 11 Nov 2026', () => {
     };
     await renderRouter('./src/app', { initialUrl: '/social' });
     expect(await screen.findByText('You’re sharing your location')).toBeTruthy();
-    // Immersive map (ADR 0019): actions are round buttons, not a panel.
+    // Immersive map (ADR 0022): actions are round buttons, not a panel.
     expect(screen.getByRole('button', { name: 'Sharing options' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Friends (1)' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'You, sharing your location' })).toBeTruthy();

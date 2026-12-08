@@ -10,7 +10,7 @@ export interface PassportStamp {
 }
 
 /**
- * Every stamp earned (ADR 0021), newest first: one when an expedition was charted, one when it
+ * Every stamp earned (ADR 0024), newest first: one when an expedition was charted, one when it
  * was completed. Stamps stay earned even if a plan changes later.
  */
 export function passportStamps(expeditions: readonly Expedition[]): PassportStamp[] {

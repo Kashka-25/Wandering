@@ -10,6 +10,7 @@ import { Skeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** People you've blocked. Unblocking doesn't make you friends again. */
 export default function BlockedScreen() {
@@ -32,11 +33,11 @@ export default function BlockedScreen() {
 
   return (
     <Screen
-      title="Blocked people"
-      subtitle="They can’t find you or see anything of yours. They aren’t told."
+      title={t('Blocked people')}
+      subtitle={t('They can’t find you or see anything of yours. They aren’t told.')}
       accessory={
         <Button
-          label="Done"
+          label={t('Done')}
           variant="ghost"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/friends'))}
         />
@@ -49,8 +50,8 @@ export default function BlockedScreen() {
           <Skeleton height={48} />
         ) : list.length === 0 ? (
           <EmptyState
-            title="No one is blocked"
-            message="You can block someone from their profile."
+            title={t('No one is blocked')}
+            message={t('You can block someone from their profile.')}
           />
         ) : (
           <View style={styles.section}>
@@ -63,10 +64,13 @@ export default function BlockedScreen() {
                   </Text>
                 </View>
                 <Button
-                  label="Unblock"
+                  label={t('Unblock')}
                   size="compact"
                   variant="secondary"
-                  accessibilityHint={`Unblocks ${b.display_name}. You won’t be friends again unless one of you asks.`}
+                  accessibilityHint={t(
+                    'Unblocks {display_name}. You won’t be friends again unless one of you asks.',
+                    { display_name: b.display_name },
+                  )}
                   onPress={() =>
                     void unblock(client, userId, b.id).then(load, (e: Error) => setError(e.message))
                   }

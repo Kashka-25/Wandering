@@ -1,8 +1,9 @@
 import { legDistancesM } from '@wandering/geo';
 import type { Destination, Expedition } from '@wandering/local-data';
+import { t, tk, tn } from '@/i18n';
 
 /**
- * The planning trail (ADR 0021): five steps that take an expedition from an idea to "charted".
+ * The planning trail (ADR 0024): five steps that take an expedition from an idea to "charted".
  * Each step ticks itself off from what the expedition already holds, so there is nothing extra to
  * remember; when all five are done, the expedition earns its "Charted" stamp.
  */
@@ -21,36 +22,41 @@ export interface StepCopy {
   next: string;
 }
 
+/** English, marked with tk(): show each with t() (ADR 0020). */
 export const STEP_COPY: Record<PlanStep, StepCopy> = {
   dream: {
-    title: 'The dream',
-    question: 'What is this trip about?',
-    help: 'Give it a name and a line on why you’re going. It’s what you’ll read on the road.',
-    next: 'Next: say why you’re going',
+    title: tk('The dream'),
+    question: tk('What is this trip about?'),
+    help: tk('Give it a name and a line on why you’re going. It’s what you’ll read on the road.'),
+    next: tk('Next: say why you’re going'),
   },
   places: {
-    title: 'Places',
-    question: 'Where will you go?',
-    help: 'Search any city, town or spot, or pick from your wishlist. Add them in the order you’ll travel.',
-    next: 'Next: choose your places',
+    title: tk('Places'),
+    question: tk('Where will you go?'),
+    help: tk(
+      'Search any city, town or spot, or pick from your wishlist. Add them in the order you’ll travel.',
+    ),
+    next: tk('Next: choose your places'),
   },
   dates: {
-    title: 'Dates',
-    question: 'When are you going?',
-    help: 'The day you leave and the day you’re back.',
-    next: 'Next: pick your dates',
+    title: tk('Dates'),
+    question: tk('When are you going?'),
+    help: tk('The day you leave and the day you’re back.'),
+    next: tk('Next: pick your dates'),
   },
   bookings: {
-    title: 'Getting there',
-    question: 'How are you getting there?',
-    help: 'Drop in an e-ticket and Wandering fills it in. Flights, stays, trains: once they’re all booked, this step is done.',
-    next: 'Next: add your bookings',
+    title: tk('Getting there'),
+    question: tk('How are you getting there?'),
+    help: tk(
+      'Drop in an e-ticket and Wandering fills it in. Flights, stays, trains: once they’re all booked, this step is done.',
+    ),
+    next: tk('Next: add your bookings'),
   },
   ready: {
-    title: 'Ready to go',
-    question: 'What do you need before you leave?',
-    help: 'A short list to tick off. When every item is ticked, the expedition is charted.',
-    next: 'Next: get ready to go',
+    title: tk('Ready to go'),
+    question: tk('What do you need before you leave?'),
+    help: tk('A short list to tick off. When every item is ticked, the expedition is charted.'),
+    next: tk('Next: get ready to go'),
   },
 };
 
@@ -87,21 +93,25 @@ export function stepSummary(x: Expedition, step: PlanStep): string | null {
     case 'dream':
       return x.intention?.trim() || null;
     case 'places':
-      return x.itinerary.length
-        ? `${x.itinerary.length} ${x.itinerary.length === 1 ? 'stop' : 'stops'}`
-        : null;
+      return x.itinerary.length ? tn(x.itinerary.length, '{count} stop', '{count} stops') : null;
     case 'dates': {
       const d = tripDays(x);
-      return d ? `${d} ${d === 1 ? 'day' : 'days'}` : null;
+      return d ? tn(d, '{count} day', '{count} days') : null;
     }
     case 'bookings': {
       const b = live(x);
       if (!b.length) return null;
-      return `${b.filter((y) => y.status === 'booked').length} of ${b.length} booked`;
+      return t('{done} of {total} booked', {
+        done: b.filter((y) => y.status === 'booked').length,
+        total: b.length,
+      });
     }
     case 'ready':
       return x.checklist.length
-        ? `${x.checklist.filter((c) => c.done).length} of ${x.checklist.length} ready`
+        ? t('{done} of {total} ready', {
+            done: x.checklist.filter((c) => c.done).length,
+            total: x.checklist.length,
+          })
         : null;
   }
 }
@@ -156,14 +166,14 @@ export function todayLocal(now = new Date()): string {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
-/** Ideas for the "Ready to go" list, one tap each. */
+/** Ideas for the "Ready to go" list, one tap each (English: added to the list in the reader's language). */
 export const READY_SUGGESTIONS = [
-  'Passport',
-  'Visa',
-  'Travel insurance',
-  'Copies of tickets',
-  'Phone charger',
-  'Plug adapter',
-  'Medicines',
-  'Some local cash',
+  tk('Passport'),
+  tk('Visa'),
+  tk('Travel insurance'),
+  tk('Copies of tickets'),
+  tk('Phone charger'),
+  tk('Plug adapter'),
+  tk('Medicines'),
+  tk('Some local cash'),
 ] as const;

@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { StatusMarker } from './StatusBadge';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t, tn } from '@/i18n';
+import { statusLabel } from './statusLabel';
 
 /**
  * Collapsible Atlas legend (PRODUCT_SPEC D-2). Starts collapsed so it never hides the map.
@@ -27,15 +29,15 @@ export function MapLegend({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={expanded ? 'Hide map legend' : 'Show map legend'}
+        accessibilityLabel={expanded ? t('Hide map legend') : t('Show map legend')}
         onPress={() => setExpanded((e) => !e)}
         style={styles.toggle}
       >
         <Text variant="label" color={theme.color.brand}>
-          Legend
+          {t('Legend')}
         </Text>
         <Text variant="caption" color={theme.color.textSecondary}>
-          {expanded ? 'Hide' : 'Show'}
+          {expanded ? t('Hide') : t('Show')}
         </Text>
       </Pressable>
       {expanded ? (
@@ -48,7 +50,7 @@ export function MapLegend({
                   <StatusMarker status={s} />
                 </View>
                 <Text variant="bodySm" style={[styles.itemLabel, off && styles.faded]}>
-                  {theme.status[s].label}
+                  {statusLabel(s)}
                 </Text>
                 {counts ? (
                   <Text variant="caption" color={theme.color.textSecondary}>
@@ -70,9 +72,15 @@ export function MapLegend({
                 style={[styles.item, styles.toggleItem]}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: !off }}
-                accessibilityLabel={`${theme.status[s].label}${n === undefined ? '' : `, ${n} ${n === 1 ? 'place' : 'places'}`}`}
+                accessibilityLabel={
+                  n === undefined
+                    ? statusLabel(s)
+                    : tn(n, '{status}, {count} place', '{status}, {count} places', {
+                        status: statusLabel(s),
+                      })
+                }
                 accessibilityHint={
-                  off ? 'Show these places on the map' : 'Hide these places from the map'
+                  off ? t('Show these places on the map') : t('Hide these places from the map')
                 }
                 onPress={() => onToggle(s)}
               >
@@ -82,7 +90,7 @@ export function MapLegend({
           })}
           {onToggle ? (
             <Text variant="caption" color={theme.color.textSecondary}>
-              Tap a status to show or hide it.
+              {t('Tap a status to show or hide it.')}
             </Text>
           ) : null}
         </View>

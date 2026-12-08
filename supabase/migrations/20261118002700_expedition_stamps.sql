@@ -1,4 +1,4 @@
--- Wandering — passport stamps on expeditions (ADR 0021).
+-- Wandering — passport stamps on expeditions (ADR 0024).
 --
 -- An expedition earns a stamp when its planning is charted (all five planning steps done) and
 -- another when it is completed. The dates are kept with the expedition so the passport is the same

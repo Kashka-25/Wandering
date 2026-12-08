@@ -1,4 +1,4 @@
-# ADR 0020 — Reading PDF tickets, and drawing booked legs on the map
+# ADR 0023 — Reading PDF tickets, and drawing booked legs on the map
 
 - **Status:** Accepted
 - **Date:** 2026-11-17

@@ -109,7 +109,7 @@ async function newExpedition(title: string) {
   await renderRouter('./src/app', { initialUrl: '/expedition/new' });
   await fireEvent.changeText(await screen.findByLabelText('Title'), title);
   await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
-  // Straight to the trail, skipping the guided steps (ADR 0021).
+  // Straight to the trail, skipping the guided steps (ADR 0024).
   await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
   expect(await screen.findByText('Bookings')).toBeTruthy();
@@ -254,7 +254,7 @@ const ETIHAD_TEXT = [
   'Total paid: EUR 412,60',
 ].join('\n');
 
-describe('tickets read into bookings (ADR 0020)', () => {
+describe('tickets read into bookings (ADR 0023)', () => {
   it('fills a booking from a PDF ticket, adds its other flight, and closes with Done', async () => {
     mockClient.setTicketText(() => ({ status: 200, body: { text: ETIHAD_TEXT } }));
     await newExpedition('India, Bali, home');

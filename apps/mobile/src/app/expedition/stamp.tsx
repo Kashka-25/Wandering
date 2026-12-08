@@ -9,9 +9,10 @@ import { Stamp, type StampKind } from '@/features/expeditions/Stamp';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { intlLocale, t, tn } from '@/i18n';
 
 /**
- * The moment an expedition earns a stamp (ADR 0021): charted (every planning step done) or
+ * The moment an expedition earns a stamp (ADR 0024): charted (every planning step done) or
  * complete. With `fresh`, the stamp presses onto the page with a short buzz; opened from the
  * passport it is simply shown.
  */
@@ -47,10 +48,10 @@ export default function StampScreen() {
     return (
       <View style={[styles.root, { paddingTop: insets.top + theme.space.xl }]}>
         <Text variant="body" color={theme.palette.parchment[50]}>
-          {q.status === 'loading' ? '' : 'This stamp isn’t here.'}
+          {q.status === 'loading' ? '' : t('This stamp isn’t here.')}
         </Text>
         {q.status !== 'loading' ? (
-          <Button label="Close" variant="secondary" onPress={close} />
+          <Button label={t('Close')} variant="secondary" onPress={close} />
         ) : null}
       </View>
     );
@@ -58,10 +59,10 @@ export default function StampScreen() {
 
   const stats = tripStats(x, q.status === 'ready' ? q.data.places : []);
   const chips = [
-    stats.stops ? `${stats.stops} ${stats.stops === 1 ? 'stop' : 'stops'}` : null,
-    stats.days ? `${stats.days} ${stats.days === 1 ? 'day' : 'days'}` : null,
-    stats.km ? `${stats.km.toLocaleString('en-GB')} km` : null,
-    stats.booked ? `${stats.booked} booked` : null,
+    stats.stops ? tn(stats.stops, '{count} stop', '{count} stops') : null,
+    stats.days ? tn(stats.days, '{count} day', '{count} days') : null,
+    stats.km ? t('{km} km', { km: stats.km.toLocaleString(intlLocale() ?? 'en-GB') }) : null,
+    stats.booked ? t('{count} booked', { count: stats.booked }) : null,
   ].filter((c): c is string => Boolean(c));
 
   return (
@@ -73,7 +74,7 @@ export default function StampScreen() {
       ]}
     >
       <Text variant="caption" color={theme.palette.gold[300]} style={styles.eyebrow}>
-        {kind === 'charted' ? 'A NEW STAMP' : 'WELCOME HOME'}
+        {kind === 'charted' ? t('A NEW STAMP') : t('WELCOME HOME')}
       </Text>
       <Stamp kind={kind} day={day} title={x.title} size={210} arrive={fresh} />
       <View style={styles.words}>
@@ -86,7 +87,7 @@ export default function StampScreen() {
           {x.title}
         </Text>
         <Text variant="lead" color={theme.palette.parchment[100]} style={styles.center}>
-          {kind === 'charted' ? 'is charted and ready for the road.' : 'is complete.'}
+          {kind === 'charted' ? t('is charted and ready for the road.') : t('is complete.')}
         </Text>
         {dateRange(x) ? (
           <Text variant="bodySm" color={theme.palette.sandstone[300]} style={styles.center}>
@@ -111,21 +112,21 @@ export default function StampScreen() {
         </Text>
       ) : null}
       <View style={styles.buttons}>
-        <Button label={fresh ? 'See the trip' : 'Close'} onPress={close} />
+        <Button label={fresh ? t('See the trip') : t('Close')} onPress={close} />
         {/* Outlined in parchment: the standard secondary button doesn't show on forest green. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open my passport"
+          accessibilityLabel={t('Open my passport')}
           onPress={() => router.push('/passport')}
           style={({ pressed }) => [styles.outline, pressed && styles.pressed]}
         >
           <Text variant="label" color={theme.palette.parchment[50]}>
-            Open my passport
+            {t('Open my passport')}
           </Text>
         </Pressable>
       </View>
       <Text variant="caption" color={theme.palette.sandstone[300]} style={styles.center}>
-        {fresh ? 'This stamp is kept in your passport on Plan.' : ''}
+        {fresh ? t('This stamp is kept in your passport on Plan.') : ''}
       </Text>
     </ScrollView>
   );

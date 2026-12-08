@@ -4,6 +4,7 @@ import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
 import { forgetDatabaseKey, getOrCreateDatabaseKey } from './databaseKey';
 import { expoSqliteDriver } from './expoSqliteDriver';
+import { t } from '@/i18n';
 
 export class LocalStorageUnavailableError extends Error {
   constructor(message: string) {
@@ -11,6 +12,9 @@ export class LocalStorageUnavailableError extends Error {
     this.name = 'LocalStorageUnavailableError';
   }
 }
+
+/** False on a phone: the encrypted database survives the app closing. True on the web (ADR 0019). */
+export const LOCAL_DATA_IS_EPHEMERAL = false;
 
 export const randomBytes = (n: number) => Crypto.getRandomBytes(n);
 
@@ -29,7 +33,9 @@ export const databaseFileName = (userId: string) =>
 export async function openLocalDatabase(userId: string): Promise<LocalDatabase> {
   if (Platform.OS === 'web') {
     throw new LocalStorageUnavailableError(
-      'Offline storage is available in the Android and iOS apps. The web preview does not store personal data.',
+      t(
+        'Offline storage is available in the Android and iOS apps. The web preview does not store personal data.',
+      ),
     );
   }
   const key = await getOrCreateDatabaseKey(userId);
@@ -39,7 +45,7 @@ export async function openLocalDatabase(userId: string): Promise<LocalDatabase> 
     const cipher = await native.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
     if (!cipher?.cipher_version) {
       throw new LocalStorageUnavailableError(
-        'This build cannot encrypt local data, so it will not store any.',
+        t('This build cannot encrypt local data, so it will not store any.'),
       );
     }
     await native.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');

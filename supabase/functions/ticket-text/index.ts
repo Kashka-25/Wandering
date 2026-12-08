@@ -1,4 +1,4 @@
-// Wandering ticket reader (ADR 0020).
+// Wandering ticket reader (ADR 0023).
 //
 // Takes one PDF ticket from a signed-in user and returns the text printed in it, so the app can
 // fill in a booking. The app reads the flights out of that text on the phone.

@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { findJpegMetadata } from './jpegMetadata';
+import { t } from '@/i18n';
 
 /** Longest side of a stored photo. Enough for a full-screen view, far smaller than a camera original. */
 export const MAX_SIDE = 2048;
@@ -49,7 +50,9 @@ export async function processPhoto(
   if (metadata.length > 0) {
     temp.delete();
     throw new PhotoProcessingError(
-      'This photo still carried hidden details after processing, so it was not added. Try another photo.',
+      t(
+        'This photo still carried hidden details after processing, so it was not added. Try another photo.',
+      ),
     );
   }
 

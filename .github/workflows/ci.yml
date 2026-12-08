@@ -49,3 +49,21 @@ jobs:
       - run: npm ci
       - name: End-to-end sync tests against the local stack
         run: npm run test:integration
+      # The web app for iPhone testers (ADR 0019) on an iPhone 15 viewport in WebKit (Safari's
+      # engine), against this local stack: sign-in, map, add a place, reload → re-synced.
+      - name: Build the web app against the local stack
+        run: |
+          eval "$(supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
+          EXPO_PUBLIC_SUPABASE_URL="$API_URL" EXPO_PUBLIC_SUPABASE_KEY="$PUBLISHABLE_KEY" \
+            WEB_ALLOW_LOCAL=1 npm run web:build
+      - run: npx playwright install --with-deps webkit
+      - name: Web smoke test (WebKit, iPhone 15)
+        run: |
+          npm run web:serve &
+          npx --yes wait-on@8 -t 30000 http://localhost:4322/Wandering/app/
+          node scripts/web-smoke.mjs webkit web-smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-smoke-screenshots
+          path: web-smoke

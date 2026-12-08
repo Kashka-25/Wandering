@@ -6,6 +6,7 @@ import { AppState, Linking, Modal, Platform, StyleSheet, View } from 'react-nati
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /**
  * "A new version of Wandering is ready" (friends beta, 11 Nov 2026). The test app isn't from a
@@ -73,24 +74,26 @@ export function UpdateNotice({ client }: { client: SupabaseClient | null }) {
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityViewIsModal>
           <Text variant="h3" accessibilityRole="header">
-            A new version of Wandering is ready
+            {t('A new version of Wandering is ready')}
           </Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            Version {release.version}
-            {release.notes ? `: ${release.notes}` : ''}
+            {release.notes
+              ? t('Version {version}: {notes}', { version: release.version, notes: release.notes })
+              : t('Version {version}', { version: release.version })}
           </Text>
           <Text variant="bodySm">
-            Tap Update to download it, then open the download and choose Update. You stay signed in
-            and keep everything.
+            {t(
+              'Tap Update to download it, then open the download and choose Update. You stay signed in and keep everything.',
+            )}
           </Text>
           <Button
-            label="Update"
+            label={t('Update')}
             onPress={() => {
               void Linking.openURL(release.url);
               setRelease(null);
             }}
           />
-          <Button label="Later" variant="ghost" onPress={later} />
+          <Button label={t('Later')} variant="ghost" onPress={later} />
         </View>
       </View>
     </Modal>

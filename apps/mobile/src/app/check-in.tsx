@@ -18,6 +18,7 @@ import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 type Here = { lat: number; lng: number; accuracyM: number | null };
 type Target = { kind: 'place'; place: Destination } | { kind: 'new' };
@@ -89,8 +90,8 @@ export default function CheckInScreen() {
     try {
       let place: Destination;
       if (target.kind === 'new') {
-        if (!here) throw new ValidationError('Find your position first.');
-        if (!newName.trim()) throw new ValidationError('Give this place a name.');
+        if (!here) throw new ValidationError(t('Find your position first.'));
+        if (!newName.trim()) throw new ValidationError(t('Give this place a name.'));
         place = await state.destinations.create({
           name: newName.trim(),
           location: { lat: here.lat, lng: here.lng },
@@ -106,7 +107,7 @@ export default function CheckInScreen() {
       await state.visits.create({ destinationId: place.id, notes: note.trim() || null });
       if (note.trim()) {
         await state.moments.create({
-          title: `At ${place.name}`,
+          title: t('At {name}', { name: place.name }),
           body: note.trim(),
           destinationId: place.id,
           location: here ? { lat: here.lat, lng: here.lng } : place.location,
@@ -117,7 +118,9 @@ export default function CheckInScreen() {
       router.replace({ pathname: '/place/[id]', params: { id: place.id } });
     } catch (e) {
       setError(
-        e instanceof ValidationError ? e.message : 'The check-in could not be saved on this phone.',
+        e instanceof ValidationError
+          ? e.message
+          : t('The check-in could not be saved on this phone.'),
       );
       setBusy(false);
     }
@@ -125,7 +128,10 @@ export default function CheckInScreen() {
 
   if (places.status === 'unavailable') {
     return (
-      <Screen title="Check in" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Check in')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <Text variant="body" color={theme.color.textSecondary}>
             {places.message}
@@ -137,24 +143,30 @@ export default function CheckInScreen() {
 
   return (
     <Screen
-      title="Check in"
-      subtitle="Mark that you’re here. Only you will see it."
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      title={t('Check in')}
+      subtitle={t('Mark that you’re here. Only you will see it.')}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.section}>
           {here ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              You’re at {formatCoordinates(here.lat, here.lng)}
-              {here.accuracyM ? ` (within about ${formatDistance(here.accuracyM)})` : ''}.
+              {here.accuracyM
+                ? t('You’re at {coordinates} (within about {distance}).', {
+                    coordinates: formatCoordinates(here.lat, here.lng),
+                    distance: formatDistance(here.accuracyM),
+                  })
+                : t('You’re at {coordinates}.', {
+                    coordinates: formatCoordinates(here.lat, here.lng),
+                  })}
             </Text>
           ) : (
             <Text variant="bodySm" color={theme.color.textSecondary}>
-              Wandering asks for your position once, now. It isn’t tracked and isn’t shared.
+              {t('Wandering asks for your position once, now. It isn’t tracked and isn’t shared.')}
             </Text>
           )}
           <Button
-            label={here ? 'Find me again' : 'Use my location'}
+            label={here ? t('Find me again') : t('Use my location')}
             variant={here ? 'secondary' : 'primary'}
             onPress={() => void locate()}
             loading={locating}
@@ -172,9 +184,9 @@ export default function CheckInScreen() {
           <View
             style={styles.section}
             accessibilityRole="radiogroup"
-            accessibilityLabel="Where are you?"
+            accessibilityLabel={t('Where are you?')}
           >
-            <Text variant="h3">Where are you?</Text>
+            <Text variant="h3">{t('Where are you?')}</Text>
             {(target?.kind === 'place' && !near.some((n) => n.place.id === target.place.id)
               ? [{ place: target.place, distanceM: NaN }, ...near]
               : near
@@ -205,16 +217,18 @@ export default function CheckInScreen() {
               <Pressable
                 accessibilityRole="radio"
                 accessibilityState={{ checked: target?.kind === 'new' }}
-                accessibilityLabel="A new place here"
+                accessibilityLabel={t('A new place here')}
                 onPress={() => setTarget({ kind: 'new' })}
                 style={[styles.option, target?.kind === 'new' && styles.selected]}
               >
-                <Text variant={target?.kind === 'new' ? 'label' : 'body'}>A new place here</Text>
+                <Text variant={target?.kind === 'new' ? 'label' : 'body'}>
+                  {t('A new place here')}
+                </Text>
               </Pressable>
             ) : null}
             {target?.kind === 'new' ? (
               <TextField
-                label="Name of this place"
+                label={t('Name of this place')}
                 value={newName}
                 onChangeText={(v) => {
                   setNewName(v);
@@ -224,12 +238,12 @@ export default function CheckInScreen() {
               />
             ) : null}
             <TextField
-              label="A note (optional)"
+              label={t('A note (optional)')}
               value={note}
               onChangeText={setNote}
               multiline
               maxLength={5000}
-              hint="Saved as a private Moment too."
+              hint={t('Saved as a private Moment too.')}
             />
             {error ? (
               <Text variant="bodySm" color={theme.color.danger} accessibilityRole="alert">
@@ -237,7 +251,7 @@ export default function CheckInScreen() {
               </Text>
             ) : null}
             <Button
-              label="Check in"
+              label={t('Check in')}
               onPress={() => void checkIn()}
               loading={busy}
               disabled={!target}

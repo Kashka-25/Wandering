@@ -62,7 +62,7 @@ const base: Expedition = {
   syncState: 'synced',
 };
 
-describe('the planning trail (ADR 0021)', () => {
+describe('the planning trail (ADR 0024)', () => {
   it('ticks each step off from what the expedition holds', () => {
     expect(planningTrail(base)).toMatchObject({ doneCount: 0, next: 'dream', complete: false });
     const x: Expedition = {

@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { t } from '@/i18n';
 
 /** In-app notifications (Phase 4d). Written by the server's triggers; never a location in them. */
 export interface AppNotification {
@@ -29,7 +30,7 @@ export interface AppNotification {
 
 export async function myNotifications(client: SupabaseClient): Promise<AppNotification[]> {
   const { data, error } = await client.rpc('my_notifications', { max_rows: 100 });
-  if (error) throw new Error('Your activity couldn’t be loaded.');
+  if (error) throw new Error(t('Your activity couldn’t be loaded.'));
   return Array.isArray(data) ? (data as AppNotification[]) : [];
 }
 
@@ -39,26 +40,30 @@ export async function markAllRead(client: SupabaseClient): Promise<void> {
 
 /** What a notification says, in words. */
 export function notificationText(n: AppNotification): string {
-  const who = n.actor?.display_name ?? 'Someone';
+  const who = n.actor?.display_name ?? t('Someone');
   switch (n.type) {
     case 'friend_request':
-      return `${who} would like to be friends`;
+      return t('{who} would like to be friends', { who });
     case 'friend_accepted':
-      return `${who} accepted your friend request`;
+      return t('{who} accepted your friend request', { who });
     case 'story_reaction':
-      return `${who} reacted ${n.payload.emoji ?? ''} to your Story`.replace('  ', ' ');
+      return n.payload.emoji
+        ? t('{who} reacted {emoji} to your Story', { who, emoji: n.payload.emoji })
+        : t('{who} reacted to your Story', { who });
     case 'story_reply':
-      return `${who} replied to your Story${n.payload.preview ? `: “${n.payload.preview}”` : ''}`;
+      return n.payload.preview
+        ? t('{who} replied to your Story: “{preview}”', { who, preview: n.payload.preview })
+        : t('{who} replied to your Story', { who });
     case 'meet_request':
-      return `${who} would like to meet${n.payload.message ? `: “${n.payload.message}”` : ''}`;
+      return n.payload.message
+        ? t('{who} would like to meet: “{message}”', { who, message: n.payload.message })
+        : t('{who} would like to meet', { who });
     case 'meet_reply':
-      return `${who}: ${
-        n.payload.answer === 'on_my_way'
-          ? 'on my way!'
-          : n.payload.answer === 'later'
-            ? 'later today'
-            : 'not now'
-      }`;
+      return n.payload.answer === 'on_my_way'
+        ? t('{who}: on my way!', { who })
+        : n.payload.answer === 'later'
+          ? t('{who}: later today', { who })
+          : t('{who}: not now', { who });
   }
 }
 
@@ -76,10 +81,10 @@ export function useUnreadCount(): number {
   }, [client, signedIn]);
   useFocusEffect(check);
   useEffect(() => {
-    const t = setInterval(check, 60_000);
+    const tmp = setInterval(check, 60_000);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
     return () => {
-      clearInterval(t);
+      clearInterval(tmp);
       sub.remove();
     };
   }, [check]);

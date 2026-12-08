@@ -1,7 +1,7 @@
 import { findAirport } from '@wandering/geo';
 import type { Booking, BookingKind, LatLngPoint, TravelMode } from '@wandering/local-data';
 
-/** One booked leg drawn on an expedition's map (ADR 0020). */
+/** One booked leg drawn on an expedition's map (ADR 0023). */
 export interface BookingLeg {
   id: string;
   from: LatLngPoint;

@@ -97,7 +97,7 @@ Stopping or failing one has no effect on the other.
 - Opening a ticket hands the file to a viewer the person picks through the system share sheet; nothing is sent anywhere else.
 - Deleting a ticket, its booking, its expedition or the account removes the files (within about 15 minutes, by `media-cleanup`). Files are picked through the system document picker, so no storage permission is requested.
 
-### Reading a ticket (ADR 0020)
+### Reading a ticket (ADR 0023)
 
 - "Read a PDF ticket" sends that one PDF to Wandering's own `ticket-text` function, signed in. It returns the text printed in the PDF and keeps nothing: no file, no text, no log. No outside company sees it.
 - The flights, times, reference and price are found on the phone from that text. Photos and screenshots are never sent for reading.
@@ -111,6 +111,19 @@ Place search goes through Wandering's `geocode` Edge Function, never straight fr
 - searches send only the text and a position rounded to about 10 km;
 - the search text is not stored;
 - rate-limit records hold only a user id, an action name and a time, are kept for one day, and are deleted with the account.
+
+## 4f. The web app (ADR 0019)
+
+- Browsers cannot encrypt local data with a key the page can't read, so the web app keeps personal
+  data **only in memory** in the open tab. It downloads it after sign-in and throws it away when the
+  tab closes or the person signs out. Nothing personal is written to browser storage; only the
+  sign-in session is kept (in the site's localStorage), as on any website.
+- Photos are re-encoded in the browser (canvas → new JPEG) and checked for EXIF, XMP and IPTC as on
+  Android; a photo waiting to upload exists only in the tab's memory.
+- The service worker caches only the site's own build files, never data, photos or signed links.
+- Location is asked for by the browser, only on tap, and works only over HTTPS. Background location
+  does not exist on the web, so screen-off recording, automatic journeys and screen-off sharing
+  are Android-only.
 
 ## 5. User rights
 

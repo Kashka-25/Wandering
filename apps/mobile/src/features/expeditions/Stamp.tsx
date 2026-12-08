@@ -3,10 +3,11 @@ import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { CompassIcon } from '@/ui/icons';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { intlLocale, t, tk, translated } from '@/i18n';
 
 export type StampKind = 'charted' | 'completed';
 
-const WORD: Record<StampKind, string> = { charted: 'Charted', completed: 'Complete' };
+const WORD = translated<StampKind>({ charted: tk('Charted'), completed: tk('Complete') });
 
 /** "18 NOV 2026", as a stamp prints it. */
 export function stampDate(day: string): string {
@@ -14,12 +15,16 @@ export function stampDate(day: string): string {
   return Number.isNaN(d.getTime())
     ? day
     : d
-        .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        .toLocaleDateString(intlLocale() ?? 'en-GB', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })
         .toUpperCase();
 }
 
 /**
- * A passport stamp (ADR 0021): a double brass ring, the compass, "Expedition charted" or
+ * A passport stamp (ADR 0024): a double brass ring, the compass, "Expedition charted" or
  * "Expedition complete", and the day. Brass is earned (DESIGN_SYSTEM §1), so this is one of the
  * few places it appears. `arrive` presses it down onto the page.
  */
@@ -76,7 +81,13 @@ export function Stamp({
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Stamp: expedition ${kind === 'charted' ? 'charted' : 'complete'}${title ? `, ${title}` : ''}, ${stampDate(day)}`}
+      accessibilityLabel={[
+        kind === 'charted' ? t('Stamp: expedition charted') : t('Stamp: expedition complete'),
+        title,
+        stampDate(day),
+      ]
+        .filter(Boolean)
+        .join(', ')}
       style={styles.wrap}
     >
       <Animated.View
@@ -106,7 +117,7 @@ export function Stamp({
             style={[styles.word, small && styles.smallText]}
             numberOfLines={1}
           >
-            EXPEDITION
+            {t('EXPEDITION')}
           </Text>
           <Text
             variant={small ? 'label' : 'h2'}

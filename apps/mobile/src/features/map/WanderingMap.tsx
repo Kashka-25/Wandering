@@ -39,6 +39,7 @@ import {
   type MapRoute,
   type MapWaypoint,
 } from './routeLines';
+import { t } from '@/i18n';
 
 export interface WanderingMapProps {
   experience: MapExperience;
@@ -154,13 +155,13 @@ export function WanderingMap({
 
   if (!mapConfig.ok || !style) {
     return (
-      <MapUnavailable message={mapConfig.ok ? 'The map style is missing.' : mapConfig.message} />
+      <MapUnavailable message={mapConfig.ok ? t('The map style is missing.') : mapConfig.message} />
     );
   }
   if (failed) {
     return (
       <MapUnavailable
-        message="The map tiles couldn’t be reached. Check your connection."
+        message={t('The map tiles couldn’t be reached. Check your connection.')}
         onRetry={() => {
           setFailed(false);
           setLoaded(false);
@@ -179,7 +180,7 @@ export function WanderingMap({
         attributionPosition={{ bottom: 8, right: 8 }}
         logo={false}
         compass
-        // Under the profile photo: the right edge belongs to the round map buttons (ADR 0019).
+        // Under the profile photo: the right edge belongs to the round map buttons (ADR 0022).
         compassPosition={{ top: insets.top + 64, left: 16 }}
         tintColor={experience === 'atlas' ? theme.color.brand : theme.social.accent}
         onDidFailLoadingMap={() => setFailed(true)}

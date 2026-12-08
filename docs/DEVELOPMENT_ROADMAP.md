@@ -66,11 +66,11 @@ Delivered as six reviewable slices:
 
 **Bookings and tickets (17 Nov 2026, ADR 0018):** expeditions gain a Bookings timeline. Each booking (flight, stay, train, bus, ferry, car, activity, other) has a status (idea, to book, booked, cancelled), local times as printed on the ticket, from/to, provider, booking reference, price and notes. The expedition and Plan cards show "2 of 3 booked" and booked / to-go totals per currency. Tickets (a PDF from Files, a screenshot, or a photo of a paper ticket) attach to a booking, are kept in the app's private folder, upload to the owner-only `private-documents` bucket before their record syncs, and open in the phone's viewer. Deleting a ticket, booking, expedition or account removes the files through `media-cleanup`. pgTAP suite 022. Needs a new phone build (`expo-document-picker`).
 
-**Immersive maps (17 Nov 2026, ADR 0019, tester feedback 15 Nov):** the Atlas and Social maps fill the screen. Round buttons (Atlas: search, layers, find me, add; Social: share, new Story, friends, activity) replace the header, legend, search bar, sync pill and panels; a tapped place opens a small peek card; the layers card holds the status key and switches plus routes and journeys; the tab bar fades while the map moves; holding the map saves a place (one-off tip). An expedition opens on its own map ("See on map") with numbered stops, booked legs, and search or hold to add a stop.
+**Immersive maps (17 Nov 2026, ADR 0022, tester feedback 15 Nov):** the Atlas and Social maps fill the screen. Round buttons (Atlas: search, layers, find me, add; Social: share, new Story, friends, activity) replace the header, legend, search bar, sync pill and panels; a tapped place opens a small peek card; the layers card holds the status key and switches plus routes and journeys; the tab bar fades while the map moves; holding the map saves a place (one-off tip). An expedition opens on its own map ("See on map") with numbered stops, booked legs, and search or hold to add a stop.
 
-**Tickets fill in bookings (17 Nov 2026, ADR 0020):** "Read a PDF ticket" in the booking editor sends the PDF to the new `ticket-text` function (text only, nothing kept); the phone reads flights, times, reference and total, fills the booking and adds a ticket's other flights as bookings. "Plan it from a PDF ticket" on a new route plans through the airports. Booked legs are drawn on the expedition map using a built-in airport table (OurAirports, public domain, `scripts/build-airports.mjs`) or one place search on save; bookings gain optional map points (migration `20261117002600`, pgTAP 023). The booking editor has a Done button at the bottom. Deploy `ticket-text` to each hosted project.
+**Tickets fill in bookings (17 Nov 2026, ADR 0023):** "Read a PDF ticket" in the booking editor sends the PDF to the new `ticket-text` function (text only, nothing kept); the phone reads flights, times, reference and total, fills the booking and adds a ticket's other flights as bookings. "Plan it from a PDF ticket" on a new route plans through the airports. Booked legs are drawn on the expedition map using a built-in airport table (OurAirports, public domain, `scripts/build-airports.mjs`) or one place search on save; bookings gain optional map points (migration `20261117002600`, pgTAP 023). The booking editor has a Done button at the bottom. Deploy `ticket-text` to each hosted project.
 
-**Planning trail and passport (18 Nov 2026, ADR 0021):** an expedition now opens on a five-step trail (the dream, places, dates, getting there, ready to go) that ticks itself off, with one "Next" button and a sketch of the route; the full sections sit under "All details". Each step is one short guided screen; a new expedition asks only for a name and then walks the steps. Finishing all five charts the expedition and presses a brass "Charted" stamp (animation, vibration); completing the trip presses a second. Stamps collect in the Passport (Plan tab and `/passport`). Migration `20261118002700` (`charted_on`, `completed_on`), local schema v11, pgTAP 024.
+**Planning trail and passport (18 Nov 2026, ADR 0024):** an expedition now opens on a five-step trail (the dream, places, dates, getting there, ready to go) that ticks itself off, with one "Next" button and a sketch of the route; the full sections sit under "All details". Each step is one short guided screen; a new expedition asks only for a name and then walks the steps. Finishing all five charts the expedition and presses a brass "Charted" stamp (animation, vibration); completing the trip presses a second. Stamps collect in the Passport (Plan tab and `/passport`). Migration `20261118002700` (`charted_on`, `completed_on`), local schema v11, pgTAP 024.
 
 **From tester feedback (17 Nov 2026):** every form screen now moves above the keyboard (Android draws edge to edge, so the window no longer shrinks), so the text being typed stays visible. An expedition's "Add a place" panel can search for any place by name; the result is saved to the atlas as Planned (or the existing place is reused) and added to the itinerary.
 
@@ -184,6 +184,29 @@ Delivered as six reviewable slices:
 - Stories (EXIF-strip pipeline, audience, expiry, reactions, replies), music metadata
 - Notifications (in-app + push, with no coordinates)
 - pgTAP: the complete PRIVACY_MODEL §6 suite
+
+## Web app for iPhone testers (ADR 0019, branch `feat/web-app`, 5 Dec 2026)
+
+| Step | Status |
+|---|---|
+| Demo on GitHub Pages (`.github/workflows/pages.yml`, `/Wandering/demo/`) | ✅ built and checked on an iPhone 15 viewport; goes live once Pages is switched on |
+| Signed-in web app: in-memory sql.js database, full re-sync on open, outbox unchanged | ✅ |
+| Browser sign-in/sign-up; staging redirect URLs in `config.toml` | ✅ (not yet pushed with `supabase config push`) |
+| Check-ins, Moments, journeys and live sharing while open (browser geolocation); photos through the file input, re-encoded, EXIF checked | ✅ |
+| "Android app only" notes: screen-off journeys, automatic journeys, screen-off sharing, ticket files, compass heading | ✅ |
+| Add to Home Screen: manifest, Apple touch icon and meta, token colours, safe areas, 100dvh, 16px inputs, static-only service worker | ✅ |
+| `npm run web:build` / `web:serve`; deploy to `/Wandering/app/` | ✅ build; deploys from `main` once GitHub Pages is switched on |
+| Feedback recorded as `platform = web`, titled "[web]" in Notion | ✅ |
+| Persist data in IndexedDB (ADR 0019 option B) | Not built: needs the owner's approval |
+
+## Translations (ADR 0020, branch `feat/i18n`, 6 Dec 2026)
+
+| Step | Status |
+|---|---|
+| `t()` / `tn()` with English text as the key; device language, Profile → Language override | ✅ |
+| Português (Brasil), Español (Latinoamérica), हिन्दी for all app strings; dates, times and distances by language | ✅ machine-made: needs native-speaker review |
+| Welcome page in the same languages (`?lang=` links) | ✅ |
+| Server text: sign-in emails, notifications | Not started |
 
 ## Phase 5 — Network integration
 

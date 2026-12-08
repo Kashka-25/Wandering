@@ -23,13 +23,14 @@ import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -77,7 +78,10 @@ export default function PersonScreen() {
 
   if (error)
     return (
-      <Screen title="Profile" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Profile')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <ErrorState message={error} onRetry={() => void load()} />
         </Card>
@@ -85,7 +89,10 @@ export default function PersonScreen() {
     );
   if (p === undefined)
     return (
-      <Screen title="Profile" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Profile')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <Skeleton height={120} />
         </Card>
@@ -93,18 +100,26 @@ export default function PersonScreen() {
     );
   if (p === null)
     return (
-      <Screen title="Profile" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Profile')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
-          <ErrorState title="This profile isn’t available" message="It may have been removed." />
+          <ErrorState
+            title={t('This profile isn’t available')}
+            message={t('It may have been removed.')}
+          />
         </Card>
       </Screen>
     );
 
   const askBlock = async () => {
     const ok = await confirm(
-      `Block ${p.display_name}?`,
-      'You stop being friends, they’re removed from your groups, and neither of you can find or see the other. They aren’t told.',
-      'Block',
+      t('Block {display_name}?', { display_name: p.display_name }),
+      t(
+        'You stop being friends, they’re removed from your groups, and neither of you can find or see the other. They aren’t told.',
+      ),
+      t('Block'),
     );
     if (!ok) return;
     setBusy(true);
@@ -118,55 +133,57 @@ export default function PersonScreen() {
   };
   const askUnfriend = async () => {
     const ok = await confirm(
-      `Remove ${p.display_name} as a friend?`,
-      'They stop seeing anything you share with friends. They aren’t told.',
-      'Remove',
+      t('Remove {display_name} as a friend?', { display_name: p.display_name }),
+      t('They stop seeing anything you share with friends. They aren’t told.'),
+      t('Remove'),
     );
-    if (ok) await act(() => removeFriend(client, p.id), 'You’re no longer friends.');
+    if (ok) await act(() => removeFriend(client, p.id), t('You’re no longer friends.'));
   };
   const sendReport = () =>
     act(async () => {
       await report(client, p.id, reason, details.trim() || undefined);
       setReporting(false);
       setDetails('');
-    }, 'Thanks. Your report was sent privately. They aren’t told who sent it.');
+    }, t('Thanks. Your report was sent privately. They aren’t told who sent it.'));
 
   return (
     <Screen
       title={p.display_name}
       subtitle={`@${p.handle}`}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <Card tone="parchment">
         <View style={styles.header}>
           <PersonAvatar id={p.id} name={p.display_name} photoAt={p.avatar_updated_at} size={88} />
           <Text variant="bodySm" color={theme.color.textSecondary} style={styles.center}>
             {p.relation === 'friends'
-              ? 'You’re friends. They see only what you choose to share with them.'
+              ? t('You’re friends. They see only what you choose to share with them.')
               : p.relation === 'requested'
-                ? 'You sent a friend request.'
+                ? t('You sent a friend request.')
                 : p.relation === 'incoming'
-                  ? `${p.display_name} would like to be friends.`
-                  : 'You’re not friends.'}
+                  ? t('{display_name} would like to be friends.', { display_name: p.display_name })
+                  : t('You’re not friends.')}
           </Text>
           {p.relation === 'none' ? (
             <Button
-              label="Add friend"
-              onPress={() => void act(() => sendRequest(client, p.id), 'Request sent.')}
+              label={t('Add friend')}
+              onPress={() => void act(() => sendRequest(client, p.id), t('Request sent.'))}
               loading={busy}
             />
           ) : p.relation === 'incoming' ? (
             <View style={styles.row}>
               <View style={styles.grow}>
                 <Button
-                  label="Accept"
-                  onPress={() => void act(() => respond(client, p.id, true), 'You’re now friends.')}
+                  label={t('Accept')}
+                  onPress={() =>
+                    void act(() => respond(client, p.id, true), t('You’re now friends.'))
+                  }
                   loading={busy}
                 />
               </View>
               <View style={styles.grow}>
                 <Button
-                  label="Decline"
+                  label={t('Decline')}
                   variant="secondary"
                   onPress={() => void act(() => respond(client, p.id, false))}
                 />
@@ -174,14 +191,14 @@ export default function PersonScreen() {
             </View>
           ) : p.relation === 'requested' ? (
             <Button
-              label="Cancel request"
+              label={t('Cancel request')}
               variant="secondary"
-              onPress={() => void act(() => removeFriend(client, p.id), 'Request cancelled.')}
+              onPress={() => void act(() => removeFriend(client, p.id), t('Request cancelled.'))}
               loading={busy}
             />
           ) : (
             <Button
-              label="Remove friend"
+              label={t('Remove friend')}
               variant="secondary"
               onPress={() => void askUnfriend()}
               loading={busy}
@@ -201,39 +218,39 @@ export default function PersonScreen() {
 
       <Card>
         <View style={styles.section}>
-          <Text variant="h3">Safety</Text>
+          <Text variant="h3">{t('Safety')}</Text>
           {reporting ? (
             <>
               <ChoiceGroup
-                label="What’s wrong?"
+                label={t('What’s wrong?')}
                 value={reason}
                 options={REPORT_REASONS.map((r) => ({ value: r.value, label: r.label }))}
                 onChange={setReason}
               />
               <TextField
-                label="Anything else (optional)"
+                label={t('Anything else (optional)')}
                 value={details}
                 onChangeText={setDetails}
                 maxLength={1000}
                 multiline
               />
               <Button
-                label="Send report"
+                label={t('Send report')}
                 variant="destructive"
                 onPress={() => void sendReport()}
                 loading={busy}
               />
-              <Button label="Cancel" variant="ghost" onPress={() => setReporting(false)} />
+              <Button label={t('Cancel')} variant="ghost" onPress={() => setReporting(false)} />
             </>
           ) : (
             <>
               <Button
-                label={`Report ${p.display_name}`}
+                label={t('Report {display_name}', { display_name: p.display_name })}
                 variant="secondary"
                 onPress={() => setReporting(true)}
               />
               <Button
-                label={`Block ${p.display_name}`}
+                label={t('Block {display_name}', { display_name: p.display_name })}
                 variant="destructive"
                 onPress={() => void askBlock()}
               />

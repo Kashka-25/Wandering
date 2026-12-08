@@ -19,8 +19,10 @@
 | [0015](0015-journeys-saved-summary-sync.md) | A journey records on the phone and syncs as one saved summary (decides Q3) | Accepted |
 | [0016](0016-background-journey-recording.md) | Recording a journey with the screen off | Accepted |
 | [0018](0018-expedition-bookings-and-ticket-files.md) | Bookings inside the expedition, ticket files as their own synced records | Accepted |
-| [0019](0019-immersive-maps.md) | Immersive maps: round buttons and small cards instead of panels | Accepted |
-| [0020](0020-reading-tickets-and-drawing-bookings.md) | Reading PDF tickets, and drawing booked legs on the map | Accepted |
-| [0021](0021-planning-trail-and-passport.md) | The planning trail, and passport stamps | Accepted |
+| [0019](0019-web-app-for-iphone-testers.md) | A web app for iPhone testers: in-memory local data, no SQLCipher in the browser | Proposed |
+| [0020](0020-app-translations.md) | App translations: English text as the key, the device's language by default | Proposed |
+| [0022](0022-immersive-maps.md) | Immersive maps: round buttons and small cards instead of panels | Accepted |
+| [0023](0023-reading-tickets-and-drawing-bookings.md) | Reading PDF tickets, and drawing booked legs on the map | Accepted |
+| [0024](0024-planning-trail-and-passport.md) | The planning trail, and passport stamps | Accepted |
 
 \* Accepted pending the owner's review of Phase 0.

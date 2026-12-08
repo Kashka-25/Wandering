@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { IconProps } from './icons';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t } from '@/i18n';
 
 /**
- * A round button floating over a full-screen map (ADR 0019). Icon only, with a spoken label, a
+ * A round button floating over a full-screen map (ADR 0022). Icon only, with a spoken label, a
  * 44 pt target and an optional count badge. `active` marks a panel that is open, in brass.
  */
 export function MapButton({
@@ -34,7 +35,7 @@ export function MapButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={n > 0 ? `${label}, ${n} new` : label}
+      accessibilityLabel={n > 0 ? t('{label}, {count} new', { label, count: n }) : label}
       accessibilityHint={hint}
       accessibilityState={{ expanded: active }}
       onPress={onPress}

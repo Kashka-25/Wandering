@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useData, type DataState } from './DataProvider';
+import { t } from '@/i18n';
 
 type Ready = Extract<DataState, { status: 'ready' }>;
 
@@ -33,7 +34,7 @@ export function useLocalQuery<T>(
         if (!cancelled)
           setResult({
             status: 'unavailable',
-            message: 'Your data could not be read on this device.',
+            message: t('Your data could not be read on this device.'),
           });
       });
     return () => {

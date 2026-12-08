@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t } from '@/i18n';
 
 /**
  * Shown while the device is offline. The copy reassures, because personal
@@ -11,7 +12,7 @@ export function OfflineBanner({ visible }: { visible: boolean }) {
   return (
     <View style={styles.banner} accessibilityRole="alert" accessibilityLiveRegion="polite">
       <Text variant="caption" color={theme.palette.parchment[50]}>
-        You’re offline. Anything you record is kept on this device.
+        {t('You’re offline. Anything you record is kept on this device.')}
       </Text>
     </View>
   );

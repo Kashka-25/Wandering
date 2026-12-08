@@ -1,4 +1,4 @@
--- Bookings on the map (ADR 0020): a booking's From and To may carry coordinates, in pairs and in
+-- Bookings on the map (ADR 0023): a booking's From and To may carry coordinates, in pairs and in
 -- range; anything else is still refused.
 begin;
 create extension if not exists pgtap with schema extensions;

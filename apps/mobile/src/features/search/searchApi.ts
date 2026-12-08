@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { t } from '@/i18n';
 
 /** One place-search result, as returned by Wandering's `geocode` server function. */
 export interface PlaceResult {
@@ -23,7 +24,7 @@ async function invoke(
     body,
   });
   if (error) {
-    let message = 'Place search is unavailable right now. Check your connection.';
+    let message = t('Place search is unavailable right now. Check your connection.');
     const ctx = (error as { context?: unknown }).context;
     if (ctx instanceof Response) {
       try {

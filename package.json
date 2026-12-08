@@ -31,6 +31,8 @@
     "demo:fixture": "node scripts/export-demo-fixture.mjs",
     "demo:web": "node scripts/build-web-demo.mjs",
     "demo:serve": "node scripts/serve-web-demo.mjs",
+    "web:build": "node scripts/build-web-app.mjs",
+    "web:serve": "node scripts/serve-web-demo.mjs --web",
     "notion:connect": "node scripts/connect-notion.mjs",
     "test-app:publish": "node scripts/publish-test-app.mjs upload"
   },
@@ -42,6 +44,7 @@
     "@vitest/coverage-v8": "^5.1.0",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "playwright": "^1.63.0",
     "prettier": "^3.9.10",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",

@@ -1,4 +1,4 @@
-# ADR 0019 — Immersive maps: round buttons and small cards instead of panels
+# ADR 0022 — Immersive maps: round buttons and small cards instead of panels
 
 - **Status:** Accepted
 - **Date:** 2026-11-17
@@ -35,7 +35,7 @@ layers card (no permanent key); Social gets the same treatment.
 6. **Holding the map saves a place**, taught by a one-off tip ("Hold anywhere…", stored on the
    phone). The add button keeps the crosshair, so adding never depends on a long-press.
 7. **An expedition opens on its own map** ("See on map"): numbered stops in order, the itinerary as
-   a quiet line, booked legs drawn on top (ADR 0020), a strip of stops, and search or hold to add a
+   a quiet line, booked legs drawn on top (ADR 0023), a strip of stops, and search or hold to add a
    stop (a new place is saved as Planned and joins the itinerary).
 
 ## Consequences

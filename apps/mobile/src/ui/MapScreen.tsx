@@ -30,7 +30,7 @@ export interface MapScreenProps {
 }
 
 /**
- * A map that fills the screen with as little on top as possible (ADR 0019, DESIGN_SYSTEM §6:
+ * A map that fills the screen with as little on top as possible (ADR 0022, DESIGN_SYSTEM §6:
  * the map is the hero). Round buttons replace panels; cards appear only when you ask for them.
  */
 export function MapScreen({

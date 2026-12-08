@@ -261,7 +261,7 @@ export function createFakeSupabase(initial: FakeSession | null) {
     setGeocode: (fn: typeof geocode) => {
       geocode = fn;
     },
-    /** What the ticket-text function answers (ADR 0020). By default: a PDF with no text. */
+    /** What the ticket-text function answers (ADR 0023). By default: a PDF with no text. */
     setTicketText: (fn: typeof ticketText) => {
       ticketText = fn;
     },

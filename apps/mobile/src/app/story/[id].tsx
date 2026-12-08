@@ -24,13 +24,14 @@ import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -66,7 +67,10 @@ export default function StoryScreen() {
 
   if (story === undefined)
     return (
-      <Screen title="Story" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Story')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <Skeleton height={240} />
         </Card>
@@ -74,12 +78,15 @@ export default function StoryScreen() {
     );
   if (story === null)
     return (
-      <Screen title="Story" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+      <Screen
+        title={t('Story')}
+        accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+      >
         <Card>
           <ErrorState
-            title="This Story has ended"
+            title={t('This Story has ended')}
             message={
-              note?.text ?? 'It may have been deleted, or it isn’t shared with you any more.'
+              note?.text ?? t('It may have been deleted, or it isn’t shared with you any more.')
             }
           />
         </Card>
@@ -101,7 +108,10 @@ export default function StoryScreen() {
     try {
       await replyToStory(client, story.id, reply);
       setReply('');
-      setNote({ text: `Sent privately to ${story.author.display_name}.`, tone: 'ok' });
+      setNote({
+        text: t('Sent privately to {display_name}.', { display_name: story.author.display_name }),
+        tone: 'ok',
+      });
       setActivity(await storyActivity(client, story.id));
     } catch (e) {
       setNote({ text: (e as Error).message, tone: 'error' });
@@ -110,7 +120,11 @@ export default function StoryScreen() {
     }
   };
   const remove = async () => {
-    const ok = await confirm('Delete this Story?', 'Friends stop seeing it at once.', 'Delete');
+    const ok = await confirm(
+      t('Delete this Story?'),
+      t('Friends stop seeing it at once.'),
+      t('Delete'),
+    );
     if (!ok) return;
     await deleteStory(client, story.id).then(close, (e: Error) =>
       setNote({ text: e.message, tone: 'error' }),
@@ -119,10 +133,10 @@ export default function StoryScreen() {
 
   return (
     <Screen
-      eyebrow={story.mine ? 'Your Story' : 'Story'}
+      eyebrow={story.mine ? t('Your Story') : t('Story')}
       title={story.author.display_name}
       subtitle={[story.place_label, endsLabel(story.expires_at)].filter(Boolean).join(' · ')}
-      accessory={<Button label="Close" variant="ghost" onPress={close} />}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
     >
       <Card>
         <View style={styles.section}>
@@ -142,7 +156,9 @@ export default function StoryScreen() {
                 source={{ uri: photo }}
                 style={styles.photo}
                 resizeMode="cover"
-                accessibilityLabel={`Photo shared by ${story.author.display_name}`}
+                accessibilityLabel={t('Photo shared by {display_name}', {
+                  display_name: story.author.display_name,
+                })}
               />
             ) : (
               <Skeleton height={240} />
@@ -155,7 +171,7 @@ export default function StoryScreen() {
       {story.mine ? (
         <Card>
           <View style={styles.section}>
-            <Text variant="h3">Reactions and replies</Text>
+            <Text variant="h3">{t('Reactions and replies')}</Text>
             {activity && (activity.reactions.length || activity.replies.length) ? (
               <>
                 {activity.reactions.map((r) => (
@@ -172,10 +188,10 @@ export default function StoryScreen() {
               </>
             ) : (
               <Text variant="bodySm" color={theme.color.textSecondary}>
-                Nothing yet. Replies come only to you.
+                {t('Nothing yet. Replies come only to you.')}
               </Text>
             )}
-            <Button label="Delete Story" variant="destructive" onPress={() => void remove()} />
+            <Button label={t('Delete Story')} variant="destructive" onPress={() => void remove()} />
           </View>
         </Card>
       ) : (
@@ -184,14 +200,14 @@ export default function StoryScreen() {
             <View
               style={styles.reactions}
               accessibilityRole="radiogroup"
-              accessibilityLabel="React"
+              accessibilityLabel={t('React')}
             >
               {STORY_REACTIONS.map((e) => (
                 <Pressable
                   key={e}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: story.my_reaction === e }}
-                  accessibilityLabel={`React ${e}`}
+                  accessibilityLabel={t('React {e}', { e })}
                   onPress={() => void react(e)}
                   style={[styles.emoji, story.my_reaction === e && styles.emojiOn]}
                 >
@@ -201,19 +217,19 @@ export default function StoryScreen() {
             </View>
             {activity?.replies.map((r) => (
               <View key={r.id} style={styles.reply}>
-                <Text variant="label">You</Text>
+                <Text variant="label">{t('You')}</Text>
                 <Text variant="bodySm">{r.body}</Text>
               </View>
             ))}
             <TextField
-              label={`Reply to ${story.author.display_name}`}
+              label={t('Reply to {display_name}', { display_name: story.author.display_name })}
               value={reply}
               onChangeText={setReply}
               maxLength={1000}
-              hint="Only they see your reply."
+              hint={t('Only they see your reply.')}
             />
             <Button
-              label="Send reply"
+              label={t('Send reply')}
               onPress={() => void send()}
               loading={busy}
               disabled={!reply.trim()}

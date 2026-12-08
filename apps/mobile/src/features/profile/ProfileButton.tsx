@@ -5,6 +5,7 @@ import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 import { useMyAvatar } from './AvatarProvider';
 import { initials } from './profileApi';
+import { t } from '@/i18n';
 
 /** Header avatar. Opens Profile & Settings (DESIGN_SYSTEM §8). */
 export function ProfileButton() {
@@ -18,7 +19,7 @@ export function ProfileButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Profile and settings"
+      accessibilityLabel={t('Profile and settings')}
       onPress={() => router.push('/profile')}
       style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.8 }]}
       testID="profile-button"

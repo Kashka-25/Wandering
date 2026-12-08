@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from './Button';
 import { Text } from './Text';
 import { theme } from './theme';
+import { t } from '@/i18n';
 
 export interface EmptyStateProps {
   icon?: ReactNode;
@@ -40,7 +41,11 @@ export interface ErrorStateProps {
   onRetry?: () => void;
 }
 
-export function ErrorState({ title = 'Something went wrong', message, onRetry }: ErrorStateProps) {
+export function ErrorState({
+  title = t('Something went wrong'),
+  message,
+  onRetry,
+}: ErrorStateProps) {
   return (
     <View style={styles.container} accessibilityRole="alert">
       <Text variant="h3" style={styles.center}>
@@ -49,7 +54,7 @@ export function ErrorState({ title = 'Something went wrong', message, onRetry }:
       <Text variant="body" color={theme.color.textSecondary} style={styles.center}>
         {message}
       </Text>
-      {onRetry ? <Button label="Try again" variant="secondary" onPress={onRetry} /> : null}
+      {onRetry ? <Button label={t('Try again')} variant="secondary" onPress={onRetry} /> : null}
     </View>
   );
 }

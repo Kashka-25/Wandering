@@ -6,6 +6,7 @@ import type {
   ExpeditionsRepository,
 } from '@wandering/local-data';
 import { placeRefFor, type PlaceResult } from '@/features/search/searchApi';
+import { t } from '@/i18n';
 
 interface Repos {
   destinations: DestinationsRepository;
@@ -39,13 +40,13 @@ export async function addToItinerary(
   if (place.status !== 'planned' && canTransition(place.status, 'planned'))
     await repos.destinations.setStatus(place.id, 'planned');
   if (expedition.itinerary.some((s) => s.destinationId === place.id))
-    return `${place.name} is already in this itinerary.`;
+    return t('{name} is already in this itinerary.', { name: place.name });
   await repos.expeditions.update(expedition.id, (cur) => ({
     itinerary: [...cur.itinerary, { destinationId: place.id }],
   }));
   return savedToAtlas
-    ? `${place.name} added to the itinerary and saved to your atlas.`
-    : `${place.name} added to the itinerary.`;
+    ? t('{name} added to the itinerary and saved to your atlas.', { name: place.name })
+    : t('{name} added to the itinerary.', { name: place.name });
 }
 
 /**

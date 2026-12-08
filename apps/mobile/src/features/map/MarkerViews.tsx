@@ -3,12 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
+import { statusLabel } from '@/ui/statusLabel';
 
 /** Accessible name for a marker: its name and what it is, in words, never colour alone. */
 export function pinLabel(pin: MapPin): string {
   return pin.kind === 'place'
-    ? `${pin.name}, ${theme.status[pin.status].label}`
-    : `${pin.name}, Moment`;
+    ? `${pin.name}, ${statusLabel(pin.status)}`
+    : t('{name}, Moment', { name: pin.name });
 }
 
 /** A small journal page: the mark for a Moment, distinct from every place status shape. */
@@ -63,11 +65,11 @@ export function WaypointMarkerView({ number }: { number: number }) {
 }
 
 export function waypointLabel(number: number, label: string): string {
-  return `Waypoint ${number}: ${label}`;
+  return t('Waypoint {number}: {label}', { number, label });
 }
 
 export function clusterLabel(count: number): string {
-  return `${count} here. Zoom in to see them.`;
+  return t('{count} here. Zoom in to see them.', { count });
 }
 
 const styles = StyleSheet.create({

@@ -308,7 +308,7 @@ export const LOCAL_MIGRATIONS: readonly { version: number; sql: string }[] = [
     `,
   },
   {
-    // Passport stamps (ADR 0021): the days an expedition was charted and completed.
+    // Passport stamps (ADR 0024): the days an expedition was charted and completed.
     version: 11,
     sql: `
       ALTER TABLE expeditions ADD COLUMN charted_on TEXT;

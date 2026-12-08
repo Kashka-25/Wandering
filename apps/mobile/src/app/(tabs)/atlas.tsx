@@ -25,6 +25,8 @@ import { MapScreen } from '@/ui/MapScreen';
 import { StatusMarker } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { statusLabel } from '@/ui/statusLabel';
+import { t } from '@/i18n';
 
 /** A fixed crosshair in the middle of the map, used to choose where a new place goes. */
 function Crosshair() {
@@ -40,7 +42,7 @@ function Crosshair() {
 type Panel = 'none' | 'search' | 'layers';
 
 /**
- * The immersive Atlas (ADR 0019): the map fills the screen. Four round buttons (search, layers,
+ * The immersive Atlas (ADR 0022): the map fills the screen. Four round buttons (search, layers,
  * find me, add) replace the header and panels; tapping a marker opens a small card instead of
  * leaving the map; holding the map saves a place there.
  */
@@ -125,7 +127,7 @@ export default function AtlasScreen() {
             {
               key: 'me',
               ...me,
-              label: 'You are here',
+              label: t('You are here'),
               marker: <View style={styles.meDot} />,
             },
           ]
@@ -203,13 +205,13 @@ export default function AtlasScreen() {
   };
 
   const footer = adding ? (
-    <MapCard title="Move the map so the crosshair is on the place.">
+    <MapCard title={t('Move the map so the crosshair is on the place.')}>
       <View style={styles.buttons}>
         <View style={styles.grow}>
-          <Button label="Cancel" variant="secondary" onPress={() => setAdding(false)} />
+          <Button label={t('Cancel')} variant="secondary" onPress={() => setAdding(false)} />
         </View>
         <View style={styles.grow}>
-          <Button label="Place it here" onPress={() => addAt(center.current)} />
+          <Button label={t('Place it here')} onPress={() => addAt(center.current)} />
         </View>
       </View>
     </MapCard>
@@ -220,7 +222,7 @@ export default function AtlasScreen() {
       onClose={() => setFound(null)}
     >
       {places.status === 'ready' ? (
-        <Button label="Add to my atlas" onPress={() => addFound(found)} />
+        <Button label={t('Add to my atlas')} onPress={() => addFound(found)} />
       ) : null}
     </MapCard>
   ) : place ? (
@@ -230,7 +232,7 @@ export default function AtlasScreen() {
         <View style={styles.statusRow}>
           <StatusMarker status={place.status} size={16} />
           <Text variant="bodySm" color={theme.color.textSecondary} numberOfLines={1}>
-            {[theme.status[place.status].label, place.intention].filter(Boolean).join(' · ')}
+            {[statusLabel(place.status), place.intention].filter(Boolean).join(' · ')}
           </Text>
         </View>
       }
@@ -238,7 +240,7 @@ export default function AtlasScreen() {
       testID="place-peek"
     >
       <Button
-        label="Open place"
+        label={t('Open place')}
         variant="secondary"
         onPress={() => {
           setSelected(null);
@@ -264,18 +266,20 @@ export default function AtlasScreen() {
     <View style={styles.hint} accessibilityRole="text">
       <Text variant="bodySm" color={theme.color.textOnParchment} style={styles.grow}>
         {empty
-          ? 'Your atlas is waiting. Hold anywhere on the map to mark a place you dream of, plan or have been.'
-          : 'Hold anywhere on the map to save a place.'}
+          ? t(
+              'Your atlas is waiting. Hold anywhere on the map to mark a place you dream of, plan or have been.',
+            )
+          : t('Hold anywhere on the map to save a place.')}
       </Text>
       {!empty ? (
-        <Button label="Got it" size="compact" variant="ghost" onPress={holdHintDone} />
+        <Button label={t('Got it')} size="compact" variant="ghost" onPress={holdHintDone} />
       ) : null}
     </View>
   ) : null;
 
   return (
     <MapScreen
-      title="Atlas"
+      title={t('Atlas')}
       expression="atlas"
       inTabs
       corner={<ProfileCorner />}
@@ -288,7 +292,7 @@ export default function AtlasScreen() {
         <>
           <MapButton
             icon={SearchIcon}
-            label={panel === 'search' ? 'Close search' : 'Search places'}
+            label={panel === 'search' ? t('Close search') : t('Search places')}
             active={panel === 'search'}
             onPress={() => {
               const open = panel !== 'search';
@@ -298,8 +302,8 @@ export default function AtlasScreen() {
           />
           <MapButton
             icon={LayersIcon}
-            label="What the map shows"
-            hint="Show or hide places by status, and routes"
+            label={t('What the map shows')}
+            hint={t('Show or hide places by status, and routes')}
             active={panel === 'layers'}
             onPress={() => {
               const open = panel !== 'layers';
@@ -309,14 +313,14 @@ export default function AtlasScreen() {
           />
           <MapButton
             icon={LocateIcon}
-            label="Show where I am"
-            hint="Asks for your location once, to centre the map on you"
+            label={t('Show where I am')}
+            hint={t('Asks for your location once, to centre the map on you')}
             onPress={() => void findMe()}
           />
           <MapButton
             icon={PlusIcon}
-            label="Add a place"
-            hint="Choose a spot by moving the map under a crosshair"
+            label={t('Add a place')}
+            hint={t('Choose a spot by moving the map under a crosshair')}
             active={adding}
             onPress={() => {
               closeAll();
@@ -330,7 +334,7 @@ export default function AtlasScreen() {
         <View style={styles.fill}>
           <WanderingMap
             experience="atlas"
-            accessibilityLabel="Your atlas map"
+            accessibilityLabel={t('Your atlas map')}
             pins={pins}
             onSelectPin={(pin) => {
               closeAll();

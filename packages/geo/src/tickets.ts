@@ -1,7 +1,7 @@
 import { findAirport, type Airport } from './airports';
 
 /**
- * Reads flight details out of the text of an e-ticket or booking confirmation (ADR 0020).
+ * Reads flight details out of the text of an e-ticket or booking confirmation (ADR 0023).
  * It runs on the phone, on text Wandering's server pulled out of the PDF, so the ticket's details
  * never go to anyone else. Airlines lay tickets out differently, so this is a best guess that
  * fills in a form: the traveller checks it before saving.

@@ -1,5 +1,6 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { t } from '@/i18n';
 
 export type AuthState =
   | { status: 'loading' }
@@ -26,7 +27,7 @@ export function AuthProvider({
   const [state, setState] = useState<AuthState>(
     client
       ? { status: 'loading' }
-      : { status: 'unconfigured', message: configError ?? 'Not configured.' },
+      : { status: 'unconfigured', message: configError ?? t('Not configured.') },
   );
 
   useEffect(() => {
@@ -64,6 +65,6 @@ export function useAuth(): AuthContextValue {
 /** For screens that only render when signed in. */
 export function useSignedIn(): { userId: string; session: Session; client: SupabaseClient } {
   const { state, client } = useAuth();
-  if (state.status !== 'signedIn' || !client) throw new Error('Not signed in');
+  if (state.status !== 'signedIn' || !client) throw new Error(t('Not signed in'));
   return { userId: state.userId, session: state.session, client };
 }

@@ -18,6 +18,7 @@ import { Skeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** Activity: friend requests, acceptances, and reactions and replies to your Stories. */
 export default function ActivityScreen() {
@@ -60,11 +61,11 @@ export default function ActivityScreen() {
 
   return (
     <Screen
-      eyebrow="Social Wandering"
-      title="Activity"
+      eyebrow={t('Social Wandering')}
+      title={t('Activity')}
       accessory={
         <Button
-          label="Done"
+          label={t('Done')}
           variant="ghost"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/social'))}
         />
@@ -80,8 +81,8 @@ export default function ActivityScreen() {
           </View>
         ) : items.length === 0 ? (
           <EmptyState
-            title="Nothing new"
-            message="Friend requests, and reactions and replies to your Stories, show here."
+            title={t('Nothing new')}
+            message={t('Friend requests, and reactions and replies to your Stories, show here.')}
           />
         ) : (
           <View style={styles.section}>
@@ -116,7 +117,9 @@ export default function ActivityScreen() {
               .slice(0, 1)
               .map((n) => (
                 <View key={`answer-${n.id}`} style={styles.answers}>
-                  <Text variant="label">Answer {n.actor?.display_name.split(' ')[0]}</Text>
+                  <Text variant="label">
+                    {t('Answer {name}', { name: n.actor?.display_name.split(' ')[0] })}
+                  </Text>
                   <View style={styles.answerRow}>
                     {(Object.keys(MEET_ANSWER_LABEL) as MeetAnswer[]).map((a) => (
                       <Button

@@ -1,5 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
+import { BASE_URL } from '@/lib/publicUrl';
 import { friendlyAuthError, normalizeEmail, normalizeHandle, type SignUpInput } from './validation';
+
+/** The web app’s own address (base path included), or undefined in the phone app. */
+export function webRedirectUrl(): string | undefined {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+  return new URL(`${BASE_URL}/`, window.location.origin).href;
+}
 
 export type ActionResult =
   { ok: true; needsConfirmation?: boolean } | { ok: false; message: string };
@@ -65,7 +73,12 @@ export async function signUp(client: SupabaseClient, input: SignUpInput): Promis
       email: normalizeEmail(input.email),
       password: input.password,
       // Read by the server's sign-up trigger (private.handle_new_user). A taken handle falls back to a generated one.
-      options: { data: { display_name: input.displayName.trim(), ...(handle ? { handle } : {}) } },
+      options: {
+        data: { display_name: input.displayName.trim(), ...(handle ? { handle } : {}) },
+        // On the web, any confirmation link returns to this site (it must be in the project's
+        // allowed redirect URLs). The phone app keeps the project's default.
+        emailRedirectTo: webRedirectUrl(),
+      },
     });
     if (error) return { ok: false, message: friendlyAuthError(error) };
     // With email confirmation on (production), there is no session until the email is confirmed.

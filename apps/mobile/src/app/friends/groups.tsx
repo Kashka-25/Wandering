@@ -20,6 +20,7 @@ import { EmptyState, ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /**
  * Friend groups (PRODUCT_SPEC F-3): "Sailing crew", "Family". Used to choose who sees your live
@@ -71,11 +72,11 @@ export default function GroupsScreen() {
 
   return (
     <Screen
-      title="Groups"
-      subtitle="Only you can see these. Friends never learn which groups they’re in."
+      title={t('Groups')}
+      subtitle={t('Only you can see these. Friends never learn which groups they’re in.')}
       accessory={
         <Button
-          label="Done"
+          label={t('Done')}
           variant="ghost"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/friends'))}
         />
@@ -84,13 +85,13 @@ export default function GroupsScreen() {
       <Card tone="parchment">
         <View style={styles.section}>
           <TextField
-            label="New group"
+            label={t('New group')}
             value={name}
             onChangeText={setName}
             maxLength={60}
-            placeholder="Sailing crew"
+            placeholder={t('Sailing crew')}
           />
-          <Button label="Make group" onPress={() => void add()} disabled={!name.trim()} />
+          <Button label={t('Make group')} onPress={() => void add()} disabled={!name.trim()} />
         </View>
       </Card>
       {error ? (
@@ -103,7 +104,10 @@ export default function GroupsScreen() {
         </Card>
       ) : groups.length === 0 ? (
         <Card>
-          <EmptyState title="No groups yet" message="Make one above, then choose who’s in it." />
+          <EmptyState
+            title={t('No groups yet')}
+            message={t('Make one above, then choose who’s in it.')}
+          />
         </Card>
       ) : (
         groups.map((g) => (
@@ -112,7 +116,14 @@ export default function GroupsScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open === g.id }}
-                accessibilityLabel={`${g.name}, ${g.members.length} ${g.members.length === 1 ? 'friend' : 'friends'}`}
+                accessibilityLabel={tn(
+                  g.members.length,
+                  '{name}, {count} friend',
+                  '{name}, {count} friends',
+                  {
+                    name: g.name,
+                  },
+                )}
                 onPress={() => setOpen(open === g.id ? null : g.id)}
                 style={styles.row}
               >
@@ -122,7 +133,7 @@ export default function GroupsScreen() {
                 <View style={styles.grow}>
                   <Text variant="body">{g.name}</Text>
                   <Text variant="caption" color={theme.color.textSecondary}>
-                    {g.members.length} {g.members.length === 1 ? 'friend' : 'friends'}
+                    {tn(g.members.length, '{count} friend', '{count} friends')}
                   </Text>
                 </View>
               </Pressable>
@@ -130,7 +141,7 @@ export default function GroupsScreen() {
                 <>
                   {friends.length === 0 ? (
                     <Text variant="bodySm" color={theme.color.textSecondary}>
-                      Add friends first, then put them in groups.
+                      {t('Add friends first, then put them in groups.')}
                     </Text>
                   ) : (
                     friends.map((f) => {
@@ -157,7 +168,7 @@ export default function GroupsScreen() {
                     })
                   )}
                   <Button
-                    label="Delete group"
+                    label={t('Delete group')}
                     variant="ghost"
                     onPress={() =>
                       void deleteGroup(client, g.id).then(load, (e: Error) => setError(e.message))

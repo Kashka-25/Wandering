@@ -9,13 +9,14 @@ import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/StateViews';
 import { theme } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function confirm(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === 'web')
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
@@ -30,7 +31,9 @@ export default function MomentScreen() {
 
   const remove = async () => {
     if (state.status !== 'ready' || moment.status !== 'ready' || !moment.data) return;
-    if (!(await confirm('Delete this Moment?', 'It is removed from every device.', 'Delete')))
+    if (
+      !(await confirm(t('Delete this Moment?'), t('It is removed from every device.'), t('Delete')))
+    )
       return;
     await state.moments.remove(moment.data.id);
     notifyLocalChange();
@@ -38,10 +41,13 @@ export default function MomentScreen() {
   };
 
   return (
-    <Screen title="Moment" accessory={<Button label="Close" variant="ghost" onPress={close} />}>
+    <Screen
+      title={t('Moment')}
+      accessory={<Button label={t('Close')} variant="ghost" onPress={close} />}
+    >
       {moment.status === 'loading' ? (
         <Card>
-          <View style={styles.gap} accessibilityLabel="Loading the Moment">
+          <View style={styles.gap} accessibilityLabel={t('Loading the Moment')}>
             <Skeleton height={48} />
             <Skeleton height={120} />
           </View>
@@ -53,8 +59,8 @@ export default function MomentScreen() {
       ) : !moment.data ? (
         <Card>
           <ErrorState
-            title="This Moment isn’t here"
-            message="It may have been deleted on another device."
+            title={t('This Moment isn’t here')}
+            message={t('It may have been deleted on another device.')}
           />
         </Card>
       ) : (
@@ -64,7 +70,7 @@ export default function MomentScreen() {
           </Card>
           <Card>
             <Button
-              label="Delete this Moment"
+              label={t('Delete this Moment')}
               variant="destructive"
               onPress={() => void remove()}
             />
