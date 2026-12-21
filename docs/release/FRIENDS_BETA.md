@@ -38,8 +38,14 @@ it over the old version keeps everything. (Anyone on 0.2.0 or older updates once
 To publish a new build (Claude): bump `expo.version` and `expo.android.versionCode` in `apps/mobile/app.json`,
 build, then `node scripts/publish-test-app.mjs upload --notes "What's new"`.
 
-If you set `EXPO_PUBLIC_BETA_URL` (for example to the Drive link) before a build, **Invite a friend**
-includes the download link in the message.
+**Invite a friend** sends one link for everyone: the welcome page
+https://kashka-25.github.io/Wandering/, which shows iPhone or Android steps to suit the phone (with a
+switch), with a button for each. When the build has `EXPO_PUBLIC_BETA_URL` (written by
+`npm run test-app:publish`), the link ends `#a=wandering-<hex>`, the test app's folder, and the page
+turns it into a **Download the Android app** button. The folder stays out of the public page, and the
+page only ever builds a link into staging's `downloads` bucket. Without it, Android readers are asked
+for an invite link and offered Wandering in Chrome. Builds made before 6 Dec 2026 still send the old
+message until they're updated.
 
 ## iPhone friends: the web app (ADR 0019, 5 Dec 2026)
 
@@ -48,8 +54,9 @@ Android and iPhone friends can find each other. No App Store or TestFlight.
 
 1. Send them **https://kashka-25.github.io/Wandering/**: a welcome page with these steps, pictured,
    and an **Open Wandering** button. The app itself is at https://kashka-25.github.io/Wandering/app/ (live once GitHub Pages is switched on
-   and this branch is merged). Builds with `EXPO_PUBLIC_WEB_APP_URL` set add it to
-   **Invite a friend** automatically.
+   and this branch is merged). **Invite a friend** links to it automatically
+   (`EXPO_PUBLIC_WEB_APP_URL`, defaulting to this address). Readers stuck in another app's browser
+   (Instagram, WhatsApp, Gmail) get **Open in Safari** and **Copy this link** buttons.
 2. In Safari they tap **Share → Add to Home Screen**, then open Wandering from the new icon (it opens
    full-screen, like an app).
 3. **Create an account** (email + password; no email code needed), choose a name and @handle.

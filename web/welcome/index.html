@@ -4,13 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Join the Wandering test</title>
-    <meta name="description" content="How to try Wandering on your iPhone: four quick steps." />
+    <meta name="description" content="How to install Wandering on your iPhone or Android phone." />
     <meta name="theme-color" content="#1F3A2C" />
     <link rel="icon" href="app/favicon.ico" />
     <link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png" />
     <!--
-      The page friends are sent to (ADR 0019): how to open the web app on an iPhone. Plain HTML,
-      no outside fonts, scripts or trackers. Colours follow packages/design-tokens.
+      The page friends are sent to (ADR 0019): how to install Wandering on an iPhone (the web app) or
+      an Android phone (the test app). Plain HTML, no outside fonts, scripts or trackers. Colours
+      follow packages/design-tokens. Invites carry the Android download as #a=wandering-<hex>: the
+      page only ever builds a link into Wandering's own downloads bucket from it.
     -->
     <style>
       :root {
@@ -101,6 +103,68 @@
         color: rgba(251, 247, 238, 0.7);
       }
 
+      .button[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      .button.secondary {
+        background: transparent;
+        color: var(--forest);
+        border: 1.5px solid var(--forest);
+        box-shadow: none;
+        padding: 11px 22px;
+        font-size: 16px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .center {
+        text-align: center;
+      }
+      /* iPhone / Android picker */
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin: 0 0 8px;
+        padding: 5px;
+        border-radius: 999px;
+        background: var(--parchment-100);
+        border: 1px solid var(--parchment-200);
+      }
+      .tabs button {
+        padding: 11px 8px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-2);
+        font: 600 16px var(--sans);
+        cursor: pointer;
+      }
+      .tabs button[aria-selected='true'] {
+        background: var(--forest);
+        color: var(--parchment);
+      }
+      .download {
+        margin: 6px 0 22px;
+        padding: 20px;
+        border-radius: 18px;
+        background: var(--forest);
+        color: var(--parchment);
+        text-align: center;
+      }
+      .download p {
+        margin: 10px 0 0;
+        font-size: 14px;
+        color: rgba(251, 247, 238, 0.75);
+      }
+      .download .button.secondary {
+        color: var(--parchment);
+        border-color: rgba(251, 247, 238, 0.6);
+      }
       /* Notices shown only when they apply */
       .notice {
         display: none;
@@ -269,9 +333,12 @@
         <h1 data-t="h1">Come wandering</h1>
         <p data-t="intro">
           Wandering is a private atlas of the places you love, the trips you plan and the moments
-          you keep, with friends only when you choose. Here’s how to try it on your iPhone.
+          you keep, with friends only when you choose. Here’s how to get it on your phone.
         </p>
-        <a data-t="open" class="button" href="app/">Open Wandering</a>
+        <a data-t="open" class="button" id="hero-open" href="app/">Open Wandering</a>
+        <a data-t="heroDownload" class="button" id="hero-download" href="#android" hidden
+          >Download for Android</a
+        >
         <span data-t="small" class="small"
           >Takes about two minutes. Free, and only for friends testing it.</span
         >
@@ -282,61 +349,150 @@
         Screen. Tap <span class="ui">⋯</span> or the share button, then
         <strong>Open in Safari</strong>.
       </p>
-      <p data-t="android" class="notice" id="android">
-        <strong>On Android?</strong> This works in Chrome too, but the Android app does more: ask
-        Cassidy for it.
-      </p>
+      <div class="notice" id="not-safari-actions">
+        <div class="actions">
+          <a data-t="openSafari" class="button secondary" id="open-safari" href="./"
+            >Open in Safari</a
+          >
+          <button data-t="copyLink" class="button secondary" id="copy-link" type="button">
+            Copy this link
+          </button>
+          <span data-t="copied" id="copied-text" hidden>Link copied. Paste it into Safari.</span>
+        </div>
+      </div>
 
-      <h2 data-t="steps">Four quick steps</h2>
-      <ol class="steps">
-        <li>
-          <h3 data-t="s1h">Open Wandering in Safari</h3>
-          <p data-t="s1p">
-            Tap <strong>Open Wandering</strong> above. You’ll see the sign-in screen.
+      <div class="tabs" role="tablist" aria-label="Your phone">
+        <button role="tab" id="tab-ios" aria-controls="ios" aria-selected="true" type="button">
+          iPhone
+        </button>
+        <button
+          role="tab"
+          id="tab-android"
+          aria-controls="android"
+          aria-selected="false"
+          type="button"
+        >
+          Android
+        </button>
+      </div>
+
+      <section id="android" role="tabpanel" aria-labelledby="tab-android" hidden>
+        <div class="download" id="android-download" hidden>
+          <a data-t="androidDownload" class="button" id="apk" href="#" download
+            >Download the Android app</a
+          >
+          <p data-t="androidSmall">Free test version, only for friends testing it.</p>
+        </div>
+        <div class="download" id="android-ask">
+          <p data-t="androidAsk">
+            Ask the friend who invited you to send their invite link: it has the Android download.
+            Until then, Wandering works in Chrome.
           </p>
-        </li>
-        <li>
-          <h3 data-t="s2h">Add it to your Home Screen</h3>
-          <p data-t="s2p">
-            Tap the share button
-            <span class="ui share"
-              ><svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
+          <div class="actions" style="justify-content: center">
+            <a data-t="openChrome" class="button secondary" href="app/">Open Wandering in Chrome</a>
+          </div>
+        </div>
+
+        <h2 data-t="aSteps">Four quick steps</h2>
+        <ol class="steps">
+          <li>
+            <h3 data-t="a1h">Download the app</h3>
+            <p data-t="a1p">
+              Tap <strong>Download the Android app</strong>. If Chrome asks whether to keep the
+              file, tap <strong>Download anyway</strong>.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="a2h">Open it and install</h3>
+            <p data-t="a2p">
+              Open <strong>Wandering.apk</strong> from the notification or your Downloads. If your
+              phone asks, tap <span class="ui">Settings</span>, turn on
+              <strong>Allow from this source</strong>, go back and tap
+              <span class="ui">Install</span>.
+            </p>
+            <p data-t="a2hint" class="hint">
+              If Play Protect calls it an unknown app, tap <strong>More details</strong> →
+              <strong>Install anyway</strong>. It’s only unknown because Wandering isn’t on Google
+              Play yet.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="a3h">Create your account</h3>
+            <p data-t="a3p">
+              Open Wandering from your apps and tap <span class="ui">Create an account</span>.
+              Choose your name, an @handle friends can find you by, your email and a password (at
+              least 10 characters).
+            </p>
+          </li>
+          <li>
+            <h3 data-t="a4h">Allow your location when asked</h3>
+            <p data-t="a4p">
+              The first time you check in or add a Moment, tap
+              <span class="ui">While using the app</span>. Wandering asks again, separately, only if
+              you choose to record a journey with the screen off.
+            </p>
+          </li>
+        </ol>
+        <p class="center">
+          <a data-t="orChrome" href="app/">Or use Wandering in Chrome without installing</a>
+        </p>
+      </section>
+
+      <section id="ios" role="tabpanel" aria-labelledby="tab-ios">
+        <h2 data-t="steps">Four quick steps</h2>
+        <ol class="steps">
+          <li>
+            <h3 data-t="s1h">Open Wandering in Safari</h3>
+            <p data-t="s1p">
+              Tap <strong>Open Wandering</strong> above. You’ll see the sign-in screen.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="s2h">Add it to your Home Screen</h3>
+            <p data-t="s2p">
+              Tap the share button
+              <span class="ui share"
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />
+                  <path
+                    d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"
+                  /></svg
+                ><span data-t="shareLabel">Share</span></span
               >
-                <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />
-                <path
-                  d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"
-                /></svg
-              ><span data-t="shareLabel">Share</span></span
-            >
-            at the bottom of Safari, scroll down, and tap
-            <span class="ui">⊞ Add to Home Screen</span>, then <strong>Add</strong>.
-          </p>
-          <p data-t="s2hint" class="hint">
-            From now on, open Wandering from its new icon. It opens full-screen, just like an app.
-          </p>
-        </li>
-        <li>
-          <h3 data-t="s3h">Create your account</h3>
-          <p data-t="s3p">
-            Tap <span class="ui">Create an account</span>. Choose your name, an @handle friends can
-            find you by, your email and a password (at least 10 characters).
-          </p>
-        </li>
-        <li>
-          <h3 data-t="s4h">Allow your location when asked</h3>
-          <p data-t="s4p">
-            The first time you check in or add a Moment, Safari asks to use your location. Tap
-            <span class="ui">Allow</span>. It’s only used when you tap, never in the background.
-          </p>
-        </li>
-      </ol>
+              at the bottom of Safari, scroll down, and tap
+              <span class="ui">⊞ Add to Home Screen</span>, then <strong>Add</strong>.
+            </p>
+            <p data-t="s2hint" class="hint">
+              From now on, open Wandering from its new icon. It opens full-screen, just like an app.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="s3h">Create your account</h3>
+            <p data-t="s3p">
+              Tap <span class="ui">Create an account</span>. Choose your name, an @handle friends
+              can find you by, your email and a password (at least 10 characters).
+            </p>
+          </li>
+          <li>
+            <h3 data-t="s4h">Allow your location when asked</h3>
+            <p data-t="s4p">
+              The first time you check in or add a Moment, Safari asks to use your location. Tap
+              <span class="ui">Allow</span>. It’s only used when you tap, never in the background.
+            </p>
+          </li>
+        </ol>
+        <p class="center">
+          <a data-t="open2" class="button" href="app/">Open Wandering</a>
+        </p>
+      </section>
 
       <h2 data-t="friends">Then find your friends</h2>
       <ol class="steps" style="counter-reset: step 4">
@@ -362,7 +518,7 @@
             </p>
           </div>
         </div>
-        <div class="fact">
+        <div class="fact" data-only="ios">
           <div class="icon" aria-hidden="true">📶</div>
           <div>
             <h3 data-t="f2h">You need a connection</h3>
@@ -373,7 +529,7 @@
             </p>
           </div>
         </div>
-        <div class="fact">
+        <div class="fact" data-only="ios">
           <div class="icon" aria-hidden="true">🤖</div>
           <div>
             <h3 data-t="f3h">A few things need the Android app</h3>
@@ -401,7 +557,7 @@
       </div>
 
       <h2 data-t="help">If something’s not right</h2>
-      <details>
+      <details data-only="ios">
         <summary data-t="q1">I tapped “Don’t Allow” for location</summary>
         <p data-t="a1">
           In Safari, tap <span class="ui">aA</span> in the address bar →
@@ -411,11 +567,18 @@
           is on (“While Using the App”).
         </p>
       </details>
-      <details>
+      <details data-only="ios">
         <summary data-t="q2">I can’t see “Add to Home Screen”</summary>
         <p data-t="a2">
           Make sure you’re in Safari, not another app’s browser. In the share sheet, scroll down
           past the apps. If it’s still missing, tap <strong>Edit Actions</strong> and add it.
+        </p>
+      </details>
+      <details data-only="android">
+        <summary data-t="q5">Android won’t install the app</summary>
+        <p data-t="a5">
+          If it says the app conflicts with one you already have, uninstall the older Wandering
+          first, then open <strong>Wandering.apk</strong> again. Later updates install over the top.
         </p>
       </details>
       <details>
@@ -444,15 +607,71 @@
       </footer>
     </main>
     <script>
-      // Only hints, no tracking: point people to Safari on an iPhone, and mention the Android app.
+      // Only hints, no tracking. Shows the steps for the reader's phone (they can switch), turns the
+      // invite's #a=wandering-<hex> into the Android download, and helps iPhone readers stuck in another
+      // app's browser get to Safari.
       (function () {
         var ua = navigator.userAgent;
         var iOS =
           /iPhone|iPad|iPod/.test(ua) ||
           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        if (iOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|Line\//.test(ua))
-          document.getElementById('not-safari').classList.add('show');
-        if (/Android/.test(ua)) document.getElementById('android').classList.add('show');
+        var android = /Android/.test(ua);
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+
+        // Only a link into Wandering's own downloads bucket can be built from the invite.
+        var m = /(?:^#|&)a=(wandering-[0-9a-f]{24})(?=&|$)/.exec(location.hash);
+        var apk = m
+          ? 'https://pbivqtcwutiuogpyimnj.supabase.co/storage/v1/object/public/downloads/' +
+            m[1] +
+            '/Wandering.apk'
+          : '';
+        if (apk) {
+          $('apk').href = apk;
+          $('hero-download').href = apk;
+          $('hero-download').setAttribute('download', '');
+          $('android-download').hidden = false;
+          $('android-ask').hidden = true;
+        }
+
+        // The language links keep the invite's download.
+        document.querySelectorAll('[data-lang]').forEach(function (a) {
+          a.href = a.getAttribute('href') + location.hash;
+        });
+
+        if (iOS && /CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|Line\//.test(ua)) {
+          $('not-safari').classList.add('show');
+          $('not-safari-actions').classList.add('show');
+          // iOS 17 and later open Safari from this; older phones use Copy this link.
+          $('open-safari').href = 'x-safari-' + location.href;
+          $('copy-link').addEventListener('click', function () {
+            var done = function () {
+              $('copied-text').hidden = false;
+            };
+            if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, done);
+          });
+        }
+
+        function select(p) {
+          ['ios', 'android'].forEach(function (q) {
+            $('tab-' + q).setAttribute('aria-selected', String(q === p));
+            $(q).hidden = q !== p;
+          });
+          document.querySelectorAll('[data-only]').forEach(function (el) {
+            el.hidden = el.getAttribute('data-only') !== p;
+          });
+          var download = p === 'android' && !!apk;
+          $('hero-download').hidden = !download;
+          $('hero-open').hidden = download;
+        }
+        $('tab-ios').addEventListener('click', function () {
+          select('ios');
+        });
+        $('tab-android').addEventListener('click', function () {
+          select('android');
+        });
+        select(android ? 'android' : 'ios');
       })();
     </script>
     <script>
@@ -464,14 +683,10 @@
             title: 'Participe do teste do Wandering',
             eyebrow: 'Você foi convidado',
             h1: 'Venha explorar',
-            intro:
-              'O Wandering é um atlas privado dos lugares que você ama, das viagens que planeja e dos momentos que guarda, com amigos só quando você quiser. Veja como experimentar no seu iPhone.',
             open: 'Abrir o Wandering',
             small: 'Leva uns dois minutos. Gratuito e só para amigos que estão testando.',
             notSafari:
               '<strong>Abra esta página no Safari.</strong> Só o Safari consegue adicionar o Wandering à Tela de Início. Toque em <span class="ui">⋯</span> ou no botão de compartilhar e depois em <strong>Abrir no Safari</strong>.',
-            android:
-              '<strong>Usa Android?</strong> Isto também funciona no Chrome, mas o app Android faz mais: peça para a Cassidy.',
             steps: 'Quatro passos rápidos',
             s1h: 'Abra o Wandering no Safari',
             s1p: 'Toque em <strong>Abrir o Wandering</strong> acima. Você verá a tela de entrada.',
@@ -511,19 +726,41 @@
             a4: 'Confira se você está online e toque em <strong>Tentar de novo</strong>. O mapa precisa de conexão.',
             demo: 'Só curiosidade? <a href="demo/">Experimente a demonstração</a> com o atlas de uma viajante de exemplo.',
             testing: 'O Wandering está em teste. Trate tudo como dados de teste.',
+            intro:
+              'O Wandering é um atlas privado dos lugares que você ama, das viagens que planeja e dos momentos que guarda, com amigos só quando você quiser. Veja como instalar no seu celular.',
+            heroDownload: 'Baixar para Android',
+            openSafari: 'Abrir no Safari',
+            copyLink: 'Copiar este link',
+            copied: 'Link copiado. Cole no Safari.',
+            androidDownload: 'Baixar o app Android',
+            androidSmall: 'Versão de teste gratuita, só para amigos que estão testando.',
+            androidAsk:
+              'Peça para o amigo que convidou você enviar o link de convite dele: nele está o download para Android. Enquanto isso, o Wandering funciona no Chrome.',
+            openChrome: 'Abrir o Wandering no Chrome',
+            aSteps: 'Quatro passos rápidos',
+            a1h: 'Baixe o app',
+            a1p: 'Toque em <strong>Baixar o app Android</strong>. Se o Chrome perguntar se quer manter o arquivo, toque em <strong>Baixar mesmo assim</strong>.',
+            a2h: 'Abra e instale',
+            a2p: 'Abra o <strong>Wandering.apk</strong> pela notificação ou pelos seus Downloads. Se o celular pedir, toque em <span class=\"ui\">Configurações</span>, ative <strong>Permitir desta fonte</strong>, volte e toque em <span class=\"ui\">Instalar</span>.',
+            a2hint:
+              'Se o Play Protect disser que o app é desconhecido, toque em <strong>Mais detalhes</strong> → <strong>Instalar mesmo assim</strong>. Ele só é desconhecido porque o Wandering ainda não está no Google Play.',
+            a3h: 'Crie sua conta',
+            a3p: 'Abra o Wandering pelos seus apps e toque em <span class=\"ui\">Criar uma conta</span>. Escolha seu nome, um @usuário pelo qual seus amigos encontram você, seu e-mail e uma senha (pelo menos 10 caracteres).',
+            a4h: 'Permita sua localização quando pedir',
+            a4p: 'Na primeira vez que você fizer check-in ou adicionar um Momento, toque em <span class=\"ui\">Durante o uso do app</span>. O Wandering só pergunta de novo, à parte, se você escolher gravar um trajeto com a tela desligada.',
+            orChrome: 'Ou use o Wandering no Chrome sem instalar',
+            open2: 'Abrir o Wandering',
+            q5: 'O Android não instala o app',
+            a5: 'Se aparecer que o app entra em conflito com um que você já tem, desinstale o Wandering antigo primeiro e abra o <strong>Wandering.apk</strong> de novo. As próximas atualizações instalam por cima.',
           },
           'es-419': {
             title: 'Únete a la prueba de Wandering',
             eyebrow: 'Estás invitado',
             h1: 'Ven a explorar',
-            intro:
-              'Wandering es un atlas privado de los lugares que amas, los viajes que planeas y los momentos que guardas, con amigos solo cuando tú quieras. Así puedes probarlo en tu iPhone.',
             open: 'Abrir Wandering',
             small: 'Toma unos dos minutos. Gratis y solo para amigos que lo están probando.',
             notSafari:
               '<strong>Abre esta página en Safari.</strong> Solo Safari puede agregar Wandering a tu pantalla de inicio. Toca <span class="ui">⋯</span> o el botón de compartir y luego <strong>Abrir en Safari</strong>.',
-            android:
-              '<strong>¿Tienes Android?</strong> Esto también funciona en Chrome, pero la app de Android hace más: pídesela a Cassidy.',
             steps: 'Cuatro pasos rápidos',
             s1h: 'Abre Wandering en Safari',
             s1p: 'Toca <strong>Abrir Wandering</strong> arriba. Verás la pantalla para iniciar sesión.',
@@ -563,19 +800,41 @@
             a4: 'Revisa que tengas conexión y toca <strong>Intentar de nuevo</strong>. El mapa necesita conexión.',
             demo: '¿Solo tienes curiosidad? <a href="demo/">Prueba la demo</a> con el atlas de una viajera de ejemplo.',
             testing: 'Wandering está en prueba. Trata todo como datos de prueba.',
+            intro:
+              'Wandering es un atlas privado de los lugares que amas, los viajes que planeas y los momentos que guardas, con amigos solo cuando tú quieras. Así puedes instalarlo en tu teléfono.',
+            heroDownload: 'Descargar para Android',
+            openSafari: 'Abrir en Safari',
+            copyLink: 'Copiar este enlace',
+            copied: 'Enlace copiado. Pégalo en Safari.',
+            androidDownload: 'Descargar la app de Android',
+            androidSmall: 'Versión de prueba gratuita, solo para amigos que la están probando.',
+            androidAsk:
+              'Pídele al amigo que te invitó que te envíe su enlace de invitación: ahí está la descarga para Android. Mientras tanto, Wandering funciona en Chrome.',
+            openChrome: 'Abrir Wandering en Chrome',
+            aSteps: 'Cuatro pasos rápidos',
+            a1h: 'Descarga la app',
+            a1p: 'Toca <strong>Descargar la app de Android</strong>. Si Chrome pregunta si quieres conservar el archivo, toca <strong>Descargar de todos modos</strong>.',
+            a2h: 'Ábrela e instálala',
+            a2p: 'Abre <strong>Wandering.apk</strong> desde la notificación o tus Descargas. Si tu teléfono lo pide, toca <span class=\"ui\">Configuración</span>, activa <strong>Permitir de esta fuente</strong>, vuelve y toca <span class=\"ui\">Instalar</span>.',
+            a2hint:
+              'Si Play Protect dice que es una app desconocida, toca <strong>Más detalles</strong> → <strong>Instalar de todas formas</strong>. Solo es desconocida porque Wandering aún no está en Google Play.',
+            a3h: 'Crea tu cuenta',
+            a3p: 'Abre Wandering desde tus apps y toca <span class=\"ui\">Crear una cuenta</span>. Elige tu nombre, un @usuario con el que tus amigos te encuentren, tu correo y una contraseña (al menos 10 caracteres).',
+            a4h: 'Permite tu ubicación cuando te lo pida',
+            a4p: 'La primera vez que hagas check-in o agregues un Momento, toca <span class=\"ui\">Mientras se usa la app</span>. Wandering solo vuelve a preguntar, por separado, si eliges grabar un trayecto con la pantalla apagada.',
+            orChrome: 'O usa Wandering en Chrome sin instalarlo',
+            open2: 'Abrir Wandering',
+            q5: 'Android no instala la app',
+            a5: 'Si dice que la app tiene un conflicto con una que ya tienes, desinstala primero el Wandering anterior y vuelve a abrir <strong>Wandering.apk</strong>. Las próximas actualizaciones se instalan encima.',
           },
           hi: {
             title: 'Wandering की टेस्टिंग में शामिल हों',
             eyebrow: 'आपको बुलाया गया है',
             h1: 'आइए घूमें',
-            intro:
-              'Wandering आपकी पसंदीदा जगहों, आपकी योजना वाली यात्राओं और आपके संजोए पलों का एक निजी एटलस है, दोस्तों के साथ सिर्फ़ तब जब आप चाहें। अपने iPhone पर इसे आज़माने का तरीका यह है।',
             open: 'Wandering खोलें',
             small: 'लगभग दो मिनट लगते हैं। मुफ़्त, और सिर्फ़ टेस्ट कर रहे दोस्तों के लिए।',
             notSafari:
               '<strong>यह पेज Safari में खोलें।</strong> सिर्फ़ Safari ही Wandering को आपकी होम स्क्रीन पर जोड़ सकता है। <span class="ui">⋯</span> या शेयर बटन पर टैप करें, फिर <strong>Open in Safari</strong>।',
-            android:
-              '<strong>Android पर हैं?</strong> यह Chrome में भी चलता है, लेकिन Android ऐप ज़्यादा काम करता है: Cassidy से माँगें।',
             steps: 'चार आसान कदम',
             s1h: 'Safari में Wandering खोलें',
             s1p: 'ऊपर <strong>Wandering खोलें</strong> पर टैप करें। आपको साइन-इन स्क्रीन दिखेगी।',
@@ -615,6 +874,32 @@
             a4: 'देखें कि आप ऑनलाइन हैं, फिर <strong>फिर से कोशिश करें</strong> पर टैप करें। नक्शे के लिए इंटरनेट चाहिए।',
             demo: 'बस देखना चाहते हैं? एक उदाहरण यात्री के एटलस के साथ <a href="demo/">डेमो आज़माएँ</a>।',
             testing: 'Wandering अभी टेस्टिंग में है। हर चीज़ को टेस्ट डेटा मानें।',
+            intro:
+              'Wandering आपकी पसंदीदा जगहों, आपकी योजना वाली यात्राओं और आपके संजोए पलों का एक निजी एटलस है, दोस्तों के साथ सिर्फ़ तब जब आप चाहें। अपने फ़ोन पर इसे इंस्टॉल करने का तरीका यह है।',
+            heroDownload: 'Android के लिए डाउनलोड करें',
+            openSafari: 'Safari में खोलें',
+            copyLink: 'यह लिंक कॉपी करें',
+            copied: 'लिंक कॉपी हो गया। इसे Safari में पेस्ट करें।',
+            androidDownload: 'Android ऐप डाउनलोड करें',
+            androidSmall: 'मुफ़्त टेस्ट वर्ज़न, सिर्फ़ टेस्ट कर रहे दोस्तों के लिए।',
+            androidAsk:
+              'जिस दोस्त ने आपको बुलाया है, उससे उसका इनवाइट लिंक माँगें: उसमें Android डाउनलोड है। तब तक, Wandering Chrome में चलता है।',
+            openChrome: 'Chrome में Wandering खोलें',
+            aSteps: 'चार आसान कदम',
+            a1h: 'ऐप डाउनलोड करें',
+            a1p: '<strong>Android ऐप डाउनलोड करें</strong> पर टैप करें। अगर Chrome पूछे कि फ़ाइल रखनी है या नहीं, तो <strong>Download anyway</strong> पर टैप करें।',
+            a2h: 'खोलें और इंस्टॉल करें',
+            a2p: 'नोटिफ़िकेशन या अपने Downloads से <strong>Wandering.apk</strong> खोलें। अगर फ़ोन पूछे, तो <span class=\"ui\">Settings</span> पर टैप करें, <strong>Allow from this source</strong> चालू करें, वापस जाएँ और <span class=\"ui\">Install</span> पर टैप करें।',
+            a2hint:
+              'अगर Play Protect इसे अनजान ऐप बताए, तो <strong>More details</strong> → <strong>Install anyway</strong> पर टैप करें। यह सिर्फ़ इसलिए अनजान है क्योंकि Wandering अभी Google Play पर नहीं है।',
+            a3h: 'अपना खाता बनाएँ',
+            a3p: 'अपने ऐप्स से Wandering खोलें और <span class=\"ui\">नया खाता बनाएँ</span> पर टैप करें। अपना नाम, एक @हैंडल जिससे दोस्त आपको ढूँढ सकें, अपना ईमेल और एक पासवर्ड (कम से कम 10 अक्षर) चुनें।',
+            a4h: 'पूछे जाने पर अपनी लोकेशन की अनुमति दें',
+            a4p: 'पहली बार चेक-इन करने या पल जोड़ने पर <span class=\"ui\">While using the app</span> पर टैप करें। Wandering दोबारा, अलग से, सिर्फ़ तब पूछता है जब आप स्क्रीन बंद रखकर यात्रा रिकॉर्ड करना चुनते हैं।',
+            orChrome: 'या बिना इंस्टॉल किए Chrome में Wandering इस्तेमाल करें',
+            open2: 'Wandering खोलें',
+            q5: 'Android ऐप इंस्टॉल नहीं कर रहा',
+            a5: 'अगर लिखा आए कि ऐप आपके किसी मौजूदा ऐप से टकराता है, तो पहले पुराना Wandering अनइंस्टॉल करें, फिर <strong>Wandering.apk</strong> दोबारा खोलें। आगे के अपडेट उसके ऊपर ही इंस्टॉल होते हैं।',
           },
         };
         function pick(tags) {

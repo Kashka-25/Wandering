@@ -86,9 +86,9 @@ describe('web app details', () => {
     expect(versionLabel('web')).toMatch(/· web test version$/);
   });
 
-  it('invites iPhone friends to the web app when it has an address', () => {
-    expect(inviteMessage('mira', '', 'https://example.test/app/')).toContain(
-      'On an iPhone? Open https://example.test/app/ in Safari',
+  it('invites iPhone friends to the install page when it has an address', () => {
+    expect(inviteMessage('mira', '', 'https://example.test/')).toContain(
+      'on iPhone or Android: https://example.test/',
     );
     expect(inviteMessage('mira', '', '')).not.toContain('iPhone');
   });
