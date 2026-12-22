@@ -127,7 +127,7 @@
       /* iPhone / Android picker */
       .tabs {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr 1fr 1fr;
         gap: 6px;
         margin: 0 0 8px;
         padding: 5px;
@@ -333,7 +333,8 @@
         <h1 data-t="h1">Come wandering</h1>
         <p data-t="intro">
           Wandering is a private atlas of the places you love, the trips you plan and the moments
-          you keep, with friends only when you choose. Here’s how to get it on your phone.
+          you keep, with friends only when you choose. Here’s how to get it on your phone or
+          computer.
         </p>
         <a data-t="open" class="button" id="hero-open" href="app/">Open Wandering</a>
         <a data-t="heroDownload" class="button" id="hero-download" href="#android" hidden
@@ -374,7 +375,55 @@
         >
           Android
         </button>
+        <button
+          role="tab"
+          id="tab-computer"
+          aria-controls="computer"
+          aria-selected="false"
+          type="button"
+          data-t="tabComputer"
+        >
+          Computer
+        </button>
       </div>
+
+      <section id="computer" role="tabpanel" aria-labelledby="tab-computer" hidden>
+        <h2 data-t="cSteps">On your computer</h2>
+        <ol class="steps">
+          <li>
+            <h3 data-t="c1h">Open Wandering</h3>
+            <p data-t="c1p">
+              Click <strong>Open Wandering</strong>. It works in Chrome, Edge, Safari and Firefox.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="c2h">Install it as an app (optional)</h3>
+            <p data-t="c2p">
+              In Chrome or Edge, click the install icon <span class="ui">⊕</span> at the right of
+              the address bar, then <strong>Install</strong>. Wandering gets its own window and a
+              shortcut. On a Mac in Safari: <strong>File → Add to Dock</strong>.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="c3h">Sign in</h3>
+            <p data-t="c3p">
+              Use the same email and password as on your phone, and your atlas is all there. New?
+              Click <span class="ui">Create an account</span>.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="c4h">Allow your location when asked</h3>
+            <p data-t="c4p">
+              When you check in or add a Moment, your browser asks to use your location. Click
+              <span class="ui">Allow</span>. On a computer it can be approximate, so you can also
+              choose the place by hand.
+            </p>
+          </li>
+        </ol>
+        <p class="center">
+          <a data-t="open3" class="button" href="app/">Open Wandering</a>
+        </p>
+      </section>
 
       <section id="android" role="tabpanel" aria-labelledby="tab-android" hidden>
         <div class="download" id="android-download" hidden>
@@ -518,7 +567,7 @@
             </p>
           </div>
         </div>
-        <div class="fact" data-only="ios">
+        <div class="fact" data-only="ios computer">
           <div class="icon" aria-hidden="true">📶</div>
           <div>
             <h3 data-t="f2h">You need a connection</h3>
@@ -529,7 +578,7 @@
             </p>
           </div>
         </div>
-        <div class="fact" data-only="ios">
+        <div class="fact" data-only="ios computer">
           <div class="icon" aria-hidden="true">🤖</div>
           <div>
             <h3 data-t="f3h">A few things need the Android app</h3>
@@ -557,7 +606,7 @@
       </div>
 
       <h2 data-t="help">If something’s not right</h2>
-      <details data-only="ios">
+      <details data-only="ios computer">
         <summary data-t="q1">I tapped “Don’t Allow” for location</summary>
         <p data-t="a1">
           In Safari, tap <span class="ui">aA</span> in the address bar →
@@ -567,7 +616,7 @@
           is on (“While Using the App”).
         </p>
       </details>
-      <details data-only="ios">
+      <details data-only="ios computer">
         <summary data-t="q2">I can’t see “Add to Home Screen”</summary>
         <p data-t="a2">
           Make sure you’re in Safari, not another app’s browser. In the share sheet, scroll down
@@ -654,12 +703,12 @@
         }
 
         function select(p) {
-          ['ios', 'android'].forEach(function (q) {
+          ['ios', 'android', 'computer'].forEach(function (q) {
             $('tab-' + q).setAttribute('aria-selected', String(q === p));
             $(q).hidden = q !== p;
           });
           document.querySelectorAll('[data-only]').forEach(function (el) {
-            el.hidden = el.getAttribute('data-only') !== p;
+            el.hidden = el.getAttribute('data-only').split(' ').indexOf(p) < 0;
           });
           var download = p === 'android' && !!apk;
           $('hero-download').hidden = !download;
@@ -671,7 +720,10 @@
         $('tab-android').addEventListener('click', function () {
           select('android');
         });
-        select(android ? 'android' : 'ios');
+        $('tab-computer').addEventListener('click', function () {
+          select('computer');
+        });
+        select(android ? 'android' : iOS ? 'ios' : 'computer');
       })();
     </script>
     <script>
@@ -726,8 +778,6 @@
             a4: 'Confira se você está online e toque em <strong>Tentar de novo</strong>. O mapa precisa de conexão.',
             demo: 'Só curiosidade? <a href="demo/">Experimente a demonstração</a> com o atlas de uma viajante de exemplo.',
             testing: 'O Wandering está em teste. Trate tudo como dados de teste.',
-            intro:
-              'O Wandering é um atlas privado dos lugares que você ama, das viagens que planeja e dos momentos que guarda, com amigos só quando você quiser. Veja como instalar no seu celular.',
             heroDownload: 'Baixar para Android',
             openSafari: 'Abrir no Safari',
             copyLink: 'Copiar este link',
@@ -750,6 +800,20 @@
             a4p: 'Na primeira vez que você fizer check-in ou adicionar um Momento, toque em <span class=\"ui\">Durante o uso do app</span>. O Wandering só pergunta de novo, à parte, se você escolher gravar um trajeto com a tela desligada.',
             orChrome: 'Ou use o Wandering no Chrome sem instalar',
             open2: 'Abrir o Wandering',
+
+            intro:
+              'O Wandering é um atlas privado dos lugares que você ama, das viagens que planeja e dos momentos que guarda, com amigos só quando você quiser. Veja como usar no celular ou no computador.',
+            tabComputer: 'Computador',
+            cSteps: 'No seu computador',
+            c1h: 'Abra o Wandering',
+            c1p: 'Clique em <strong>Abrir o Wandering</strong>. Funciona no Chrome, Edge, Safari e Firefox.',
+            c2h: 'Instale como app (opcional)',
+            c2p: 'No Chrome ou no Edge, clique no ícone de instalar <span class="ui">⊕</span> à direita da barra de endereço e depois em <strong>Instalar</strong>. O Wandering ganha uma janela própria e um atalho. No Mac, no Safari: <strong>Arquivo → Adicionar ao Dock</strong>.',
+            c3h: 'Entre na sua conta',
+            c3p: 'Use o mesmo e-mail e senha do celular, e seu atlas estará todo lá. É novo? Clique em <span class="ui">Criar uma conta</span>.',
+            c4h: 'Permita sua localização quando pedir',
+            c4p: 'Quando você fizer check-in ou adicionar um Momento, o navegador pede para usar sua localização. Clique em <span class="ui">Permitir</span>. No computador ela pode ser aproximada, então você também pode escolher o lugar manualmente.',
+            open3: 'Abrir o Wandering',
             q5: 'O Android não instala o app',
             a5: 'Se aparecer que o app entra em conflito com um que você já tem, desinstale o Wandering antigo primeiro e abra o <strong>Wandering.apk</strong> de novo. As próximas atualizações instalam por cima.',
           },
@@ -800,8 +864,6 @@
             a4: 'Revisa que tengas conexión y toca <strong>Intentar de nuevo</strong>. El mapa necesita conexión.',
             demo: '¿Solo tienes curiosidad? <a href="demo/">Prueba la demo</a> con el atlas de una viajera de ejemplo.',
             testing: 'Wandering está en prueba. Trata todo como datos de prueba.',
-            intro:
-              'Wandering es un atlas privado de los lugares que amas, los viajes que planeas y los momentos que guardas, con amigos solo cuando tú quieras. Así puedes instalarlo en tu teléfono.',
             heroDownload: 'Descargar para Android',
             openSafari: 'Abrir en Safari',
             copyLink: 'Copiar este enlace',
@@ -824,6 +886,20 @@
             a4p: 'La primera vez que hagas check-in o agregues un Momento, toca <span class=\"ui\">Mientras se usa la app</span>. Wandering solo vuelve a preguntar, por separado, si eliges grabar un trayecto con la pantalla apagada.',
             orChrome: 'O usa Wandering en Chrome sin instalarlo',
             open2: 'Abrir Wandering',
+
+            intro:
+              'Wandering es un atlas privado de los lugares que amas, los viajes que planeas y los momentos que guardas, con amigos solo cuando tú quieras. Así puedes usarlo en tu teléfono o tu computadora.',
+            tabComputer: 'Computadora',
+            cSteps: 'En tu computadora',
+            c1h: 'Abre Wandering',
+            c1p: 'Haz clic en <strong>Abrir Wandering</strong>. Funciona en Chrome, Edge, Safari y Firefox.',
+            c2h: 'Instálalo como app (opcional)',
+            c2p: 'En Chrome o Edge, haz clic en el ícono de instalar <span class="ui">⊕</span> a la derecha de la barra de direcciones y luego en <strong>Instalar</strong>. Wandering tendrá su propia ventana y un acceso directo. En una Mac con Safari: <strong>Archivo → Agregar al Dock</strong>.',
+            c3h: 'Inicia sesión',
+            c3p: 'Usa el mismo correo y contraseña que en tu teléfono, y todo tu atlas estará ahí. ¿Eres nuevo? Haz clic en <span class="ui">Crear una cuenta</span>.',
+            c4h: 'Permite tu ubicación cuando te lo pida',
+            c4p: 'Cuando hagas check-in o agregues un Momento, tu navegador pide usar tu ubicación. Haz clic en <span class="ui">Permitir</span>. En una computadora puede ser aproximada, así que también puedes elegir el lugar a mano.',
+            open3: 'Abrir Wandering',
             q5: 'Android no instala la app',
             a5: 'Si dice que la app tiene un conflicto con una que ya tienes, desinstala primero el Wandering anterior y vuelve a abrir <strong>Wandering.apk</strong>. Las próximas actualizaciones se instalan encima.',
           },
@@ -874,8 +950,6 @@
             a4: 'देखें कि आप ऑनलाइन हैं, फिर <strong>फिर से कोशिश करें</strong> पर टैप करें। नक्शे के लिए इंटरनेट चाहिए।',
             demo: 'बस देखना चाहते हैं? एक उदाहरण यात्री के एटलस के साथ <a href="demo/">डेमो आज़माएँ</a>।',
             testing: 'Wandering अभी टेस्टिंग में है। हर चीज़ को टेस्ट डेटा मानें।',
-            intro:
-              'Wandering आपकी पसंदीदा जगहों, आपकी योजना वाली यात्राओं और आपके संजोए पलों का एक निजी एटलस है, दोस्तों के साथ सिर्फ़ तब जब आप चाहें। अपने फ़ोन पर इसे इंस्टॉल करने का तरीका यह है।',
             heroDownload: 'Android के लिए डाउनलोड करें',
             openSafari: 'Safari में खोलें',
             copyLink: 'यह लिंक कॉपी करें',
@@ -898,6 +972,20 @@
             a4p: 'पहली बार चेक-इन करने या पल जोड़ने पर <span class=\"ui\">While using the app</span> पर टैप करें। Wandering दोबारा, अलग से, सिर्फ़ तब पूछता है जब आप स्क्रीन बंद रखकर यात्रा रिकॉर्ड करना चुनते हैं।',
             orChrome: 'या बिना इंस्टॉल किए Chrome में Wandering इस्तेमाल करें',
             open2: 'Wandering खोलें',
+
+            intro:
+              'Wandering आपकी पसंदीदा जगहों, आपकी योजना वाली यात्राओं और आपके संजोए पलों का एक निजी एटलस है, दोस्तों के साथ सिर्फ़ तब जब आप चाहें। अपने फ़ोन या कंप्यूटर पर इसे इस्तेमाल करने का तरीका यह है।',
+            tabComputer: 'कंप्यूटर',
+            cSteps: 'अपने कंप्यूटर पर',
+            c1h: 'Wandering खोलें',
+            c1p: '<strong>Wandering खोलें</strong> पर क्लिक करें। यह Chrome, Edge, Safari और Firefox में चलता है।',
+            c2h: 'इसे ऐप की तरह इंस्टॉल करें (वैकल्पिक)',
+            c2p: 'Chrome या Edge में, एड्रेस बार के दाईं ओर इंस्टॉल आइकन <span class="ui">⊕</span> पर क्लिक करें, फिर <strong>Install</strong>। Wandering को अपनी अलग विंडो और एक शॉर्टकट मिल जाता है। Mac पर Safari में: <strong>File → Add to Dock</strong>।',
+            c3h: 'साइन इन करें',
+            c3p: 'वही ईमेल और पासवर्ड इस्तेमाल करें जो फ़ोन पर करते हैं, और आपका पूरा एटलस वहीं मिलेगा। नए हैं? <span class="ui">नया खाता बनाएँ</span> पर क्लिक करें।',
+            c4h: 'पूछे जाने पर अपनी लोकेशन की अनुमति दें',
+            c4p: 'चेक-इन करने या पल जोड़ने पर आपका ब्राउज़र आपकी लोकेशन इस्तेमाल करने की अनुमति माँगता है। <span class="ui">Allow</span> पर क्लिक करें। कंप्यूटर पर यह अनुमानित हो सकती है, इसलिए आप जगह खुद भी चुन सकते हैं।',
+            open3: 'Wandering खोलें',
             q5: 'Android ऐप इंस्टॉल नहीं कर रहा',
             a5: 'अगर लिखा आए कि ऐप आपके किसी मौजूदा ऐप से टकराता है, तो पहले पुराना Wandering अनइंस्टॉल करें, फिर <strong>Wandering.apk</strong> दोबारा खोलें। आगे के अपडेट उसके ऊपर ही इंस्टॉल होते हैं।',
           },

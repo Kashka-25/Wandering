@@ -79,6 +79,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.lg,
     paddingBottom: theme.space['3xl'],
     gap: theme.space.lg,
+    // On a computer's wide window (the web app), a readable column instead of full width. Phones
+    // are narrower than this, so nothing changes there.
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md },
   headerText: { flex: 1, gap: theme.space.xs },

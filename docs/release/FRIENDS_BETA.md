@@ -76,6 +76,36 @@ What's different from the Android app:
   anything is saved, as on Android.
 - Feedback from the web shows in Notion with **[web]** in the title.
 
+## Publishing a new Android test app (Windows PowerShell)
+
+Saved 22 Dec 2026 for the next update (0.3.1, build 5, is ready in `app.json`). Windows PowerShell
+doesn't accept `&&`, so run each line on its own:
+
+```powershell
+cd C:\Users\cassi\Projects\Wandering
+git pull
+npm install
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+cd apps\mobile
+npx expo prebuild --platform android --no-install
+cd android
+.\gradlew assembleRelease --max-workers=1 -PreactNativeArchitectures=arm64-v8a --init-script ..\..\..\scripts\android-windows-build.gradle
+cd ..\..\..
+npm run test-app:publish -- --notes "Invites now open an install page for iPhone, Android and computers"
+```
+
+The build takes about 15–20 minutes. If publishing says it can't read the staging key, run
+`npx supabase login` first. Before the next update after this one, bump `version` and `versionCode`
+in `apps/mobile/app.json`.
+
+## Using Wandering on a computer (22 Dec 2026)
+
+The web app works in Chrome, Edge, Safari and Firefox on a computer, with the same account as the
+phone. The welcome page opens on a **Computer** tab there. In Chrome or Edge, the install icon in the
+address bar makes it an app with its own window; on a Mac, Safari's File → Add to Dock does the same.
+Screens sit in a 760-pixel column on wide windows.
+
 ## What to try together
 
 - [ ] Send and accept a friend request.
