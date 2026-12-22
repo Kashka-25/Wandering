@@ -1,5 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useEffect, useState } from 'react';
+import './webReachability';
 
 /**
  * True only when the device is known to be offline. An unknown state (null)
