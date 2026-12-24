@@ -7,6 +7,7 @@ import { AtlasIcon, JournalIcon, PlanIcon, SocialIcon } from '@/ui/icons';
 import { useUnreadCount } from '@/features/social/notificationsApi';
 import { ImmersiveProvider, useImmersive } from '@/features/map/immersive';
 import { LivingCompass } from '@/ui/LivingCompass';
+import { TAB_BAR_HEIGHT } from '@/ui/MapScreen';
 
 import { theme } from '@/ui/theme';
 import { t } from '@/i18n';
@@ -39,7 +40,16 @@ function TabsWithCompass({
   tabsShowing: boolean;
 }) {
   const router = useRouter();
-  const { immersive } = useImmersive();
+  const { chrome } = useImmersive();
+  const bar = {
+    backgroundColor: theme.palette.parchment[50],
+    borderTopColor: theme.hairline,
+    height: TAB_BAR_HEIGHT + insets.bottom,
+    paddingTop: 6,
+    paddingBottom: insets.bottom,
+  };
+  // On the two maps the bar floats over the map and fades while a finger moves it (ADR 0022).
+  const overMap = { tabBarStyle: [bar, styles.overMap, { opacity: chrome }] };
   return (
     <View style={styles.fill}>
       <Tabs
@@ -48,19 +58,16 @@ function TabsWithCompass({
           tabBarActiveTintColor: theme.color.brand,
           tabBarInactiveTintColor: theme.color.textSecondary,
           tabBarLabelStyle: { fontFamily: theme.fonts.bodyMedium, fontSize: 12 },
-          tabBarStyle: {
-            display: immersive ? 'none' : 'flex',
-            backgroundColor: theme.palette.parchment[50],
-            borderTopColor: theme.hairline,
-            height: 72 + insets.bottom,
-            paddingTop: 6,
-            paddingBottom: insets.bottom,
-          },
+          tabBarStyle: bar,
         }}
       >
         <Tabs.Screen
           name="atlas"
-          options={{ title: t('Atlas'), tabBarIcon: ({ color }) => <AtlasIcon color={color} /> }}
+          options={{
+            title: t('Atlas'),
+            tabBarIcon: ({ color }) => <AtlasIcon color={color} />,
+            ...overMap,
+          }}
         />
         <Tabs.Screen
           name="social"
@@ -69,6 +76,7 @@ function TabsWithCompass({
             tabBarIcon: ({ color }) => <SocialIcon color={color} />,
             tabBarBadge: unread > 0 ? (unread > 9 ? '9+' : unread) : undefined,
             tabBarBadgeStyle: { backgroundColor: theme.social.accent },
+            ...overMap,
           }}
         />
         <Tabs.Screen
@@ -110,34 +118,13 @@ function TabsWithCompass({
           }}
         />
       </Tabs>
-      {immersive ? (
-        // Full-screen map: only the Compass stays, for this page's actions.
-        <View style={[styles.floating, { bottom: insets.bottom + 24 }]} pointerEvents="box-none">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Capture')}
-            accessibilityHint={t(
-              'Opens private and sharing actions. Tap the map to bring the menus back.',
-            )}
-            onPress={() => router.push('/capture')}
-            style={({ pressed }) => [
-              styles.compass,
-              styles.compassFloating,
-              pressed && { transform: [{ scale: 0.96 }] },
-            ]}
-          >
-            <LivingCompass source={compassEmblem} style={styles.emblem} listening={tabsShowing} />
-          </Pressable>
-        </View>
-      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  floating: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  compassFloating: { marginTop: 0 },
+  overMap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   emblem: { width: 46, height: 46 },
   compassSlot: { flex: 1, alignItems: 'center' },
   compass: {

@@ -6,3 +6,5 @@ export * from './straightLineRouting';
 export * from './mapStyle';
 export * from './mapProviders';
 export * from './compare';
+export * from './airports';
+export * from './tickets';

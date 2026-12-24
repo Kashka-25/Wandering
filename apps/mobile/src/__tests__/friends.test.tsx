@@ -58,9 +58,9 @@ describe('friends (Phase 4a)', () => {
   it('accepts a request from the Social tab', async () => {
     mockClient.social.relation.set(CAL, 'incoming');
     await renderRouter('./src/app', { initialUrl: '/social' });
-    // The panel starts folded; open it.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Friends · 1 request' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: /^(Friends|Find friends).*, 1 new$/ }),
+    );
     expect(await screen.findByText('Requests')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
     await waitFor(() => expect(mockClient.social.relation.get(CAL)).toBe('friends'));
@@ -123,9 +123,7 @@ describe('activity (Phase 4d)', () => {
     ];
     mockClient.social.relation.set(CAL, 'incoming');
     await renderRouter('./src/app', { initialUrl: '/social' });
-    // The panel starts folded; open it.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Activity · 1' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Activity, 1 new' }));
     expect(await screen.findByText('Bea Lindqvist reacted 🧭 to your Story')).toBeTruthy();
     await waitFor(() => expect(mockClient.social.notifications.every((n) => n.read)).toBe(true));
     await fireEvent.press(

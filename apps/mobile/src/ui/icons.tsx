@@ -132,3 +132,83 @@ export function RemoveIcon({ color, size = 20 }: IconProps) {
     </DecorativeSvg>
   );
 }
+
+/** A magnifier: search. */
+export function SearchIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Circle cx={10.5} cy={10.5} r={6} stroke={color} {...stroke} />
+      <Path d="M15 15l5 5" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** Stacked sheets: what the map shows. */
+export function LayersIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M12 4l9 4.5-9 4.5-9-4.5z" stroke={color} {...stroke} />
+      <Path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** A sighting ring: centre the map on me. */
+export function LocateIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Circle cx={12} cy={12} r={6.5} stroke={color} {...stroke} />
+      <Circle cx={12} cy={12} r={2} stroke={color} {...stroke} />
+      <Path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** A plus: add. */
+export function PlusIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M12 5v14M5 12h14" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** An arrow left: go back. */
+export function BackIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M19 12H5M11 6l-6 6 6 6" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** A ring with a plus: a new Story. */
+export function StoryIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Circle cx={12} cy={12} r={8.5} stroke={color} {...stroke} strokeDasharray="3 2.4" />
+      <Path d="M12 8.5v7M8.5 12h7" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** A bell: activity from friends. */
+export function BellIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" stroke={color} {...stroke} />
+      <Path d="M10 20.5a2 2 0 0 0 4 0" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}
+
+/** A pin sending out rings: share my location. */
+export function ShareLocationIcon({ color, size = 22 }: IconProps) {
+  return (
+    <DecorativeSvg size={size}>
+      <Path d="M12 21s-5-4.6-5-8.5a5 5 0 0 1 10 0c0 3.9-5 8.5-5 8.5z" stroke={color} {...stroke} />
+      <Circle cx={12} cy={12.5} r={1.8} stroke={color} {...stroke} />
+      <Path d="M5 5.5a9.5 9.5 0 0 1 14 0" stroke={color} {...stroke} />
+    </DecorativeSvg>
+  );
+}

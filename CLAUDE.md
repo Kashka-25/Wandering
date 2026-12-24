@@ -155,6 +155,14 @@ Translations (ADR 0020, branch `feat/i18n`, 6 Dec 2026): pt-BR, es-419 and hi. W
 from `@/i18n`, then add it to `src/i18n/catalogs/*.json`; `node scripts/i18n-keys.mjs` lists the strings and
 `scripts/i18n.test.ts` fails on a missing or stale one. Language follows the device unless chosen in Profile.
 
+Immersive maps and ticket reading (branch `feat/immersive-atlas`, 17 Nov 2026, ADRs 0022 and 0023): the Atlas,
+Social and a new expedition map fill the screen with round buttons and small cards; "Read a PDF ticket" fills
+bookings (and plans routes) via the `ticket-text` Edge Function (text only, nothing kept); booked legs are
+drawn from a built-in airport table (`node scripts/build-airports.mjs <airports.csv>` regenerates it). One
+migration and one new function: deploy with `npx supabase functions deploy ticket-text`.
+Same branch, 18 Nov 2026 (ADR 0024): the planning trail (five self-ticking steps, guided step screens) and
+passport stamps (`charted_on`, `completed_on`; migration `20261118002700`, pgTAP 024).
+
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
 and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender
 (Resend; waits for the domain). Decided 10 Nov 2026: iOS after the name and domain (Q5); no email-verify

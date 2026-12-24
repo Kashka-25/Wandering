@@ -21,5 +21,8 @@
 | [0018](0018-expedition-bookings-and-ticket-files.md) | Bookings inside the expedition, ticket files as their own synced records | Accepted |
 | [0019](0019-web-app-for-iphone-testers.md) | A web app for iPhone testers: in-memory local data, no SQLCipher in the browser | Proposed |
 | [0020](0020-app-translations.md) | App translations: English text as the key, the device's language by default | Proposed |
+| [0022](0022-immersive-maps.md) | Immersive maps: round buttons and small cards instead of panels | Accepted |
+| [0023](0023-reading-tickets-and-drawing-bookings.md) | Reading PDF tickets, and drawing booked legs on the map | Accepted |
+| [0024](0024-planning-trail-and-passport.md) | The planning trail, and passport stamps | Accepted |
 
 \* Accepted pending the owner's review of Phase 0.

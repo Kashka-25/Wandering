@@ -27,6 +27,7 @@ for as long as you chose.
 | Profile: name, @handle, optional photo and bio | When you set it | So friends can find you | Signed-in users, except anyone you block |
 | Places, Moments, photos, expeditions, routes, check-ins | When you add them | Your atlas and journal | Only you |
 | Bookings and attached tickets (PDFs or photos of them) | When you add them | To keep your travel plans and tickets in one place | Only you |
+| A PDF ticket you ask Wandering to read | When you tap “Read a PDF ticket” | To fill in a booking or plan a route for you. Our server reads the text and keeps nothing | No one: it isn’t stored |
 | Journeys: the path you recorded, its distance and time | When you record one | To draw and remember your journeys | Only you |
 | Full GPS detail of saved journeys | After a journey is saved | A private backup, so a lost phone doesn't lose it | Only you. Deleted after 365 days by default (you can choose 30 days or forever) |
 | Your location in the background | Only while you record a journey with the screen off, or while automatic journeys are on | To keep drawing your path, or to notice journeys for you to review | Only you. A notification shows the whole time |
