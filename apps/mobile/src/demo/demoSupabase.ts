@@ -89,6 +89,35 @@ function search(body: Row) {
     .map(result);
 }
 
+const PLANETS: Record<string, string> = {
+  sun: 'Sun',
+  moon: 'Moon',
+  mercury: 'Mercury',
+  venus: 'Venus',
+  mars: 'Mars',
+  jupiter: 'Jupiter',
+  saturn: 'Saturn',
+  uranus: 'Uranus',
+  neptune: 'Neptune',
+  pluto: 'Pluto',
+};
+
+/**
+ * The web demo never contacts the atlas: it answers with a sample, built from the same facts the
+ * real app would send, and says so.
+ */
+function sampleAnswer(body: Row): string {
+  const place = String(body.placeName ?? 'This place');
+  const lines = (body.lines ?? []) as { body: string; angle: string; band: string }[];
+  const themes = (body.themes ?? []) as string[];
+  const first = lines[0];
+  const near = first
+    ? `${place} sits on your ${PLANETS[first.body] ?? first.body} ${first.angle} line, a ${first.band} connection`
+    : `${place} is open ground for you: none of your lines pass close by`;
+  const leaning = themes.length ? ` It leans towards ${themes.slice(0, 3).join(', ')}.` : '';
+  return `(A sample answer: the web demo doesn’t contact the atlas.) ${near}.${leaning} Places like this are often a gentle invitation to notice what wakes up in you when you arrive. What would you love to discover about yourself there?`;
+}
+
 export function createDemoSupabase(): SupabaseClient {
   const listeners = new Set<Listener>();
   const tables: Record<string, Row[]> = {
@@ -216,6 +245,12 @@ export function createDemoSupabase(): SupabaseClient {
           error: null,
         };
 
+      // Celestial Atlas: Rowan is shown as a member, so the Ask the atlas screen can be seen.
+      if (fn === 'has_entitlement') return { data: true, error: null };
+      if (fn === 'celestial_access')
+        return { data: { member: true, until: null, open_ended: true }, error: null };
+      if (fn === 'claim_my_kofi_payments') return { data: 0, error: null };
+
       if (fn === 'post_story') return unavailable('Stories');
 
       if (fn === 'start_sharing') return unavailable('Location sharing');
@@ -231,7 +266,9 @@ export function createDemoSupabase(): SupabaseClient {
       invoke: async (name: string, opts: { body: Row }) =>
         name === 'geocode'
           ? { data: { results: search(opts.body) }, error: null }
-          : unavailable(`The ${name} service`),
+          : name === 'ask-atlas'
+            ? { data: { answer: sampleAnswer(opts.body) }, error: null }
+            : unavailable(`The ${name} service`),
     },
     storage: {
       from: () => ({

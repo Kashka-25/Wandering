@@ -14,7 +14,7 @@ import { keepLocalBlob, localFileExists, readLocalBytes } from '@/lib/localFiles
 jest.mock('@/lib/localFiles', () => jest.requireActual('@/lib/localFiles.web'));
 
 /**
- * The web app's data layer (ADR 0019): the real migrations and sync engine on sql.js, the same
+ * The web app's data layer (ADR 0024): the real migrations and sync engine on sql.js, the same
  * WebAssembly SQLite the browser runs, with nothing kept between page loads.
  */
 const OWNER = 'aaaaaaaa-0000-4000-8000-000000000001';

@@ -46,6 +46,24 @@ export const route = {
   journey: '#A84A29',
 } as const;
 
+/**
+ * Celestial Atlas planet lines: gold for the Sun through to plum for Pluto. Each reaches 3:1 on every
+ * map background (land, parks, woods, water) of both styles, as WCAG asks of graphics. Lines also
+ * differ by dash pattern and label, so colour is never the only cue.
+ */
+export const planet = {
+  sun: '#8A5E0E',
+  moon: '#56626E',
+  mercury: '#2F6658',
+  venus: '#A63A62',
+  mars: '#A8291F',
+  jupiter: '#4F3F9E',
+  saturn: '#4F4A3F',
+  uranus: '#176575',
+  neptune: '#284F8C',
+  pluto: '#6B2E5F',
+} as const;
+
 export const semantic = {
   danger: '#A63D2F',
   success: '#3E7A4F',

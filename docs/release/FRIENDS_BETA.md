@@ -47,7 +47,7 @@ page only ever builds a link into staging's `downloads` bucket. Without it, Andr
 for an invite link and offered Wandering in Chrome. Builds made before 6 Dec 2026 still send the old
 message until they're updated.
 
-## iPhone friends: the web app (ADR 0019, 5 Dec 2026)
+## iPhone friends: the web app (ADR 0024, 5 Dec 2026)
 
 iPhone friends use Wandering in Safari, with their own account on the same staging server, so
 Android and iPhone friends can find each other. No App Store or TestFlight.

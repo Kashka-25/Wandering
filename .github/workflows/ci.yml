@@ -49,7 +49,7 @@ jobs:
       - run: npm ci
       - name: End-to-end sync tests against the local stack
         run: npm run test:integration
-      # The web app for iPhone testers (ADR 0019) on an iPhone 15 viewport in WebKit (Safari's
+      # The web app for iPhone testers (ADR 0024) on an iPhone 15 viewport in WebKit (Safari's
       # engine), against this local stack: sign-in, map, add a place, reload → re-synced.
       - name: Build the web app against the local stack
         run: |

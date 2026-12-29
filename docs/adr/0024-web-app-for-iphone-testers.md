@@ -1,4 +1,4 @@
-# ADR 0019 — A web app for iPhone testers: in-memory local data, no SQLCipher in the browser
+# ADR 0024 — A web app for iPhone testers: in-memory local data, no SQLCipher in the browser
 
 - **Status:** Proposed (memory-only is the default; persistence needs the owner's approval)
 - **Date:** 2026-12-05

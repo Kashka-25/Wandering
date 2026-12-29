@@ -87,6 +87,7 @@ describe('planned vs recorded (R-3, E-3)', () => {
   it('records a journey from an expedition, along its route, and compares the day with the plan', async () => {
     const id = await plan();
     await renderRouter('./src/app', { initialUrl: `/expedition/${id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Record a journey' }));
 
     // The journey belongs to the expedition and follows its only route.

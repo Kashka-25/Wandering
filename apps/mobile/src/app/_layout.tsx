@@ -16,7 +16,7 @@ import { DemoBar } from '@/demo/DemoBar';
 import { IS_DEMO } from '@/demo/demoMode';
 import { AvatarProvider } from '@/features/profile/AvatarProvider';
 import { JourneyRecorderProvider } from '@/features/journeys/JourneyRecorder';
-import { LiveShareProvider, SharingPill } from '@/features/social/LiveShare';
+import { LiveShareProvider } from '@/features/social/LiveShare';
 import { RecordingPill } from '@/features/journeys/RecordingPill';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { LanguageProvider, useLanguage } from '@/i18n/LanguageProvider';
@@ -99,6 +99,13 @@ function AppShell() {
                     <Stack.Screen name="expedition/new" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="expedition/[id]" />
                     <Stack.Screen name="expedition/booking" />
+                    <Stack.Screen name="expedition/step" />
+                    <Stack.Screen name="expedition/map" />
+                    <Stack.Screen
+                      name="expedition/stamp"
+                      options={{ presentation: 'fullScreenModal', animation: 'fade' }}
+                    />
+                    <Stack.Screen name="passport" />
                     <Stack.Screen name="route/new" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="route/[id]" />
                     <Stack.Screen name="journey/new" options={{ presentation: 'modal' }} />
@@ -110,6 +117,13 @@ function AppShell() {
                     <Stack.Screen name="story/[id]" />
                     <Stack.Screen name="activity" />
                     <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="celestial/index" />
+                    <Stack.Screen name="celestial/birth" />
+                    <Stack.Screen name="celestial/report" />
+                    <Stack.Screen name="celestial/compare" />
+                    <Stack.Screen name="celestial/ask" />
+                    <Stack.Screen name="celestial/ask-map" />
+                    <Stack.Screen name="celestial/lines" />
                     <Stack.Screen name="friends/index" />
                     <Stack.Screen name="friends/groups" />
                     <Stack.Screen name="friends/blocked" />
@@ -131,8 +145,8 @@ function AppShell() {
                 </SafeAreaView>
                 {/* While a journey records, every screen says so (DESIGN_SYSTEM §8). */}
                 <RecordingPill />
-                {/* Live sharing has its own pill: the two are independent (PRIVACY_MODEL §4). */}
-                <SharingPill />
+                {/* Live sharing shows as a pill on the two maps and a green dot on the profile
+                    photo elsewhere (Cassidy's decision, 27 Nov 2026). */}
                 {/* The still splash comes alive: the rose finds north, then fades into the app. */}
                 <LaunchCompass />
                 {/* A newer test build? Offer it (the test app isn't from a store). */}

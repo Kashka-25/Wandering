@@ -2,6 +2,7 @@ import {
   destinationStatus,
   lightTheme,
   motion,
+  planet,
   palette,
   radius,
   route,
@@ -28,6 +29,8 @@ export const theme = {
   palette,
   social,
   route,
+  /** Celestial Atlas planet line colours. */
+  planet,
   status: destinationStatus,
   space,
   radius,

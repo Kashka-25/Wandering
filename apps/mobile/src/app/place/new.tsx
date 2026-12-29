@@ -8,6 +8,7 @@ import { useSignedIn } from '@/features/auth/AuthProvider';
 import { nameAt, placeRefFor } from '@/features/search/searchApi';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { formatCoordinates, NEW_PLACE_STATUSES } from '@/features/destinations/destinationCopy';
+import { addToItinerary } from '@/features/expeditions/itinerary';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
@@ -49,7 +50,15 @@ export default function NewPlaceScreen() {
     lng?: string;
     name?: string;
     ref?: string;
+    /** Added as a stop of this expedition once saved (from its map, ADR 0019). */
+    expedition?: string;
+    /** A starting intention, e.g. from a Celestial Atlas reading. */
+    intention?: string;
+    /** Comma-separated tags to save with the place (e.g. "celestial"). */
+    tags?: string;
   }>();
+  const startTags = typeof params.tags === 'string' ? params.tags.split(',').filter(Boolean) : [];
+  const expeditionId = typeof params.expedition === 'string' ? params.expedition : null;
   const lat = parseCoordinate(params.lat, 90);
   const lng = parseCoordinate(params.lng, 180);
   const router = useRouter();
@@ -66,8 +75,10 @@ export default function NewPlaceScreen() {
   useEffect(() => {
     typedName.current = name;
   }, [name]);
-  const [status, setStatus] = useState<DestinationStatus>('wishlist');
-  const [intention, setIntention] = useState('');
+  const [status, setStatus] = useState<DestinationStatus>(expeditionId ? 'planned' : 'wishlist');
+  const [intention, setIntention] = useState(
+    typeof params.intention === 'string' ? params.intention.slice(0, 280) : '',
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -101,13 +112,16 @@ export default function NewPlaceScreen() {
     setBusy(true);
     setError(null);
     try {
-      await state.destinations.create({
+      const place = await state.destinations.create({
         name: name.trim(),
         location: { lat, lng },
         status,
         intention: intention.trim() || null,
         placeRef,
+        tags: startTags,
       });
+      const x = expeditionId ? await state.expeditions.get(expeditionId) : null;
+      if (x) await addToItinerary(state, x, place);
       notifyLocalChange();
       close();
     } catch (e) {

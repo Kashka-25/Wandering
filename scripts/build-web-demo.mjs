@@ -27,6 +27,7 @@ const env = {
   EXPO_PUBLIC_DEMO: '1',
   EXPO_PUBLIC_BASE_URL: base,
 };
+delete env.EXPO_PUBLIC_BUILD_ID;
 delete env.EXPO_PUBLIC_SUPABASE_URL;
 delete env.EXPO_PUBLIC_SUPABASE_KEY;
 const r = spawnSync('npx', ['expo', 'export', '-p', 'web', '--output-dir', out], {
@@ -49,14 +50,25 @@ for (const f of readdirSync(jsDir)) {
 }
 // Static hosts (GitHub Pages) answer only for files that exist. A copy of the app's page at each
 // fixed route lets a refresh or shared link work there too; the app then routes in the browser.
-// Installable on a phone's home screen, with iPhone layout fixes (ADR 0019).
+// Installable on a phone's home screen, with iPhone layout fixes (ADR 0024).
 const page = addPwa(out, {
   base,
   name: 'Wandering demo',
   shortName: 'Wandering',
   description: 'A modern explorer’s atlas, with fictional example data.',
 });
-const routes = ['demo', 'atlas', 'social', 'plan', 'journal', 'profile', 'privacy', 'capture'];
+const routes = [
+  'demo',
+  'atlas',
+  'social',
+  'plan',
+  'journal',
+  'profile',
+  'privacy',
+  'capture',
+  'passport',
+  'celestial',
+];
 for (const r of [...routes, 'place/new', 'moment/new', 'expedition/new', 'route/new', 'check-in']) {
   mkdirSync(join(out, ...r.split('/')), { recursive: true });
   writeFileSync(join(out, ...r.split('/'), 'index.html'), page);

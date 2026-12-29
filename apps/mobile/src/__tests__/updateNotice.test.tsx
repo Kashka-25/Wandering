@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Linking, Platform } from 'react-native';
 import { newerRelease, UpdateNotice } from '@/features/beta/UpdateNotice';
+import { newerWebBuild } from '@/features/beta/webUpdate';
 import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
 
 const mockStore = new Map<string, string>();
@@ -52,5 +53,21 @@ describe('the update notice', () => {
     await waitFor(() =>
       expect(screen.queryByText('A new version of Wandering is ready')).toBeNull(),
     );
+  });
+});
+
+describe('the web update notice (iPhone, ADR 0024)', () => {
+  const answer = (build: string) =>
+    jest.fn(async () => ({ ok: true, json: async () => ({ build, version: '0.5.0' }) }));
+
+  it('compares this build with the one on the site', async () => {
+    expect(await newerWebBuild('a', answer('a') as never)).toBeNull();
+    expect(await newerWebBuild('a', answer('b') as never)).toEqual({
+      build: 'b',
+      version: '0.5.0',
+    });
+    expect(await newerWebBuild('', answer('b') as never)).toBeNull(); // the demo never asks
+    const missing = jest.fn(async () => ({ ok: false }));
+    expect(await newerWebBuild('a', missing as never)).toBeNull();
   });
 });

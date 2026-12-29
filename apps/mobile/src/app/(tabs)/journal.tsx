@@ -9,15 +9,14 @@ import {
   visibleTags,
   type JournalEntry,
 } from '@/features/journal/timeline';
-import { dayLabel, timeLabel } from '@/features/journal/momentTime';
-import { formatDuration } from '@/features/journeys/journeyCopy';
-import { dateRange } from '@/features/expeditions/expeditionCopy';
+import { dayLabel, shortDayLabel, timeLabel } from '@/features/journal/momentTime';
 import { formatDistance, TRAVEL_MODE_LABEL } from '@/features/routes/routeCopy';
 import type { MapPin } from '@/features/map/mapItems';
 import { WanderingMap } from '@/features/map/WanderingMap';
 import { ProfileButton } from '@/features/profile/ProfileButton';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { Fold } from '@/ui/Fold';
 import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { EmptyState } from '@/ui/StateViews';
@@ -52,6 +51,10 @@ function Segmented({ value, onChange }: { value: View_; onChange: (v: View_) => 
   );
 }
 
+/**
+ * One line per entry: its title and the date it happened (Cassidy's feedback, 27 Nov 2026). The
+ * rest is a tap away.
+ */
 function EntryRow({
   entry,
   photos,
@@ -61,116 +64,39 @@ function EntryRow({
   photos: number;
   onPress: () => void;
 }) {
-  if (entry.kind === 'moment') {
-    const m = entry.moment;
-    const photoText = photos ? tn(photos, '{count} photo', '{count} photos') : null;
-    const heading = m.title ?? m.body?.split('\n')[0]?.slice(0, 80) ?? t('Moment');
-    return (
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={
-          m.placeName
-            ? t('Moment: {heading}, {time}, at {place}', {
-                heading,
-                time: timeLabel(m.occurredAt, m.tz),
-                place: m.placeName,
-              })
-            : t('Moment: {heading}, {time}', { heading, time: timeLabel(m.occurredAt, m.tz) })
-        }
-        style={styles.entry}
-      >
-        <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
-          {timeLabel(m.occurredAt, m.tz)}
-        </Text>
-        <View style={styles.entryText}>
-          <Text variant="label">{heading}</Text>
-          {m.title && m.body ? (
-            <Text variant="fieldNote" color={theme.color.textOnParchment} numberOfLines={2}>
-              {m.body}
-            </Text>
-          ) : null}
-          {m.placeName || m.tags.length || photoText ? (
-            <Text variant="caption" color={theme.color.textSecondary}>
-              {[photoText, m.placeName, ...m.tags.map((tmp) => `#${tmp}`)]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
-          ) : null}
-        </View>
-      </Pressable>
-    );
-  }
-  if (entry.kind === 'journey') {
-    const j = entry.journey;
-    const summary = `${formatDistance(j.distanceM)} · ${formatDuration(j.movingS)} moving`;
-    return (
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={t('Journey: {title}, {timeLabel}, {summary}', {
-          title: j.title,
-          timeLabel: timeLabel(entry.at),
-          summary,
-        })}
-        style={styles.entry}
-      >
-        <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
-          {timeLabel(entry.at)}
-        </Text>
-        <View style={styles.entryText}>
-          <View style={styles.visitRow}>
-            <View style={styles.journeyMark} />
-            <Text variant="label">{j.title}</Text>
-          </View>
-          <Text variant="caption" color={theme.color.textSecondary}>
-            {summary}
-          </Text>
-        </View>
-      </Pressable>
-    );
-  }
-  const place = entry.place;
-  const name = place?.name ?? t('a place you removed');
-  // The stay's dates and a hint of your note, so the place reads well straight from the Journal.
-  const stay = place ? dateRange({ startDate: place.estStart, endDate: place.estEnd }) : null;
-  const note = place?.notes?.trim().split('\n')[0]?.trim() || null;
+  const date = shortDayLabel(entry.at, entry.tz);
+  const [kind, title, mark] =
+    entry.kind === 'moment'
+      ? [
+          t('Moment'),
+          entry.moment.title ?? entry.moment.body?.split('\n')[0]?.slice(0, 80) ?? t('Moment'),
+          null,
+        ]
+      : entry.kind === 'journey'
+        ? [t('Journey'), entry.journey.title, <View key="j" style={styles.journeyMark} />]
+        : [
+            'Visit',
+            entry.place
+              ? t('Arrived at {name}', { name: entry.place.name })
+              : t('Arrived at {name}', { name: t('a place you removed') }),
+            entry.place ? <StatusMarker key="v" status="visited" size={14} /> : null,
+          ];
+  const disabled = entry.kind === 'visit' && !entry.place;
   return (
     <Pressable
       onPress={onPress}
-      disabled={!place}
-      accessibilityRole={place ? 'button' : 'text'}
-      accessibilityLabel={[
-        t('Visit: arrived at {name}, {time}', { name, time: timeLabel(entry.at) }),
-        stay ? `, ${stay}` : '',
-        note ? t('. Note: {note}', { note }) : '',
-      ].join('')}
-      style={styles.entry}
+      disabled={disabled}
+      accessibilityRole={disabled ? 'text' : 'button'}
+      accessibilityLabel={`${kind}: ${title}, ${date}${photos ? `, ${tn(photos, '{count} photo', '{count} photos')}` : ''}`}
+      style={({ pressed }) => [styles.entry, pressed && styles.pressed]}
     >
-      <Text variant="caption" color={theme.color.textSecondary} style={styles.time}>
-        {timeLabel(entry.at)}
+      {mark}
+      <Text variant="body" numberOfLines={1} style={styles.grow}>
+        {title}
       </Text>
-      <View style={styles.entryText}>
-        <View style={styles.visitRow}>
-          {place ? <StatusMarker status="visited" size={16} /> : null}
-          <Text variant="body">{t('Arrived at {name}', { name })}</Text>
-        </View>
-        {stay ? (
-          <Text variant="caption" color={theme.color.textSecondary}>
-            {stay}
-          </Text>
-        ) : null}
-        {note ? (
-          <Text
-            variant="caption"
-            color={theme.color.textSecondary}
-            numberOfLines={1}
-            style={styles.note}
-          >
-            {note}
-          </Text>
-        ) : null}
-      </View>
+      <Text variant="caption" color={theme.color.textSecondary}>
+        {date}
+      </Text>
     </Pressable>
   );
 }
@@ -258,7 +184,7 @@ export default function JournalScreen() {
       accessory={<ProfileButton />}
       eyebrow={t('Field notes')}
       title={t('Journal')}
-      subtitle={t('Moments that shaped your journey. Private to you.')}
+      subtitle={t('Private to you.')}
     >
       {data.status === 'unavailable' ? (
         <Card tone="parchment">
@@ -292,9 +218,7 @@ export default function JournalScreen() {
               <View style={styles.gap}>
                 <Text variant="h3">{t('To review')}</Text>
                 <Text variant="bodySm" color={theme.color.textSecondary}>
-                  {t(
-                    'Journeys Wandering noticed. Only you can see them, and nothing is kept until you say so.',
-                  )}
+                  {t('Nothing is kept until you say so.')}
                 </Text>
                 {ready.toReview.map((j) => (
                   <Pressable
@@ -338,49 +262,55 @@ export default function JournalScreen() {
               />
             </View>
           </View>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder={t('Search your Moments')}
-            placeholderTextColor={theme.color.textSecondary}
-            accessibilityLabel={t('Search your Moments')}
-            style={styles.search}
-          />
-          {tags.length ? (
-            <View style={styles.tags} accessibilityLabel={t('Filter by tag')}>
-              {visibleTags(tags, tag, allTags).map((tmp) => (
-                <Pressable
-                  key={tmp}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: tag === tmp }}
-                  accessibilityLabel={t('Tag {tag}', { tag: tmp })}
-                  onPress={() => setTag(tag === tmp ? null : tmp)}
-                  style={[styles.tag, tag === tmp && styles.tagOn]}
-                >
-                  <Text
-                    variant="caption"
-                    color={tag === tmp ? theme.palette.parchment[50] : theme.color.brand}
+          <Fold
+            title={t('Search and tags')}
+            summary={filtering ? t('Filtering') : undefined}
+            initiallyOpen={filtering}
+          >
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={t('Search your Moments')}
+              placeholderTextColor={theme.color.textSecondary}
+              accessibilityLabel={t('Search your Moments')}
+              style={styles.search}
+            />
+            {tags.length ? (
+              <View style={styles.tags} accessibilityLabel={t('Filter by tag')}>
+                {visibleTags(tags, tag, allTags).map((tmp) => (
+                  <Pressable
+                    key={tmp}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: tag === tmp }}
+                    accessibilityLabel={t('Tag {tag}', { tag: tmp })}
+                    onPress={() => setTag(tag === tmp ? null : tmp)}
+                    style={[styles.tag, tag === tmp && styles.tagOn]}
                   >
-                    #{tmp}
-                  </Text>
-                </Pressable>
-              ))}
-              {tags.length > TAGS_SHOWN ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: allTags }}
-                  onPress={() => setAllTags((a) => !a)}
-                  style={styles.moreTags}
-                >
-                  <Text variant="caption" color={theme.color.brand}>
-                    {allTags
-                      ? t('Fewer tags')
-                      : t('More tags ({count})', { count: tags.length - TAGS_SHOWN })}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
+                    <Text
+                      variant="caption"
+                      color={tag === tmp ? theme.palette.parchment[50] : theme.color.brand}
+                    >
+                      #{tmp}
+                    </Text>
+                  </Pressable>
+                ))}
+                {tags.length > TAGS_SHOWN ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: allTags }}
+                    onPress={() => setAllTags((a) => !a)}
+                    style={styles.moreTags}
+                  >
+                    <Text variant="caption" color={theme.color.brand}>
+                      {allTags
+                        ? t('Fewer tags')
+                        : t('More tags ({count})', { count: tags.length - TAGS_SHOWN })}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+          </Fold>
           <Segmented value={view} onChange={setView} />
 
           {view === 'map' ? (
@@ -406,13 +336,12 @@ export default function JournalScreen() {
               </Text>
             </Card>
           ) : (
-            days.slice(0, shownDays).map((d) => (
-              <Card key={d.day} tone="parchment">
-                <View style={styles.gap}>
-                  <Text variant="h3" color={theme.color.brand}>
-                    {dayLabel(d.entries[0]?.at ?? d.day, d.entries[0]?.tz)}
-                  </Text>
-                  {d.entries.map((e) => (
+            <Card>
+              <View style={styles.list}>
+                {days
+                  .slice(0, shownDays)
+                  .flatMap((d) => d.entries)
+                  .map((e) => (
                     <EntryRow
                       key={`${e.kind}-${e.id}`}
                       entry={e}
@@ -420,9 +349,8 @@ export default function JournalScreen() {
                       onPress={() => open(e)}
                     />
                   ))}
-                </View>
-              </Card>
-            ))
+              </View>
+            </Card>
           )}
           {days.length > shownDays ? (
             <Button
@@ -482,14 +410,16 @@ const styles = StyleSheet.create({
   },
   segment: { minHeight: 40, minWidth: 80, alignItems: 'center', justifyContent: 'center' },
   segmentOn: { backgroundColor: theme.color.brand },
+  list: { gap: 0 },
   entry: {
     flexDirection: 'row',
-    gap: theme.space.md,
-    paddingVertical: theme.space.xs,
+    alignItems: 'center',
+    gap: theme.space.sm,
     minHeight: 44,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.hairline,
   },
-  time: { width: 48, paddingTop: 2 },
-  entryText: { flex: 1, gap: 2 },
+  pressed: { opacity: 0.7 },
   visitRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   map: {
     height: 420,

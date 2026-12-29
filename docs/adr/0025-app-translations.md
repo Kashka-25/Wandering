@@ -1,4 +1,4 @@
-# ADR 0020 — App translations: English text as the key, the device's language by default
+# ADR 0025 — App translations: English text as the key, the device's language by default
 
 - **Status:** Proposed
 - **Date:** 2026-12-06

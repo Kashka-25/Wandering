@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { Screen } from './Screen';
 import { t } from '@/i18n';
 
-/** Shown on the web instead of a screen that only the Android app can offer (ADR 0019). */
+/** Shown on the web instead of a screen that only the Android app can offer (ADR 0024). */
 export function AndroidOnlyScreen({
   eyebrow,
   title,

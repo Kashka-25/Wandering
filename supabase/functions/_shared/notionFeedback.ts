@@ -25,7 +25,7 @@ const KIND_LABEL: Record<FeedbackRow['kind'], string> = {
 
 /**
  * Notion titles read best short: the kind, then the first line, trimmed. Feedback from the web app
- * (iPhone testers, ADR 0019) is tagged "[web]" so it stands out from the Android app's.
+ * (iPhone testers, ADR 0024) is tagged "[web]" so it stands out from the Android app's.
  */
 export function feedbackTitle(row: FeedbackRow): string {
   const first = row.body.trim().split('\n')[0]?.trim() ?? '';

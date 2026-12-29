@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes the root 404.html of a GitHub Pages site that hosts more than one web build (the demo and
-// the web app, ADR 0019). Pages serves only that one 404 page, so it loads the right app's page for
+// the web app, ADR 0024). Pages serves only that one 404 page, so it loads the right app's page for
 // the path asked for, keeping the address, and the app then routes in the browser.
 //
 //   node scripts/pages-404.mjs <site dir> /Wandering/demo /Wandering/app

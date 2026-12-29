@@ -80,7 +80,7 @@ export async function inviteFriend(client: SupabaseClient, userId: string): Prom
   await Share.share({ message: inviteMessage(handle) });
 }
 
-/** The platform recorded with feedback: the web app is always 'web', so Notion tags it (ADR 0019). */
+/** The platform recorded with feedback: the web app is always 'web', so Notion tags it (ADR 0024). */
 export function feedbackPlatform(os: string = Platform.OS): 'android' | 'ios' | 'web' {
   return os === 'android' || os === 'ios' ? os : 'web';
 }

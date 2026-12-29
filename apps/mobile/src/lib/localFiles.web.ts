@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 
 /**
- * Web build (ADR 0019): a photo picked in the browser is kept only in this tab's memory, as a
+ * Web build (ADR 0024): a photo picked in the browser is kept only in this tab's memory, as a
  * `blob:` URL, until it is uploaded. Nothing is written to browser storage, and closing the tab or
  * signing out releases every one.
  */

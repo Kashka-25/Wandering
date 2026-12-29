@@ -7,7 +7,7 @@ import { notFoundPage } from './pages-404.mjs';
 // @ts-expect-error plain JavaScript build scripts
 import { headTags, manifest, serviceWorker, WEB_COLORS } from './web-pwa.mjs';
 
-/** The web builds for iPhone testers (ADR 0019). */
+/** The web builds for iPhone testers (ADR 0024). */
 describe('web app build', () => {
   it('takes only a hosted address and a publishable key', () => {
     const url = 'https://pbivqtcwutiuogpyimnj.supabase.co';

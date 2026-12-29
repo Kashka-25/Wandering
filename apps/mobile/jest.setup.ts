@@ -26,7 +26,10 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     }));
     return null;
   });
-  // Route lines are drawn natively; in tests the source is a plain View and layers draw nothing.
+  // Lines are drawn natively; in tests a source is a plain View (findable as "geojson-<id>", with
+  // its data) and layers draw nothing.
+  const GeoJSONSource = ({ id, ...rest }: { id: string }) =>
+    createElement(View, { testID: `geojson-${id}`, ...rest });
   const Layer = () => null;
-  return { Map: View, Camera, ViewAnnotation, GeoJSONSource: View, Layer };
+  return { Map: View, Camera, ViewAnnotation, GeoJSONSource, Layer };
 });

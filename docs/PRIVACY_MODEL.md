@@ -72,7 +72,7 @@ Every check is evaluated **at read time**, so revocation is immediate. This cove
 | Toggle | Settings → Tracking (`off` / `active_journey` / `automatic`) | Social → Share location (off by default) |
 | Background task | `wandering.personal-tracking` | `wandering.live-share` |
 | Storage | Local SQLite → `journey_track_points` (owner-only) | `live_locations` (one row) |
-| Indicator | "Recording journey" pill (terracotta) | "Sharing location" pill (social accent) |
+| Indicator | "Recording journey" pill (terracotta) | "Sharing location" pill on the Atlas and Social maps; a green dot on the profile photo elsewhere |
 
 Stopping or failing one has no effect on the other.
 
@@ -97,6 +97,79 @@ Stopping or failing one has no effect on the other.
 - Opening a ticket hands the file to a viewer the person picks through the system share sheet; nothing is sent anywhere else.
 - Deleting a ticket, its booking, its expedition or the account removes the files (within about 15 minutes, by `media-cleanup`). Files are picked through the system document picker, so no storage permission is requested.
 
+### Reading a ticket (ADR 0020)
+
+- "Read a PDF ticket" sends that one PDF to Wandering's own `ticket-text` function, signed in. It returns the text printed in the PDF and keeps nothing: no file, no text, no log. No outside company sees it.
+- The flights, times, reference and price are found on the phone from that text. Photos and screenshots are never sent for reading.
+- To draw a booking on the expedition's map, flights are placed with a built-in airport table, on the phone. Other bookings' From and To text is looked up once, when saved, through the place search proxy (§4b): only that text and no position are sent. The points are stored inside the owner-only booking.
+
+## 4f. Celestial Atlas birth details (in development; proposal in `docs/proposals/CELESTIAL_ATLAS.md`)
+
+- Birth date, time and place are treated as sensitive: together with a name they can help someone
+  guess security answers.
+- **On the phone by default**: in the local `birth_charts` table (SQLCipher), never in the outbox,
+  never synced. "Delete my birth details" removes the row for good (no tombstone). "Remove my data from
+  this phone" removes it with everything else.
+- **Optional private backup**: only when the owner switches on "Back up privately" does the app write
+  one row to `public.birth_charts`, readable and writable by the owner only. Friends, other users and
+  anon can't read it or tell that it exists (pgTAP 025). Switching the backup off, or deleting the birth
+  details, deletes the row. Deleting the account deletes it (cascade). It is included in the export.
+- **All astronomy runs on the phone.** Lines, readings and comparisons are never sent anywhere. A
+  birthplace search sends only the typed text, with no map position and no date (§4b).
+- What syncs is only what the owner saves from a reading: a place (with a `celestial` tag and the
+  intention words) or a Moment. These are ordinary owner-only rows.
+- Interpretations come with a disclaimer that astrocartography is reflective, not scientific.
+
+### Ask the atlas (members)
+
+- A question about one place is sent to Wandering's `ask-atlas` function with only the facts the
+  phone worked out for that place: lines within 500 km (planet, angle, band, rounded distance), up to
+  five nearby crossings, the themes, and whether the birth time is exact or a window.
+- Never sent: the birth date, time, place or offset, or the whole chart (the function refuses any
+  other field). Sending all 40 lines would let someone work back to the birth moment, so it is
+  deliberately limited to one place.
+- The function checks membership and a daily limit (20) through `note_atlas_question`, which records
+  only who asked and when (`private.atlas_questions`, rows kept two days). It then asks Claude
+  (Anthropic's API) for the answer. The question, facts and answer are not stored or logged by
+  Wandering. Anthropic is a processor for this, under its commercial API terms.
+- An answer is kept only if the member taps "Keep as a Moment": an ordinary owner-only Moment.
+- **Ask your map** (29 Nov 2026): one question across the member's own places (atlas and expedition
+  stops) and any place they add to that question with search without saving it, at most 30. For each place the phone sends its name, which lines are near as a band only
+  (strong, noticeable, subtle; no kilometres), nearby crossings without distances, and the themes.
+  Exact distances to many named places could be worked back to the lines and so the birth moment,
+  so the function refuses any distance, coordinate or other field for these questions. Place
+  names are the member's own data, sent only when they ask, and not stored. Same membership check,
+  daily limit and no-storage rule as above.
+- **Places around the world** (on by default, the owner's decision of 30 Nov 2026): Ask your map
+  also checks a built-in list of about 140 well-known places worldwide and sends, by name, up to 60
+  that have one of the member's lines within 250 km, with the same band-only facts, so "where in
+  the world…" questions can be answered. An **Only my places** switch (remembered on the device)
+  leaves them out. This shows more of the pattern of their lines than a handful of places (enough to
+  estimate the chart roughly), and the screen says so plainly; birth date, time, place and
+  coordinates are still never sent, and nothing is stored.
+
+### Memberships (`entitlements`)
+
+- People can read their own entitlement rows; only the server grants or revokes them (a tester grant by
+  hand, a Ko-fi payment, a gift code, or later a verified Google Play purchase). Included in the export;
+  deleted with the account (pgTAP 026).
+- **Ko-fi** (monthly membership): the `kofi-webhook` function accepts only calls carrying Ko-fi's
+  verification token. It records membership payments in `private.kofi_payments` (email, amount,
+  currency, tier, date, transaction id; never card details) and gives the account with the same email
+  access until 35 days after the payment. Payment rows are deleted after 400 days. Someone who paid
+  with another email claims it with the transaction id from their receipt (wrong guesses are limited to
+  10 a day). Ko-fi can't say when a membership ends, so access simply lapses when payments stop.
+- **Gift codes**: made only by Cassidy's script with the service key; only a SHA-256 hash of each code
+  is stored. Single-use by default, with a redeem-by date; wrong codes are limited to 10 a day per
+  person (pgTAP 027).
+
+## 4g. The laptop version (ADR 0023)
+
+In the web build, a signed-in person's data is downloaded into a database held in memory in the
+browser tab and is never written to the computer: closing the tab or signing out discards it. Every
+change goes to the server through the normal sync, under the same RLS as the phone. The browser asks
+before closing a tab that still has changes waiting to go up.
+
 ## 4b. Place search
 
 Place search goes through Wandering's `geocode` Edge Function, never straight from the phone to a provider (ADR 0004):
@@ -106,7 +179,7 @@ Place search goes through Wandering's `geocode` Edge Function, never straight fr
 - the search text is not stored;
 - rate-limit records hold only a user id, an action name and a time, are kept for one day, and are deleted with the account.
 
-## 4f. The web app (ADR 0019)
+## 4f. The web app (ADR 0024)
 
 - Browsers cannot encrypt local data with a key the page can't read, so the web app keeps personal
   data **only in memory** in the open tab. It downloads it after sign-in and throws it away when the
@@ -157,3 +230,10 @@ For users **A** (owner), **B** (friend), **C** (stranger), **D** (blocked by A):
 8. Notifications contain no coordinates.
 9. After A blocks D: no friendship remains, no group membership remains, and no access path exists.
 10. Account deletion removes every row owned by A. Export contains every row owned by A and nothing owned by anyone else.
+11. (Celestial Atlas) B, C and anon cannot read, change or delete A's birth-details backup, and A can't
+    write one for anyone else (pgTAP 025).
+12. (Celestial Atlas) Nobody can grant themselves an entitlement or read the question log, and only
+    members within the daily limit can ask the atlas (pgTAP 026).
+13. (Celestial Atlas) Only the server records Ko-fi payments or makes gift codes; payments unlock only
+    the matching email or a correct transaction-id claim; codes are hashed, single-use and expire
+    (pgTAP 027).

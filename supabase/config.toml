@@ -427,7 +427,7 @@ enabled = true
 [remotes.staging]
 project_id = "pbivqtcwutiuogpyimnj"
 
-# The web app for iPhone testers (ADR 0019). Sign-in uses passwords and 6-digit codes, so these only
+# The web app for iPhone testers (ADR 0024). Sign-in uses passwords and 6-digit codes, so these only
 # matter for links in emails (e.g. confirming an address). Pushed with `supabase config push`; the
 # web origin follows docs/HOSTING_PLAN.md (GitHub Pages until Cassidy decides otherwise).
 [remotes.staging.auth]
@@ -454,6 +454,17 @@ verify_jwt = true
 
 # Removes deleted photos' files (Phase 2d). Called by pg_cron with a shared secret, not a user session.
 # Files tester feedback into Notion Build Notes. Called by the app with the person's own session.
+# Reads the text of a PDF ticket for the booking form (ADR 0020). Signed-in users only.
+[functions.ticket-text]
+verify_jwt = true
+
+[functions.ask-atlas]
+verify_jwt = true
+
+# Ko-fi can't sign in; the verification token proves the call came from Ko-fi.
+[functions.kofi-webhook]
+verify_jwt = false
+
 [functions.feedback-to-notion]
 verify_jwt = true
 

@@ -1,5 +1,4 @@
 import * as Location from 'expo-location';
-import { usePathname, useRouter } from 'expo-router';
 import {
   createContext,
   useCallback,
@@ -10,11 +9,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppState } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { readShareMarker, startLiveShare, stopLiveShare } from '@/location/liveShare';
-import { ActivityPill } from '@/ui/ActivityPill';
 import {
   mySharing,
   sendPosition,
@@ -77,7 +74,7 @@ export function LiveShareProvider({ children }: { children: ReactNode }) {
 
   // Shares while the app is open: send now, then as the phone moves.
   const watchForeground = useCallback(async () => {
-    if (!client) return; // On the web this shares only while the page stays open (ADR 0019).
+    if (!client) return; // On the web this shares only while the page stays open (ADR 0024).
     const perm = await Location.requestForegroundPermissionsAsync();
     if (perm.status !== 'granted') return;
     stopWatching();
@@ -189,24 +186,10 @@ export function useLiveShare(): LiveShareValue {
   return ctx;
 }
 
-/** "Sharing location", on every screen while sharing (DESIGN_SYSTEM §8), above the recording pill. */
-export function SharingPill() {
-  const { session } = useLiveShare();
-  const router = useRouter();
-  const path = usePathname();
-  const insets = useSafeAreaInsets();
-  if (!session || path === '/share') return null;
-  return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.wrap, { bottom: insets.bottom + 132 }]}
-      accessibilityLiveRegion="polite"
-    >
-      <ActivityPill kind="sharing" onPress={() => router.push('/share')} />
-    </View>
-  );
+/**
+ * True while you share your location. Safe outside the provider (false there). The two maps show a
+ * "Sharing location" pill; elsewhere a green dot sits on the profile photo (27 Nov 2026).
+ */
+export function useIsSharing(): boolean {
+  return Boolean(useContext(LiveShareContext)?.session);
 }
-
-const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-});

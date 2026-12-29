@@ -3,7 +3,7 @@ name: Web (GitHub Pages)
 # Publishes to this repository's GitHub Pages site, on pushes to main and by hand:
 #   <site>/      — the welcome page for testers (web/welcome/index.html): how to join on iPhone
 #   <site>/demo/ — the fictional web demo (npm run demo:web: Rowan Avery, no backend, no keys)
-#   <site>/app/  — the web app for iPhone testers (npm run web:build, ADR 0019), signed in against
+#   <site>/app/  — the web app for iPhone testers (npm run web:build, ADR 0024), signed in against
 #                  wandering-staging. Its address and *publishable* key are below: both are public
 #                  by design (privacy is enforced by RLS). Never put a secret key here; the build
 #                  refuses one. Repository variables WEB_SUPABASE_URL / WEB_SUPABASE_KEY override them.

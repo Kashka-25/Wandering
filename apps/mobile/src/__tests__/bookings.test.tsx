@@ -8,6 +8,7 @@ import {
   bookingWhen,
   sortBookings,
 } from '@/features/expeditions/bookingCopy';
+import { bookingLegs } from '@/features/expeditions/bookingLegs';
 import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
 
 let mockClient: ReturnType<typeof createFakeSupabase>;
@@ -107,7 +108,10 @@ beforeEach(() => {
 async function newExpedition(title: string) {
   await renderRouter('./src/app', { initialUrl: '/expedition/new' });
   await fireEvent.changeText(await screen.findByLabelText('Title'), title);
-  await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+  // Straight to the trail, skipping the guided steps (ADR 0021).
+  await fireEvent.press(await screen.findByRole('button', { name: 'Close' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
   expect(await screen.findByText('Bookings')).toBeTruthy();
 }
 
@@ -239,5 +243,131 @@ describe('booking copy', () => {
     expect(
       bookingTotals({ bookings: [{ ...list[0]!, price: { amount: 32.4, currency: 'EUR' } }] }),
     ).toBe('32.40 EUR booked');
+  });
+});
+
+const ETIHAD_TEXT = [
+  'ETIHAD AIRWAYS E-TICKET RECEIPT',
+  'Booking reference: X7KQ2P',
+  'EY 22 Lisbon (LIS) Abu Dhabi (AUH) 11 Dec 2026 09:15 11 Dec 2026 19:40',
+  'EY 204 Abu Dhabi (AUH) Mumbai (BOM) 12 Dec 2026 14:55 12 Dec 2026 19:45',
+  'Total paid: EUR 412,60',
+].join('\n');
+
+describe('tickets read into bookings (ADR 0020)', () => {
+  it('fills a booking from a PDF ticket, adds its other flight, and closes with Done', async () => {
+    mockClient.setTicketText(() => ({ status: 200, body: { text: ETIHAD_TEXT } }));
+    await newExpedition('India, Bali, home');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a booking' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Read a PDF ticket' }));
+
+    expect(await screen.findByText(/Filled in from the ticket\. It has 2 flights/)).toBeTruthy();
+    expect(mockClient.calls.some((c) => c.method === 'functions:ticket-text')).toBe(true);
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Lisbon → Abu Dhabi');
+    expect(screen.getByLabelText('From')).toHaveDisplayValue('Lisbon (LIS)');
+    expect(screen.getByLabelText('To')).toHaveDisplayValue('Abu Dhabi (AUH)');
+    expect(screen.getByLabelText('Booking reference')).toHaveDisplayValue('X7KQ2P');
+    expect(screen.getByLabelText('Price')).toHaveDisplayValue('412.6');
+
+    // Done saves both flights, attaches the PDF to the first, and goes back to the expedition.
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(
+      await screen.findByRole('button', {
+        name: /^Flight: Lisbon → Abu Dhabi, Booked, .*1 ticket/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /^Flight: Abu Dhabi → Mumbai, Booked/ }),
+    ).toBeTruthy();
+
+    // The map draws the two booked legs, from the built-in airport table.
+    await fireEvent.press(screen.getByRole('button', { name: 'See on map' }));
+    expect(await screen.findByText(/2 booked legs drawn/)).toBeTruthy();
+  });
+
+  it('says so when a PDF has no flights, and keeps the form for typing', async () => {
+    mockClient.setTicketText(() => ({
+      status: 200,
+      body: { text: 'Hotel voucher. Breakfast 7:00.' },
+    }));
+    await newExpedition('Weekend');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a booking' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Read a PDF ticket' }));
+    expect(await screen.findByText(/No flight details were found in this PDF/)).toBeTruthy();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('');
+  });
+
+  it('passes on what the server says about a file it cannot read', async () => {
+    mockClient.setTicketText(() => ({
+      status: 422,
+      body: { error: 'That PDF couldn’t be read. Fill in the booking by hand.' },
+    }));
+    await newExpedition('Weekend');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a booking' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Read a PDF ticket' }));
+    expect(
+      await screen.findByText('That PDF couldn’t be read. Fill in the booking by hand.'),
+    ).toBeTruthy();
+  });
+
+  it('plans a route through a ticket’s airports', async () => {
+    mockClient.setTicketText(() => ({ status: 200, body: { text: ETIHAD_TEXT } }));
+    await renderRouter('./src/app', { initialUrl: '/route/new' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Plan it from a PDF ticket' }));
+    expect(
+      await screen.findByText('From the ticket: Lisbon (LIS) → Abu Dhabi (AUH) → Mumbai (BOM)'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Lisbon → Mumbai');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create route' }));
+    // The route screen opens with the three airports as its waypoints.
+    expect(await screen.findAllByText(/Mumbai \(BOM\)/)).not.toHaveLength(0);
+    expect(screen.getAllByText(/Abu Dhabi \(AUH\)/)).not.toHaveLength(0);
+  });
+});
+
+describe('booking legs on the map', () => {
+  it('draws flights by airport and skips cancelled or placeless bookings', () => {
+    const legs = bookingLegs([
+      {
+        id: 'a',
+        kind: 'flight',
+        status: 'booked',
+        title: 'Out',
+        origin: 'LIS',
+        destination: 'BOM',
+        startsAt: '2026-12-11',
+      },
+      {
+        id: 'b',
+        kind: 'flight',
+        status: 'cancelled',
+        title: 'Old',
+        origin: 'LIS',
+        destination: 'DPS',
+      },
+      { id: 'c', kind: 'stay', status: 'booked', title: 'Ubud', destination: 'Ubud' },
+      {
+        id: 'd',
+        kind: 'train',
+        status: 'idea',
+        title: 'Coast',
+        origin: 'Here',
+        destination: 'There',
+      },
+      {
+        id: 'e',
+        kind: 'ferry',
+        status: 'to_book',
+        title: 'Gili',
+        startsAt: '2026-12-15',
+        originAt: { lat: -8.53, lng: 115.5 },
+        destinationAt: { lat: -8.35, lng: 116.04 },
+      },
+    ]);
+    expect(legs.map((l) => [l.id, l.travelMode])).toEqual([
+      ['a', 'flight'],
+      ['e', 'boat'],
+    ]);
+    expect(legs[0]!.from.lat).toBeCloseTo(38.78, 1);
   });
 });

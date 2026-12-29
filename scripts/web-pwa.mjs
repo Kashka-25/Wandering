@@ -1,5 +1,5 @@
 // Shared by the web builds (demo:web, web:build): turns Expo's exported page into an installable
-// web app for iPhone testers ("Add to Home Screen"). ADR 0019.
+// web app for iPhone testers ("Add to Home Screen"). ADR 0024.
 //
 // - manifest.webmanifest, an Apple touch icon and Apple's standalone-app meta tags,
 // - theme colours from the design tokens,
@@ -23,7 +23,7 @@ const icons = join(root, 'apps', 'mobile', 'assets', 'web');
 const SW_VERSION = 1;
 
 export function serviceWorker(base) {
-  return `// Wandering service worker (ADR 0019): static files only, never data.
+  return `// Wandering service worker (ADR 0024): static files only, never data.
 const CACHE = 'wandering-static-v${SW_VERSION}';
 const BASE = ${JSON.stringify(base)};
 const STATIC = [BASE + '/_expo/static/', BASE + '/assets/', BASE + '/icons/'];
@@ -117,7 +117,7 @@ export function headTags({ base, shortName }) {
 const VIEWPORT = /<meta name="viewport"[^>]*>/;
 
 /** Adds the PWA files to `out` (the folder served at `base`) and patches its index.html. */
-export function addPwa(out, { base, name, shortName, description }) {
+export function addPwa(out, { base, name, shortName, description, build, version }) {
   mkdirSync(join(out, 'icons'), { recursive: true });
   for (const f of ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png'])
     copyFileSync(join(icons, f), join(out, 'icons', f));
@@ -126,6 +126,8 @@ export function addPwa(out, { base, name, shortName, description }) {
     `${JSON.stringify(manifest({ base, name, shortName, description }), null, 2)}\n`,
   );
   writeFileSync(join(out, 'sw.js'), serviceWorker(base));
+  // The open app compares this with its own build and offers to reload (features/beta/webUpdate.ts).
+  if (build) writeFileSync(join(out, 'version.json'), `${JSON.stringify({ build, version })}\n`);
 
   const page = readFileSync(join(out, 'index.html'), 'utf8');
   if (!VIEWPORT.test(page)) throw new Error('index.html has no viewport meta tag to replace.');

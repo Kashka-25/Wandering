@@ -1,4 +1,4 @@
-import { t } from '@/i18n';
+import { tk } from '@/i18n';
 
 /**
  * Everything the Compass button can start, split by privacy boundary
@@ -13,78 +13,61 @@ export type CaptureAudience = 'private' | 'social';
 export interface CaptureAction {
   id: string;
   audience: CaptureAudience;
+  /** A short verb phrase: the tile's heading. */
   title: string;
+  /** A few words under the title. */
   description: string;
   availableIn?: 'Phase 2' | 'Phase 3' | 'Phase 4';
+  /** Needs a phone's GPS: shown as "On your phone" on a laptop. iPhones use it in the web app. */
+  phoneOnly?: boolean;
   /** Where the action leads, once built. */
   href?: '/atlas?add=1' | '/check-in' | '/moment/new' | '/journey/new' | '/story/new' | '/share';
 }
 
+/** Most-used first (Cassidy's feedback, 29 Nov 2026: make Capture simpler and friendlier). */
 export const CAPTURE_ACTIONS: readonly CaptureAction[] = [
   {
-    id: 'start-journey',
+    id: 'new-moment',
     audience: 'private',
-    get title() {
-      return t('Start a journey');
-    },
-    get description() {
-      return t('Record your path while you explore. It stays private.');
-    },
-    href: '/journey/new',
+    title: tk('Write a Moment'),
+    description: tk('A memory, with photos if you like'),
+    href: '/moment/new',
   },
   {
     id: 'check-in',
     audience: 'private',
-    get title() {
-      return t('Check in here');
-    },
-    get description() {
-      return t('Mark where you are in your atlas.');
-    },
+    title: tk('Check in here'),
+    description: tk('Mark where you are'),
     href: '/check-in',
-  },
-  {
-    id: 'new-moment',
-    audience: 'private',
-    get title() {
-      return t('New Moment');
-    },
-    get description() {
-      return t('Write down a memory, with photos if you like.');
-    },
-    href: '/moment/new',
   },
   {
     id: 'save-place',
     audience: 'private',
-    get title() {
-      return t('Save a place');
-    },
-    get description() {
-      return t('Add a destination to your atlas.');
-    },
+    title: tk('Save a place'),
+    description: tk('Add it to your atlas'),
     href: '/atlas?add=1',
+  },
+  {
+    id: 'start-journey',
+    audience: 'private',
+    title: tk('Record a journey'),
+    description: tk('Trace your path as you go'),
+    phoneOnly: true,
+    href: '/journey/new',
   },
   {
     id: 'new-story',
     audience: 'social',
-    get title() {
-      return t('New Story');
-    },
-    get description() {
-      return t('Share something with friends you choose. It expires.');
-    },
+    title: tk('Post a Story'),
+    description: tk('For the friends you choose. It fades after a while'),
     href: '/story/new',
   },
   {
     id: 'share-location',
     audience: 'social',
-    get title() {
-      return t('Share my location');
-    },
-    get description() {
-      return t('Choose who sees where you are, and for how long.');
-    },
+    title: tk('Share my location'),
+    description: tk('You pick who, and for how long'),
+    phoneOnly: true,
     href: '/share',
   },
 ];

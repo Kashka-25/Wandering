@@ -62,9 +62,13 @@ describe('routes', () => {
     await startWithPlaces(['Lisbon', 'Rome']);
     await fireEvent.press(await screen.findByRole('button', { name: 'Plan an expedition' }));
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'South');
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Lisbon' }));
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Rome' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Create expedition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start planning' }));
+    // The guided steps (ADR 0021): the dream, then places from the atlas, in order.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add Lisbon' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add Rome' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Draw a route' }));
     const start = await screen.findByRole('checkbox', {
@@ -92,6 +96,7 @@ describe('routes', () => {
 
     // The expedition lists its route.
     await fireEvent.press(screen.getByRole('button', { name: 'Open South' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'All details' }));
     expect(
       await screen.findByRole('button', { name: /^South route, By train or bus · 2 waypoints/ }),
     ).toBeTruthy();

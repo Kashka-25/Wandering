@@ -1,5 +1,6 @@
 import { createDemoSupabase } from '@/demo/demoSupabase';
 import fixture from '@/demo/rowanAvery.json';
+import { rowanBirthInput } from '@/demo/rowanBirth';
 
 /** The web demo's stand-in backend: everything answers in the browser, from fictional data. */
 describe('web demo data', () => {
@@ -79,5 +80,16 @@ describe('demo backend', () => {
   it('turns away what the demo cannot do, plainly', async () => {
     const { error } = await client.rpc('request_account_deletion');
     expect(error?.message).toMatch(/not part of the demo/);
+  });
+});
+
+describe("Rowan's Celestial Atlas", () => {
+  it('has fictional birth details that check out', () => {
+    expect(rowanBirthInput()).toMatchObject({
+      placeName: 'Edinburgh, Scotland',
+      tzName: 'Europe/London',
+      utcOffsetSeconds: 0,
+      utcInstant: '1991-03-12T07:42:00.000Z',
+    });
   });
 });

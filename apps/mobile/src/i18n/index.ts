@@ -1,7 +1,7 @@
 import { CATALOGS } from './catalogs';
 
 /**
- * App translations (ADR 0020). Strings are written in English in the code and wrapped in t():
+ * App translations (ADR 0025). Strings are written in English in the code and wrapped in t():
  * the English text is the key, so a missing translation falls back to English rather than a blank.
  * Placeholders look like {name}; plural pairs go through tn().
  */
