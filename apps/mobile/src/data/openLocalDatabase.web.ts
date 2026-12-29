@@ -7,7 +7,7 @@ import { openMemoryDriver } from './sqlJsDriver.web';
 import { t } from '@/i18n';
 
 /**
- * Web build (ADR 0019). Browsers cannot use SQLCipher, so the signed-in person's data lives in an
+ * Web build (ADR 0024). Browsers cannot use SQLCipher, so the signed-in person's data lives in an
  * in-memory SQLite database (sql.js) inside their tab, and nothing personal is written to browser
  * storage. Each time the app opens, the sync engine downloads everything again from an empty
  * cursor; changes made here go up through the same outbox as on a phone. Closing the tab or signing

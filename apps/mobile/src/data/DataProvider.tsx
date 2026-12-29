@@ -1,6 +1,7 @@
 import NetInfo from '@react-native-community/netinfo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  BirthChartsRepository,
   DestinationsRepository,
   DocumentsRepository,
   ExpeditionsRepository,
@@ -25,7 +26,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { ticketStorage } from '@/features/expeditions/ticketFiles';
 import { removeLocalFile, storageFiles } from '@/features/photos/storageFiles';
 import { readCachedSettings } from '@/features/privacy/privacyApi';
@@ -54,6 +55,8 @@ export type DataState =
       documents: DocumentsRepository;
       routes: RoutesRepository;
       journeys: JourneysRepository;
+      /** Celestial Atlas birth details: on this phone only, never synced. */
+      birthCharts: BirthChartsRepository;
       sync: SyncEngine;
     };
 
@@ -73,6 +76,8 @@ interface DataContextValue {
 const DataContext = createContext<DataContextValue | null>(null);
 
 const SYNC_DEBOUNCE_MS = 1500;
+/** How often the laptop version fetches changes made on the phone. */
+const WEB_PULL_MS = 60_000;
 
 /** Wraps supabase.rpc so it throws on any error (the sync engine then retries later). */
 export function supabaseRpc(client: SupabaseClient) {
@@ -138,6 +143,7 @@ export function DataProvider({
           documents: new DocumentsRepository(deps),
           routes: new RoutesRepository(deps),
           journeys: new JourneysRepository(deps),
+          birthCharts: new BirthChartsRepository(deps),
           sync: new SyncEngine({
             db,
             ownerId: userId,
@@ -204,7 +210,7 @@ export function DataProvider({
     void runSync();
     const appSub = AppState.addEventListener('change', (s) => {
       if (s === 'active') requestSync();
-      // Web (ADR 0019): the tab's copy is lost if Safari discards it, so send changes the moment it
+      // Web (ADR 0024): the tab's copy is lost if Safari discards it, so send changes the moment it
       // is hidden rather than after the debounce.
       else if (LOCAL_DATA_IS_EPHEMERAL) void runSync();
     });
@@ -217,7 +223,16 @@ export function DataProvider({
     };
   }, [ready, runSync, requestSync]);
 
-  // Web (ADR 0019): closing the tab loses changes that have not reached the server yet, so the
+  // Web: fetch the phone's changes every minute while the tab is visible (ADR 0023).
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') requestSync();
+    }, WEB_PULL_MS);
+    return () => clearInterval(timer);
+  }, [ready, requestSync]);
+
+  // Web (ADR 0024): closing the tab loses changes that have not reached the server yet, so the
   // browser asks first while any are waiting.
   const pending = syncStatus?.pending ?? 0;
   useEffect(() => {

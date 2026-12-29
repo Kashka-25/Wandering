@@ -120,7 +120,7 @@ friends get an in-app update notice.
 - `docs/DEVELOPMENT_ROADMAP.md` — phases and per-slice progress notes (update when a slice lands)
 - `docs/DATABASE_SCHEMA.md`, `docs/PRIVACY_MODEL.md`, `docs/HOSTING_PLAN.md`
 - `docs/DESIGN_SYSTEM.md` — the "Modern Explorer" design identity
-- `docs/adr/` — decisions 0001–0020 (add a new ADR for any architectural change)
+- `docs/adr/` — decisions 0001–0025 (add a new ADR for any architectural change)
 - `docs/release/` — the release kit: checklist, privacy policy, terms, store listing, Data safety, background-location declaration
 
 ## Status
@@ -140,7 +140,7 @@ timeline per expedition with status and local times, and ticket files (PDF or re
 owner-only `private-documents` bucket. Adds `expo-document-picker`, so phones need a new build. pgTAP 022 passed
 on 5 Dec 2026 (all 465 tests, local stack).
 
-Web app for iPhone testers (ADR 0019, branch `feat/web-app`, 5 Dec 2026): the signed-in app runs in
+Web app for iPhone testers (ADR 0024, branch `feat/web-app`, 5 Dec 2026): the signed-in app runs in
 Safari against `wandering-staging` with an in-memory sql.js database that re-syncs on every open (no
 personal data in browser storage; persisting it needs Cassidy's approval). Browser-impossible features
 show "Android app only". Add to Home Screen works (manifest, static-only service worker).
@@ -150,13 +150,27 @@ The staging redirect URLs in `config.toml` are not pushed yet (optional: only em
 `*.web.ts` next to the phone versions (`openLocalDatabase`, `processPhoto`, `usePhotoUri`, `lib/localFiles`);
 `lib/platformSupport.ts` holds the Android-only list.
 
-Translations (ADR 0020, branch `feat/i18n`, 6 Dec 2026): pt-BR, es-419 and hi. Wrap new UI text in
+Translations (ADR 0025, branch `feat/i18n`, 6 Dec 2026): pt-BR, es-419 and hi. Wrap new UI text in
 `t('English text', { vars })` (plurals: `tn(n, one, other)`; module constants: `tk()` + `translated()`)
 from `@/i18n`, then add it to `src/i18n/catalogs/*.json`; `node scripts/i18n-keys.mjs` lists the strings and
 `scripts/i18n.test.ts` fails on a missing or stale one. Language follows the device unless chosen in Profile.
+owner-only `private-documents` bucket. Merged (PR #13) and released as 0.3.0; pgTAP 022 passed in CI.
+
+Immersive maps and ticket reading (branch `feat/immersive-atlas`, 17 Nov 2026, ADRs 0019 and 0020): the Atlas,
+Social and a new expedition map fill the screen with round buttons and small cards; "Read a PDF ticket" fills
+bookings (and plans routes) via the `ticket-text` Edge Function (text only, nothing kept); booked legs are
+drawn from a built-in airport table (`node scripts/build-airports.mjs <airports.csv>` regenerates it). One
+migration and one new function: deploy with `npx supabase functions deploy ticket-text`.
+Same branch, 18 Nov 2026 (ADR 0021): the planning trail (five self-ticking steps, guided step screens) and
+passport stamps (`charted_on`, `completed_on`; migration `20261118002700`, pgTAP 024).
+
+Release 0.5.0 (branch `release/0.5.0`, 29 Dec 2026) joins the web app and translations (`main`, 0.3.1) with the
+immersive maps, Celestial Atlas, simpler screens and laptop version (PRs #14–#18, 0.4.3). The web app now offers
+updates: each build has an id, `version.json` names the newest, and `features/beta/webUpdate.ts` compares them.
+Only strings already translated on `main` are translated; the Celestial Atlas and newer screens are still English.
 
 Open decisions: Q4 the [Proposed] spec items (explained in `docs/release/DECISIONS.md`), the final name
-and domain, production geocoding provider (Photon via the `geocode` proxy for now), SMTP sender
+and domain, production geocoding provider (Geoapify free plan via the `geocode` proxy since 29 Nov 2026, ADR 0022; Photon refuses Supabase's addresses; key set by Cassidy as the `GEOAPIFY_KEY` secret), SMTP sender
 (Resend; waits for the domain). Decided 10 Nov 2026: iOS after the name and domain (Q5); no email-verify
 step. Phone builds: `./gradlew assembleRelease` (debug-key signed, installs over the dev build); Play
 bundles: `./gradlew bundleRelease -PwanderingPlay` (upload key in `~/.wandering`, passwords in

@@ -34,7 +34,9 @@
     "web:build": "node scripts/build-web-app.mjs",
     "web:serve": "node scripts/serve-web-demo.mjs --web",
     "notion:connect": "node scripts/connect-notion.mjs",
-    "test-app:publish": "node scripts/publish-test-app.mjs upload"
+    "test-app:publish": "node scripts/publish-test-app.mjs upload",
+    "celestial:interpretations": "node --experimental-strip-types --no-warnings scripts/export-interpretations.mjs",
+    "celestial:gift": "node scripts/make-gift-code.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

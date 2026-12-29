@@ -27,6 +27,7 @@ for as long as you chose.
 | Profile: name, @handle, optional photo and bio | When you set it | So friends can find you | Signed-in users, except anyone you block |
 | Places, Moments, photos, expeditions, routes, check-ins | When you add them | Your atlas and journal | Only you |
 | Bookings and attached tickets (PDFs or photos of them) | When you add them | To keep your travel plans and tickets in one place | Only you |
+| A PDF ticket you ask Wandering to read | When you tap “Read a PDF ticket” | To fill in a booking or plan a route for you. Our server reads the text and keeps nothing | No one: it isn’t stored |
 | Journeys: the path you recorded, its distance and time | When you record one | To draw and remember your journeys | Only you |
 | Full GPS detail of saved journeys | After a journey is saved | A private backup, so a lost phone doesn't lose it | Only you. Deleted after 365 days by default (you can choose 30 days or forever) |
 | Your location in the background | Only while you record a journey with the screen off, or while automatic journeys are on | To keep drawing your path, or to notice journeys for you to review | Only you. A notification shows the whole time |
@@ -34,6 +35,10 @@ for as long as you chose.
 | Stories (text, a photo, a place name you type) | When you post one | To share a moment with friends | The friends you chose, until it ends (1 to 7 days) |
 | Friends, groups, blocks, reports | When you use them | To run Social Wandering safely | Friendships: the two people. Groups and blocks: only you. Reports: you and our moderators |
 | Reactions and replies to Stories | When you send them | Conversation | You and the Story's author |
+| Birth date, time and place (Celestial Atlas, when it launches) | If you add them | To draw your planetary lines and readings, worked out on your phone | Only you. Kept on your phone; a copy is kept on our server only if you switch on “Back up privately” |
+| A question you ask the atlas, with the planetary lines near that one place (members, when the Celestial Atlas launches) | When you ask | To write a reflective answer. Our server sends it to Anthropic’s Claude to write the answer; neither we nor the answer keep it | No one: it isn’t stored (we keep only the time you asked, for two days, to apply a daily limit) |
+| Your Celestial Atlas membership | When you join on Ko-fi or redeem a gift code | To unlock members’ features | Only you |
+| Your Ko-fi membership payments: the email you paid with, the amount, the date and Ko-fi’s transaction id | When Ko-fi tells us you paid | To give your Wandering account membership | Only you, and us when sorting out a payment. Kept for 400 days. Card and bank details stay with Ko-fi and its payment providers |
 | Basic security logs (sign-ins, account changes) | Automatically | To keep accounts safe | You, and us when investigating abuse |
 
 Photos are re-encoded on your phone before they are stored, which removes hidden details such as where
@@ -45,9 +50,12 @@ two features above, and never attaches coordinates to notifications.
 ## Where your data is kept
 
 On your phone, in an encrypted database. In our backend, hosted by Supabase in Sydney, Australia
-(Amazon Web Services). Map pictures come from OpenFreeMap; the map service sees which area of the map you
-look at, not who you are. Place search goes through our server to Photon (photon.komoot.io), without
-your identity.
+(Amazon Web Services). Celestial Atlas memberships are paid through Ko-fi (ko-fi.com), which handles the payment and tells us
+the email, amount and date. Questions to the atlas are answered by Anthropic (Claude), which processes them for us under its
+commercial terms *(check Anthropic’s current API data retention and training terms before publishing
+and name them here)*. Map pictures come from OpenFreeMap; the map service sees which area of the map you
+look at, not who you are. Place search goes through our server to Geoapify (geoapify.com, hosted in the EU), without
+your identity: it sees only what you typed and a rough area (about 10 km).
 
 ## How long we keep it
 
@@ -60,6 +68,7 @@ your identity.
 | Stories | Until they end, then deleted within about a day |
 | Notifications | 90 days |
 | Deleted items | Removed from our servers within 30 days |
+| Birth details backup (Celestial Atlas) | Until you switch the backup off, delete your birth details or delete your account |
 
 ## Your choices and rights
 

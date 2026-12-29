@@ -6,6 +6,7 @@ import { sendSignInCode, signInWithPassword, verifySignInCode } from '@/features
 import { codeError, emailError } from '@/features/auth/validation';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { BrandLogo } from '@/ui/BrandLogo';
 import { Screen } from '@/ui/Screen';
 import { ErrorState } from '@/ui/StateViews';
 import { Text } from '@/ui/Text';
@@ -75,6 +76,7 @@ export default function SignInScreen() {
 
   return (
     <Screen
+      hero={<BrandLogo />}
       eyebrow={t('Wandering')}
       title={t('Welcome back')}
       subtitle={t('The world is your story. Keep exploring.')}

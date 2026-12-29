@@ -1,6 +1,7 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { zoomFor } from '@/features/search/searchApi';
-import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
+import { Linking } from 'react-native';
+import { createFakeSupabase, geocodeFixture, makeSession } from '@/testing/fakeSupabase';
 
 let mockClient: ReturnType<typeof createFakeSupabase>;
 
@@ -37,6 +38,7 @@ const searchCalls = () => mockClient.calls.filter((c) => c.method === 'functions
 describe('place search', () => {
   it('finds a place, shows it, and adds it to the atlas with its name', async () => {
     await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Search places' }));
     await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Lisbon');
     await fireEvent.press(await screen.findByRole('button', { name: 'Lisbon, Portugal' }));
 
@@ -56,9 +58,27 @@ describe('place search', () => {
     expect(await screen.findByRole('button', { name: 'Lisbon, Wishlist' })).toBeTruthy();
   });
 
+  it('credits the provider under its results, with the link Geoapify asks for', async () => {
+    mockClient.setGeocode(() => ({
+      status: 200,
+      body: { results: geocodeFixture.map((r) => ({ ...r, providerId: 'geoapify' })) },
+    }));
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Search places' }));
+    await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Lisbon');
+    await fireEvent.press(
+      await screen.findByRole('link', {
+        name: 'Powered by Geoapify · © OpenStreetMap contributors',
+      }),
+    );
+    expect(open).toHaveBeenCalledWith('https://www.geoapify.com/');
+  });
+
   it('waits for two characters and says when nothing is found', async () => {
     mockClient.setGeocode(() => ({ status: 200, body: { results: [] } }));
     await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Search places' }));
     const input = await screen.findByLabelText('Search for a place');
     await fireEvent.changeText(input, 'L');
     await fireEvent.changeText(input, 'Lqzx');
@@ -73,6 +93,7 @@ describe('place search', () => {
       body: { error: 'Too many searches. Wait a minute and try again.' },
     }));
     await renderRouter('./src/app', { initialUrl: '/atlas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Search places' }));
     await fireEvent.changeText(await screen.findByLabelText('Search for a place'), 'Lisbon');
     expect(await screen.findByText('Too many searches. Wait a minute and try again.')).toBeTruthy();
   });
@@ -109,7 +130,7 @@ describe('legend filters', () => {
     await waitFor(() => expect(screen).toHavePathname('/atlas'));
     expect(await screen.findByRole('button', { name: 'Alpha, Wishlist' })).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Show map legend' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'What the map shows' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Wishlist, 1 place' }));
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Alpha, Wishlist' })).toBeNull(),

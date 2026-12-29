@@ -5,7 +5,7 @@ import { ANDROID_ONLY } from '@/lib/platformSupport';
 import { createFakeSupabase, makeSession } from '@/testing/fakeSupabase';
 
 /**
- * The web app (iPhone testers, ADR 0019): features that need the Android app say so, and never
+ * The web app (iPhone testers, ADR 0024): features that need the Android app say so, and never
  * crash or vanish without a word.
  */
 let mockClient: ReturnType<typeof createFakeSupabase>;

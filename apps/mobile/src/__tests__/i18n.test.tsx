@@ -120,8 +120,10 @@ describe('the Language picker in Profile', () => {
 
   it('switches the app to Português and remembers it', async () => {
     await renderRouter('./src/app', { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Language' }));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Português (Brasil)' }));
     expect(await screen.findByText('Perfil')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Este dispositivo' }));
     expect(screen.getByRole('button', { name: 'Sair' })).toBeTruthy();
     expect(mockStore.get('wandering.language')).toBe('pt-BR');
   });
@@ -130,6 +132,7 @@ describe('the Language picker in Profile', () => {
     mockStore.set('wandering.language', 'hi');
     await renderRouter('./src/app', { initialUrl: '/profile' });
     expect(await screen.findByText('प्रोफ़ाइल')).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: t('Language') }));
     await fireEvent.press(await screen.findByRole('radio', { name: /^फ़ोन की भाषा/ }));
     expect(await screen.findByText('Profile')).toBeTruthy();
     expect(mockStore.has('wandering.language')).toBe(false);

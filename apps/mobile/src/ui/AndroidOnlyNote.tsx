@@ -4,7 +4,7 @@ import { Text } from './Text';
 import { theme } from './theme';
 import { t } from '@/i18n';
 
-/** A quiet note in place of a feature the web build cannot offer (ADR 0019). */
+/** A quiet note in place of a feature the web build cannot offer (ADR 0024). */
 export function AndroidOnlyNote({ feature }: { feature: AndroidOnlyFeature }) {
   return (
     <View style={styles.note} accessibilityRole="text" testID={`android-only-${feature}`}>

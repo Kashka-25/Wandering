@@ -229,7 +229,7 @@ export async function openTicket(
 
 /**
  * Web build: the ticket opens in a new browser tab through a 10-minute private link and is not
- * saved in the browser (ADR 0019). The tab is opened before waiting for the link, so Safari's
+ * saved in the browser (ADR 0024). The tab is opened before waiting for the link, so Safari's
  * pop-up blocker treats it as part of the tap.
  */
 async function openTicketInBrowser(doc: ExpeditionDocument, client: SupabaseClient): Promise<void> {

@@ -330,9 +330,9 @@ export default function PrivacyScreen() {
               )}
               value={settings.default_share_duration}
               options={[
-                { value: '15m', label: '15 min' },
-                { value: '1h', label: '1 hour' },
-                { value: '8h', label: '8 hours' },
+                { value: '15m', label: t('15 min') },
+                { value: '1h', label: t('1 hour') },
+                { value: '8h', label: t('8 hours') },
                 { value: 'until_stopped', label: t('Until I stop') },
               ]}
               onChange={(v) => void change({ default_share_duration: v })}
@@ -372,9 +372,7 @@ export default function PrivacyScreen() {
         <View style={styles.section}>
           <Text variant="h3">{t('Your data')}</Text>
           <Text variant="bodySm" color={theme.color.textSecondary}>
-            {t(
-              'Download everything your account holds as a JSON file: profile, settings, places, friend list and activity log. It’s made on request and never stored on our server.',
-            )}
+            {t('Download a copy of everything your account holds.')}
           </Text>
           {syncStatus && syncStatus.pending > 0 ? (
             <Text variant="caption" color={theme.color.textSecondary}>

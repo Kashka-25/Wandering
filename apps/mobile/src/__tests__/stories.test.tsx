@@ -78,8 +78,6 @@ describe('Stories (Phase 4c)', () => {
       },
     ];
     await renderRouter('./src/app', { initialUrl: '/social' });
-    // The panel starts folded; open it.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Show more' }));
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Story by Bea Lindqvist, Madeira' }),
     );

@@ -23,6 +23,7 @@ import { AndroidOnlyNote } from '@/ui/AndroidOnlyNote';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ChoiceGroup } from '@/ui/ChoiceGroup';
+import { Fold } from '@/ui/Fold';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
@@ -308,11 +309,13 @@ export default function ShareScreen() {
 
       <Card tone="parchment">
         <View style={styles.section}>
-          <Text variant="bodySm">
-            {t(
-              'While you share, Wandering sends your current position to the friends you chose and nobody else. It keeps only the newest one, never a history, and deletes it the moment sharing ends. A friend’s phone could still note what it shows, so share with people you trust.',
-            )}
-          </Text>
+          <Fold title="How sharing works">
+            <Text variant="bodySm">
+              {t(
+                'While you share, Wandering sends your current position to the friends you chose and nobody else. It keeps only the newest one, never a history, and deletes it the moment sharing ends. A friend’s phone could still note what it shows, so share with people you trust.',
+              )}
+            </Text>
+          </Fold>
           {friends.length === 0 ? (
             <Text variant="bodySm" color={theme.color.textSecondary}>
               {t('Add a friend first. Being friends shares nothing on its own.')}

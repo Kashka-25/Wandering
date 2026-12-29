@@ -3,7 +3,7 @@ import { tk, translated } from '@/i18n';
 
 /**
  * What the web build (Safari on iPhone, any desktop browser) can and cannot do. Features that need
- * the phone app say so plainly instead of disappearing or failing (ADR 0019).
+ * the phone app say so plainly instead of disappearing or failing (ADR 0024).
  */
 export const IS_WEB = Platform.OS === 'web';
 

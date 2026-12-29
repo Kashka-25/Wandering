@@ -14,3 +14,4 @@ export * from './documents';
 export * from './routes';
 export * from './journeys';
 export * from './autoDetect';
+export * from './birthCharts';

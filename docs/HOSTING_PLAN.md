@@ -27,7 +27,7 @@ Status: **Stage 1 mostly done, 2026-11-05.** Each step that costs money or creat
 3. Regions can't be changed in place. Moving means a new project and a backup and restore (Supabase "Migrating within Supabase").
 
 
-## Web: demo and iPhone web app (ADR 0019, 5 Dec 2026)
+## Web: demo and iPhone web app (ADR 0024, 5 Dec 2026)
 
 | | |
 |---|---|

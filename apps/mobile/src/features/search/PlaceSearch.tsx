@@ -1,13 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSignedIn } from '@/features/auth/AuthProvider';
 import { useIsOffline } from '@/lib/useIsOffline';
+import { useReveal } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { theme } from '@/ui/theme';
 import { searchPlaces, type PlaceResult } from './searchApi';
 import { t } from '@/i18n';
 
 const DEBOUNCE_MS = 350;
+
+/** The credit each provider asks for, shown under its results. Geoapify's free plan needs a link. */
+const CREDITS: Record<string, { text: string; url?: string }> = {
+  geoapify: {
+    text: 'Powered by Geoapify · © OpenStreetMap contributors',
+    url: 'https://www.geoapify.com/',
+  },
+  photon: { text: 'Search by Photon · © OpenStreetMap contributors' },
+};
 
 /**
  * Search box over the Atlas. Results come from Wandering's server, which forwards only the text
@@ -16,10 +26,13 @@ const DEBOUNCE_MS = 350;
 export function PlaceSearch({
   near,
   onChoose,
+  autoFocus = false,
 }: {
-  /** The map centre, read when a search runs. */
-  near: () => { lat: number; lng: number };
+  /** The map centre, read when a search runs. Leave out when there is no map (e.g. a birthplace). */
+  near?: () => { lat: number; lng: number };
   onChoose: (r: PlaceResult) => void;
+  /** Open the keyboard at once (the search box was opened on purpose). */
+  autoFocus?: boolean;
 }) {
   const { client } = useSignedIn();
   const offline = useIsOffline();
@@ -28,6 +41,13 @@ export function PlaceSearch({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const latest = useRef(0);
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const reveal = useReveal();
+  const found = results?.length ?? 0;
+  // On a long screen the keyboard can cover the results: scroll the search box to the top.
+  useEffect(() => {
+    if (found > 0 || message) reveal(box);
+  }, [found, message, reveal]);
   // Read the map centre when a search runs; moving the map should not re-run a search.
   const nearRef = useRef(near);
   useEffect(() => {
@@ -45,7 +65,7 @@ export function PlaceSearch({
     const tmp = setTimeout(async () => {
       setBusy(true);
       try {
-        const r = await searchPlaces(client, text, nearRef.current());
+        const r = await searchPlaces(client, text, nearRef.current?.());
         if (ticket !== latest.current) return; // a newer search has started
         setResults(r);
         setMessage(r.length === 0 ? t('Nothing found for “{text}”.', { text }) : null);
@@ -67,7 +87,7 @@ export function PlaceSearch({
   };
 
   return (
-    <View style={styles.wrap}>
+    <View ref={box} style={styles.wrap}>
       <TextInput
         value={q}
         onChangeText={setQ}
@@ -78,6 +98,7 @@ export function PlaceSearch({
         accessibilityHint={t('Results appear below as you type')}
         autoCorrect={false}
         returnKeyType="search"
+        autoFocus={autoFocus}
         style={styles.input}
       />
       {busy ? (
@@ -113,12 +134,28 @@ export function PlaceSearch({
               ) : null}
             </Pressable>
           ))}
-          <Text variant="caption" color={theme.color.textSecondary} style={styles.credit}>
-            {t('Search by Photon · © OpenStreetMap contributors')}
-          </Text>
+          <Credit providerId={results[0]?.providerId ?? ''} />
         </View>
       ) : null}
     </View>
+  );
+}
+
+function Credit({ providerId }: { providerId: string }) {
+  const credit = CREDITS[providerId];
+  if (!credit) return null;
+  const text = (
+    <Text variant="caption" color={theme.color.textSecondary} style={styles.credit}>
+      {credit.text}
+    </Text>
+  );
+  const { url } = credit;
+  return url ? (
+    <Pressable onPress={() => void Linking.openURL(url)} accessibilityRole="link">
+      {text}
+    </Pressable>
+  ) : (
+    text
   );
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the web app for iPhone testers (ADR 0019): the real app, signed in with the tester's own
+// Builds the web app for iPhone testers (ADR 0024): the real app, signed in with the tester's own
 // account against a hosted Supabase project (wandering-staging), installable from Safari.
 //
 //   EXPO_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_… \
@@ -77,12 +77,18 @@ function main() {
   const out = join(dist, ...(process.env.WEB_OUT_DIR ?? base).split('/').filter(Boolean));
   rmSync(dist, { recursive: true, force: true });
 
+  // Tells an open home-screen app that a newer build is on the site.
+  const git = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
+  const build = (process.env.GITHUB_SHA ?? git.stdout?.trim() ?? '') || String(Date.now());
+  const { version } = JSON.parse(readFileSync(join(app, 'app.json'), 'utf8')).expo;
+
   const env = {
     ...process.env,
     EXPO_NO_DOTENV: '1',
     EXPO_PUBLIC_BASE_URL: base,
     EXPO_PUBLIC_SUPABASE_URL: url,
     EXPO_PUBLIC_SUPABASE_KEY: key,
+    EXPO_PUBLIC_BUILD_ID: build,
   };
   delete env.EXPO_PUBLIC_DEMO;
   const r = spawnSync('npx', ['expo', 'export', '-p', 'web', '--output-dir', out], {
@@ -105,6 +111,8 @@ function main() {
     name: 'Wandering (test)',
     shortName: 'Wandering',
     description: 'A modern explorer’s atlas. Test version for friends.',
+    build,
+    version,
   });
   // Static hosts answer only for files that exist: a copy of the page at each fixed route lets a
   // refresh or a link work; dynamic routes use 404.html (GitHub Pages) or _redirects (Cloudflare).

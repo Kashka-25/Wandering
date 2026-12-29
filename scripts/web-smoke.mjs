@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Smoke test of the web app on an iPhone 15 viewport (ADR 0019), against the LOCAL stack only:
+// Smoke test of the web app on an iPhone 15 viewport (ADR 0024), against the LOCAL stack only:
 // sign-in renders, a new local account signs up, the map loads, a place is added, and after a
 // reload (empty in-memory database) the place comes back from the server.
 //

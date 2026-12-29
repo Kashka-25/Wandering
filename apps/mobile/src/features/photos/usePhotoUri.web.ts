@@ -9,7 +9,7 @@ export type PhotoSource =
 
 /**
  * Web build: a photo picked in this tab is shown from memory; any other is shown through a
- * short-lived private link (10 minutes) and is not saved in the browser (ADR 0019).
+ * short-lived private link (10 minutes) and is not saved in the browser (ADR 0024).
  */
 export function usePhotoUri(photo: Photo): PhotoSource {
   const { client } = useSignedIn();

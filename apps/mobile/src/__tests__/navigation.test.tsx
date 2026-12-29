@@ -43,7 +43,7 @@ describe('signed in', () => {
     expect(screen.getAllByLabelText(/^Atlas, tab/)).toHaveLength(1);
 
     await fireEvent.press(tab('Social'));
-    expect(await screen.findByText('Your location isn’t shared')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Share location' })).toBeTruthy();
 
     await fireEvent.press(tab('Plan'));
     expect(await screen.findByText('No expeditions yet')).toBeTruthy();
@@ -52,9 +52,26 @@ describe('signed in', () => {
     expect(await screen.findByText('Your journal is empty')).toBeTruthy();
   });
 
+  it('hides and shows the map menus with the button under the profile photo', async () => {
+    await renderRouter('./src/app', { initialUrl: '/atlas' });
+    expect(await screen.findByRole('button', { name: 'Search places' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide menus' }));
+    // The tab bar leaves the screen; the button stays, ready to bring everything back.
+    await waitFor(() => expect(screen.queryByLabelText(/^Journal, tab/)).toBeNull());
+    await fireEvent.press(screen.getByRole('button', { name: 'Show menus' }));
+    expect(await screen.findByLabelText(/^Journal, tab/)).toBeTruthy();
+  });
+
   it('opens the on-device database and shows its sync status', async () => {
     await renderRouter('./src/app', { initialUrl: '/atlas' });
-    expect(await screen.findByLabelText('Sync status: All changes synced')).toBeTruthy();
+    // All synced: the Atlas shows no sync note at all, only the profile photo (ADR 0019).
+    expect(await screen.findByTestId('profile-button')).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        mockClient.calls.some((c) => c.method === 'rpc' && c.args === 'sync_pull_destinations'),
+      ).toBe(true),
+    );
+    expect(screen.queryByLabelText(/^Sync status/)).toBeNull();
     expect(
       mockClient.calls.some((c) => c.method === 'rpc' && c.args === 'sync_pull_destinations'),
     ).toBe(true);
@@ -63,8 +80,8 @@ describe('signed in', () => {
   it('the Compass opens the capture sheet with the privacy split, and Close returns', async () => {
     await renderRouter('./src/app', { initialUrl: '/atlas' });
     await fireEvent.press(await screen.findByTestId('compass-button'));
-    expect(await screen.findByText('Private')).toBeTruthy();
-    expect(screen.getByText('Share with friends')).toBeTruthy();
+    expect(await screen.findByText('Just for you')).toBeTruthy();
+    expect(screen.getByText('With friends')).toBeTruthy();
     expect(screen).toHavePathname('/capture');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
@@ -81,8 +98,9 @@ describe('signed in', () => {
     await renderRouter('./src/app', { initialUrl: '/atlas' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Profile and settings' }));
     expect(screen).toHavePathname('/profile');
-    expect(await screen.findByDisplayValue('amelia_e')).toBeTruthy();
+    expect(await screen.findByText('@amelia_e')).toBeTruthy();
 
+    await fireEvent.press(screen.getByRole('button', { name: 'This device' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(screen).toHavePathname('/sign-in'));
     expect(screen.getByText('Welcome back')).toBeTruthy();

@@ -15,13 +15,14 @@ import {
   type ProfileEdit,
 } from '@/features/profile/profileApi';
 import { inviteFriend, versionLabel } from '@/features/beta/beta';
+import { celestialEnabled } from '@/features/celestial/birthDetails';
 import { useIsOffline } from '@/lib/useIsOffline';
 import { Button } from '@/ui/Button';
-import { Card } from '@/ui/Card';
+import { Fold } from '@/ui/Fold';
 import { Screen } from '@/ui/Screen';
 import { Skeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/StateViews';
-import { SyncBadge } from '@/ui/SyncBadge';
+import { describeSync, SyncBadge } from '@/ui/SyncBadge';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { theme } from '@/ui/theme';
@@ -146,47 +147,52 @@ export default function ProfileScreen() {
         />
       }
     >
-      <Card>
-        <View style={styles.photoRow}>
-          <View
-            style={styles.avatar}
-            accessibilityLabel={avatar ? t('Your profile photo') : t('No profile photo')}
-          >
-            {avatar ? (
-              <Image
-                source={{ uri: avatar }}
-                style={styles.avatarImage}
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <Text variant="h2" color={theme.palette.parchment[50]}>
-                {initials(edit.display_name || profile?.display_name || '')}
-              </Text>
-            )}
-          </View>
-          <View style={styles.photoActions}>
-            <Button
-              label={avatar ? t('Change photo') : t('Add a photo')}
-              variant="secondary"
-              onPress={() => void changePhoto('choose')}
-              loading={photoBusy}
-              disabled={offline}
+      {/* Everything sits in drop-downs: short, calm, and clear (Cassidy's feedback, 27 Nov 2026). */}
+      <View style={styles.photoRow}>
+        <View
+          style={styles.avatar}
+          accessibilityLabel={avatar ? t('Your profile photo') : t('No profile photo')}
+        >
+          {avatar ? (
+            <Image
+              source={{ uri: avatar }}
+              style={styles.avatarImage}
+              accessibilityIgnoresInvertColors
             />
-            {avatar ? (
-              <Button
-                label={t('Remove photo')}
-                variant="ghost"
-                onPress={() => void changePhoto('remove')}
-                disabled={offline || photoBusy}
-              />
-            ) : null}
-          </View>
-        </View>
-        <Text variant="caption" color={theme.color.textSecondary} style={styles.photoHint}>
-          {t(
-            'Shown with your name to other Wandering users, except anyone you block. Hidden details such as location are removed first.',
+          ) : (
+            <Text variant="h2" color={theme.palette.parchment[50]}>
+              {initials(edit.display_name || profile?.display_name || '')}
+            </Text>
           )}
-        </Text>
+        </View>
+        <View style={styles.grow}>
+          <Text variant="h3">{profile?.display_name ?? ' '}</Text>
+          {profile ? (
+            <Text variant="bodySm" color={theme.color.textSecondary}>
+              @{profile.handle}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      <Fold title="Edit profile" summary={t('Photo, name, handle and bio')}>
+        <View style={styles.photoActions}>
+          <Button
+            label={avatar ? t('Change photo') : t('Add a photo')}
+            variant="secondary"
+            onPress={() => void changePhoto('choose')}
+            loading={photoBusy}
+            disabled={offline}
+          />
+          {avatar ? (
+            <Button
+              label={t('Remove photo')}
+              variant="ghost"
+              onPress={() => void changePhoto('remove')}
+              disabled={offline || photoBusy}
+            />
+          ) : null}
+        </View>
         {photoNote ? (
           <Text
             variant="bodySm"
@@ -196,9 +202,6 @@ export default function ProfileScreen() {
             {photoNote.text}
           </Text>
         ) : null}
-      </Card>
-
-      <Card tone="parchment">
         {loadError ? (
           <ErrorState message={loadError} onRetry={() => void load()} />
         ) : !profile ? (
@@ -233,7 +236,7 @@ export default function ProfileScreen() {
             />
             <Text variant="caption" color={theme.color.textSecondary}>
               {t(
-                'Your name, handle and bio are visible to other Wandering users, except anyone you block. Everything in your atlas and journal stays private.',
+                'Other Wandering users see your photo, name, handle and bio. Your atlas and journal stay private.',
               )}
             </Text>
             <Button
@@ -253,97 +256,98 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         )}
-      </Card>
+      </Fold>
 
       <LanguageCard />
 
-      <Card>
-        <View style={styles.section}>
-          <Text variant="h3">{t('Privacy & data')}</Text>
-          <Text variant="bodySm" color={theme.color.textSecondary}>
-            {t('Sharing defaults, data export and account deletion.')}
-          </Text>
+      {celestialEnabled() ? (
+        <Fold title="Celestial Atlas" summary="Your planetary lines on the map">
           <Button
-            label={t('Open privacy & data')}
+            label="Open the Celestial Atlas"
             variant="secondary"
-            onPress={() => router.push('/privacy')}
+            onPress={() => router.push('/celestial')}
           />
-        </View>
-      </Card>
+        </Fold>
+      ) : null}
 
-      <Card>
-        <View style={styles.section}>
-          <Text variant="h3">{t('Testing Wandering')}</Text>
-          <Text variant="bodySm" color={theme.color.textSecondary}>
-            {t('Bring friends along, and tell us what works and what doesn’t.')}
-          </Text>
-          <Button
-            label={t('Invite a friend')}
-            variant="secondary"
-            onPress={() => void inviteFriend(client, userId)}
-          />
-          <Button
-            label={t('Send feedback')}
-            variant="secondary"
-            onPress={() => router.push('/feedback')}
-          />
-          <Text variant="caption" color={theme.color.textSecondary}>
-            {versionLabel()}
-          </Text>
-        </View>
-      </Card>
+      <Fold
+        title={t('Privacy & data')}
+        summary={t('Sharing defaults, export, deleting your account')}
+      >
+        <Button
+          label={t('Open privacy & data')}
+          variant="secondary"
+          onPress={() => router.push('/privacy')}
+        />
+      </Fold>
 
-      <Card>
-        <View style={styles.section}>
-          <Text variant="h3">{t('This device')}</Text>
-          {data.status === 'ready' && syncStatus ? (
-            <SyncBadge status={syncStatus} offline={offline} />
-          ) : data.status === 'unavailable' || data.status === 'error' ? (
-            <Text variant="bodySm" color={theme.color.textSecondary}>
-              {data.message}
-            </Text>
-          ) : (
-            <Text variant="bodySm" color={theme.color.textSecondary}>
-              {t('Opening your saved data…')}
-            </Text>
-          )}
-          <Button label={t('Sign out')} variant="secondary" onPress={() => void signOut()} />
-          <Button
-            label={t('Sign out and remove my data from this phone')}
-            variant="destructive"
-            onPress={() => void signOutAndRemove()}
-          />
-        </View>
-      </Card>
+      <Fold title={t('Testing Wandering')} summary={versionLabel()}>
+        <Button
+          label={t('Invite a friend')}
+          variant="secondary"
+          onPress={() => void inviteFriend(client, userId)}
+        />
+        <Button
+          label={t('Send feedback')}
+          variant="secondary"
+          onPress={() => router.push('/feedback')}
+        />
+        <Text variant="caption" color={theme.color.textSecondary}>
+          {versionLabel()}
+        </Text>
+      </Fold>
+
+      <Fold
+        title={t('This device')}
+        summary={
+          data.status === 'ready' && syncStatus
+            ? describeSync(syncStatus, offline).label
+            : data.status === 'unavailable' || data.status === 'error'
+              ? data.message
+              : t('Opening your saved data…')
+        }
+      >
+        {data.status === 'ready' && syncStatus ? (
+          <SyncBadge status={syncStatus} offline={offline} />
+        ) : null}
+        <Button label={t('Sign out')} variant="secondary" onPress={() => void signOut()} />
+        <Button
+          label={t('Sign out and remove my data from this phone')}
+          variant="destructive"
+          onPress={() => void signOutAndRemove()}
+        />
+      </Fold>
     </Screen>
   );
 }
 
-/** Language: follows the phone (or browser) unless one is chosen here (ADR 0020). */
+/** Language: follows the phone (or browser) unless one is chosen here (ADR 0025). */
 function LanguageCard() {
   const { choice, choose } = useLanguage();
   const device = LANGUAGE_NAMES[deviceLanguage()];
   return (
-    <Card>
-      <View style={styles.section}>
-        <ChoiceGroup<LanguageChoice>
-          label={t('Language')}
-          hint={t('Translations are new. Tell us through Send feedback if something reads oddly.')}
-          options={[
-            {
-              value: 'system',
-              label:
-                Platform.OS === 'web'
-                  ? t('Browser language ({language})', { language: device })
-                  : t('Phone language ({language})', { language: device }),
-            },
-            ...LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] })),
-          ]}
-          value={choice}
-          onChange={choose}
-        />
-      </View>
-    </Card>
+    <Fold
+      title={t('Language')}
+      summary={choice === 'system' ? device : LANGUAGE_NAMES[choice]}
+      testID="language"
+    >
+      <ChoiceGroup<LanguageChoice>
+        label={t('Language')}
+        hint={t('Translations are new. Tell us through Send feedback if something reads oddly.')}
+        options={[
+          {
+            value: 'system',
+            label:
+              Platform.OS === 'web'
+                ? t('Browser language ({language})', { language: device })
+                : t('Phone language ({language})', { language: device }),
+          },
+          ...LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] })),
+        ]}
+        value={choice}
+        onChange={choose}
+      />
+    </Fold>
   );
 }
 
@@ -362,7 +366,6 @@ const styles = StyleSheet.create({
     borderColor: theme.palette.gold[300],
   },
   avatarImage: { width: 88, height: 88 },
-  photoActions: { flex: 1, gap: theme.space.sm },
-  photoHint: { marginTop: theme.space.md },
-  section: { gap: theme.space.md },
+  photoActions: { gap: theme.space.sm },
+  grow: { flex: 1, gap: 2 },
 });
