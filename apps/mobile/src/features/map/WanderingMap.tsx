@@ -260,6 +260,7 @@ export function WanderingMap({
             <Layer type="line" {...routeLayers.casing} />
             <Layer type="line" {...routeLayers.solid} />
             <Layer type="line" {...routeLayers.dashed} />
+            <Layer type="line" {...routeLayers.fine} />
           </GeoJSONSource>
         ) : null}
         {(waypoints ?? []).map((w) => (

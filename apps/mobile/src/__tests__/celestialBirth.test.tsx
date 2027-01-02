@@ -66,8 +66,10 @@ async function chooseDate() {
     await fireEvent.press(screen.getByRole('button', { name: 'Earlier years' }));
   }
   await fireEvent.press(screen.getByRole('button', { name: '1990' }));
+  // The calendar opens on this month, so July is ahead of it in the first half of the year.
+  const toward = new Date().getMonth() < 6 ? 'Next month' : 'Previous month';
   for (let i = 0; i < 12 && !screen.queryByText('July 1990'); i++) {
-    await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+    await fireEvent.press(screen.getByRole('button', { name: toward }));
   }
   await fireEvent.press(screen.getByRole('button', { name: 'Sunday 15 July 1990' }));
 }

@@ -17,6 +17,7 @@ import type { MapPin, MapViewport } from '@/features/map/mapItems';
 import { WORLD_VIEW } from '@/features/map/mapConfig';
 import { MapOfflineNote } from '@/features/map/MapStatus';
 import { ProfileCorner } from '@/features/map/ProfileCorner';
+import { plannedRoutesAt } from '@/features/map/atlasLines';
 import type { MapRoute } from '@/features/map/routeLines';
 import { useOnceHint } from '@/features/map/useOnceHint';
 import { WanderingMap, type MapFocus, type MapPerson } from '@/features/map/WanderingMap';
@@ -58,7 +59,11 @@ export default function AtlasScreen() {
   const params = useLocalSearchParams<{ add?: string }>();
   const places = useDestinations();
   const savedRoutes = useLocalQuery(
-    async (d) => ({ routes: await d.routes.list(), journeys: await d.journeys.list() }),
+    async (d) => ({
+      routes: await d.routes.list(),
+      journeys: await d.journeys.list(),
+      expeditions: await d.expeditions.list(),
+    }),
     [],
   );
   const [panel, setPanel] = useState<Panel>('none');
@@ -118,26 +123,31 @@ export default function AtlasScreen() {
   }, [params.add, router]);
 
   const all = places.status === 'ready' ? places.destinations : undefined;
-  const lines = useMemo<MapRoute[]>(
-    () =>
-      savedRoutes.status === 'ready'
-        ? [
-            // Planned routes in ink and recorded journeys in terracotta (PRODUCT_SPEC D-1).
-            ...savedRoutes.data.routes.map((r) => ({
-              id: r.id,
-              points: r.waypoints,
-              travelMode: r.travelMode,
-            })),
-            ...savedRoutes.data.journeys.map((j) => ({
-              id: j.id,
-              points: j.path,
-              travelMode: j.travelMode,
-              kind: 'journey' as const,
-            })),
-          ]
-        : [],
-    [savedRoutes],
-  );
+  const selectedPlace = all?.find((d) => d.id === selected) ?? null;
+  const lines = useMemo<MapRoute[]>(() => {
+    if (savedRoutes.status !== 'ready') return [];
+    const { routes, journeys, expeditions } = savedRoutes.data;
+    return [
+      // Recorded journeys in terracotta (PRODUCT_SPEC D-1). Planned routes stay hidden until you
+      // tap one of their places, then show as a fine line of dots (Cassidy, 2 Jan 2027).
+      ...journeys.map((j) => ({
+        id: j.id,
+        points: j.path,
+        travelMode: j.travelMode,
+        kind: 'journey' as const,
+      })),
+      ...plannedRoutesAt(selectedPlace, routes, expeditions).map((r) => ({
+        id: r.id,
+        points: r.waypoints,
+        travelMode: r.travelMode,
+        fine: true,
+      })),
+    ];
+  }, [savedRoutes, selectedPlace]);
+  const lineCount =
+    savedRoutes.status === 'ready'
+      ? savedRoutes.data.routes.length + savedRoutes.data.journeys.length
+      : 0;
   const pins = useMemo<MapPin[] | undefined>(
     () =>
       all
@@ -173,7 +183,7 @@ export default function AtlasScreen() {
         : [],
     [me],
   );
-  const place = all?.find((d) => d.id === selected) ?? null;
+  const place = selectedPlace;
   const empty = places.status === 'ready' && places.destinations.length === 0;
 
   function closeAll() {
@@ -316,7 +326,7 @@ export default function AtlasScreen() {
       hidden={hidden}
       onToggle={toggle}
       showLines={showLines}
-      lineCount={lines.length}
+      lineCount={lineCount}
       onToggleLines={() => setShowLines((v) => !v)}
       onClose={() => setPanel('none')}
     >

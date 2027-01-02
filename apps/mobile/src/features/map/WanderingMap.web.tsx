@@ -211,7 +211,8 @@ export function WanderingMap({
       });
   }, [fit, mapGeneration]);
 
-  // Route lines: one GeoJSON source with a casing and two ink layers (solid, and dashed for flights).
+  // Route lines: one GeoJSON source with a casing and three ink layers (solid, dashed for flights,
+  // and fine dots for planned routes on the Atlas).
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -222,7 +223,12 @@ export function WanderingMap({
         return;
       }
       map.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data: lines });
-      for (const layer of [routeLayers.casing, routeLayers.solid, routeLayers.dashed]) {
+      for (const layer of [
+        routeLayers.casing,
+        routeLayers.solid,
+        routeLayers.dashed,
+        routeLayers.fine,
+      ]) {
         map.addLayer({ ...layer, type: 'line', source: ROUTE_SOURCE_ID });
       }
     };
