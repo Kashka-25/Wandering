@@ -14,6 +14,11 @@ export interface MapRoute {
   emphasis?: 'active' | 'muted';
   /** A journey you recorded, drawn solid in terracotta; a planned route is drawn in ink. */
   kind?: 'route' | 'journey';
+  /**
+   * A fine line of small dots, for a planned route shown on the Atlas only while you look at one of
+   * its places (Cassidy, 2 Jan 2027). No casing, so it stays out of the way of the map.
+   */
+  fine?: boolean;
 }
 
 /** A numbered brass waypoint marker. */
@@ -33,9 +38,10 @@ export const ROUTE_SOURCE_ID = 'wandering-routes';
 type RouteLayer = Omit<LineLayerSpecification, 'source' | 'type'>;
 
 /** Line paint for MapLibre, shared by the phone and web maps. */
-export const routeLayers: Record<'casing' | 'solid' | 'dashed', RouteLayer> = {
+export const routeLayers: Record<'casing' | 'solid' | 'dashed' | 'fine', RouteLayer> = {
   casing: {
     id: 'route-casing',
+    filter: ['!', ['get', 'fine']],
     paint: {
       'line-color': theme.route.casing,
       'line-width': 7,
@@ -45,7 +51,7 @@ export const routeLayers: Record<'casing' | 'solid' | 'dashed', RouteLayer> = {
   },
   solid: {
     id: 'route-ink',
-    filter: ['!', ['get', 'dashed']],
+    filter: ['all', ['!', ['get', 'dashed']], ['!', ['get', 'fine']]],
     paint: {
       'line-color': ['case', ['get', 'journey'], theme.route.journey, theme.route.ink],
       'line-width': ['case', ['get', 'journey'], 4, 3.5],
@@ -55,7 +61,7 @@ export const routeLayers: Record<'casing' | 'solid' | 'dashed', RouteLayer> = {
   },
   dashed: {
     id: 'route-ink-dashed',
-    filter: ['get', 'dashed'],
+    filter: ['all', ['get', 'dashed'], ['!', ['get', 'fine']]],
     paint: {
       'line-color': theme.route.ink,
       'line-width': 3,
@@ -63,6 +69,18 @@ export const routeLayers: Record<'casing' | 'solid' | 'dashed', RouteLayer> = {
       'line-opacity': ['case', ['get', 'muted'], 0.55, 1],
     },
     layout: { 'line-join': 'round' },
+  },
+  fine: {
+    id: 'route-ink-fine',
+    filter: ['get', 'fine'],
+    paint: {
+      'line-color': theme.route.ink,
+      'line-width': 1.5,
+      // Short dashes with round ends read as small dots.
+      'line-dasharray': [0.5, 2.5],
+      'line-opacity': 0.85,
+    },
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
   },
 };
 
@@ -84,6 +102,7 @@ export function routeFeatures(
         dashed: route.kind !== 'journey' && isDashed(route.travelMode),
         muted,
         journey: route.kind === 'journey',
+        fine: route.fine === true,
       },
       geometry: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) },
     });
